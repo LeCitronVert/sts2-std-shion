@@ -2414,3 +2414,25 @@ Setup: re-export the pck in MegaDot. New images to import: `images/valkyrs/*.png
 - Draw / Energy / buffs use the Buff intent icon; "add a card to hand" (Fake Texting) uses the status-card intent. Bottomless Magazines shows "+" (it draws to a full hand).
 - The request dialogue lines are repeatable (the sheet's "Is Repeatable?" boxes are all empty but one-time lines would run out fast at 20%).
 - Valkyr pick, talk chance and line are 3 rolls on the shared Niche RNG every time, so MP stays in sync (it shifts later Niche rolls compared to before).
+
+## 45. Chaos Telephone replaces the plural Chaos Emeralds (2026-11-28)
+
+**Setup**
+- [ ] Re-export the pck (new images: `images/relics/chaos_telephone.png`, `chaos_telephone_outline.png`, `big/chaos_telephone.png`).
+
+**Changes**
+- [ ] The 7 plural "Chaos Emeralds" relics are gone (classes + loc removed). Seek / Emerald Challenge always gives the singular Emerald.
+- [ ] With all 7 Emeralds unlocked in your save: Seek → win the Emerald Challenge Elite → you get your Emerald **and** a "Chaos Telephone" relic reward on the reward screen.
+- [ ] Without all 7 unlocked: no Telephone reward, Emerald only.
+- [ ] Emerald Challenge card text says "...and a Chaos Telephone reward" (and shows the Telephone hover tip) only when it will grant one.
+- [ ] Save & quit on the reward screen, reload: the Telephone reward is still there.
+- [ ] Two Emerald Challenge copies in the deck: only one Telephone reward.
+- [ ] Act 4 starts after the Act 3 boss only if ALL players hold a Chaos Telephone (MP: test one player without it → no Act 4).
+- [ ] Super Form's Emerald wheel button now uses the singular Emerald icon.
+- [ ] Shion "A Taste of Power", Slal and Seels Emerald epochs still unlock from winning with the singular Emerald.
+
+**Decisions I made**
+- The Telephone is a skippable relic reward (as asked: "added to the battle rewards"); skipping it means no Act 4 that run.
+- If you already hold your own Emerald, the Challenge still offers the Telephone (no Emerald).
+- Old runs saved holding a plural Emerald relic won't load the relic anymore (removed from the game, as asked). The Special Stage card's saved `GrantsCombo` field keeps its name so cards in old saves still give the Telephone.
+- The `emerald_combo_*` images stay: the Act 4 shrine still uses the grey/white ones.

@@ -99,11 +99,10 @@ public class SeelsCondensedMightEpoch : DreamersEpoch<SeelsStory>
     public override int EraPosition => 3;
     protected override string PortraitFile => "seels/condensed_might";
 
-    // Same as Shion's Taste of Power: the combo "Chaos Emeralds" relic counts too
     public override bool IsEarnedPostRun(SerializablePlayer player, SerializableRun run, bool victory) =>
         victory
         && player.CharacterId == ModelDb.Character<SeelsTheReckless>().Id
-        && player.Relics.Any(r => r.Id == ModelDb.Relic<RedChaosEmerald>().Id || r.Id == ModelDb.Relic<RedChaosEmeralds>().Id);
+        && player.Relics.Any(r => r.Id == ModelDb.Relic<RedChaosEmerald>().Id);
 }
 
 /// <summary>

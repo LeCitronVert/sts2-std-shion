@@ -839,7 +839,7 @@
     "SHIONTHEBRUISER-SLAL_ELABORATE_FLOURISH.title": "Elaborate Flourish",
     "SHIONTHEBRUISER-SLAL_ELABORATE_FLOURISH.description": "Apply {Confusion:diff()} [gold]Confusion[/gold].\nIf you are [gold]Weak[/gold], apply it again.\nIf the enemy is [gold]Weak[/gold], apply it again.{InCombat:{HasTarget:cond:>0?\n(Apply {ConfusionAmount:diff()} [gold]Confusion[/gold])|}|}",
     "SHIONTHEBRUISER-SPECIAL_STAGE.title": "Emerald Challenge",
-    "SHIONTHEBRUISER-SPECIAL_STAGE.description": "Your next [gold]Elite[/gold] fight is harder: {Challenge}\nWhen it starts, [gold]Exhaust[/gold] this. Win it to obtain the [gold]{Emerald}[/gold].",
+    "SHIONTHEBRUISER-SPECIAL_STAGE.description": "Your next [gold]Elite[/gold] fight is harder: {Challenge}\nWhen it starts, [gold]Exhaust[/gold] this. Win it to obtain the [gold]{Emerald}[/gold]{Telephone:cond:>0? and a [gold]Chaos Telephone[/gold] reward|}.",
     "SHIONTHEBRUISER-SPECIAL_STAGE.challenge_purple": "enemies can't take more than [blue]12[/blue] damage from a single card.",
     "SHIONTHEBRUISER-SPECIAL_STAGE.challenge_cyan": "at the end of your turn, lose HP equal to the turn number.",
     "SHIONTHEBRUISER-SPECIAL_STAGE.challenge_green": "whenever you play a card, lose [blue]1[/blue] [gold]Strength[/gold] and [gold]Dexterity[/gold] until next turn.",

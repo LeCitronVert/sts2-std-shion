@@ -19,23 +19,19 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Relics;
 /// At the start of each combat, applies its passive (<see cref="EmeraldPassive"/>) and adds its Emerald Power card (its
 /// Burst, which turns the passive off from the next turn on) to the Draw Pile. With <see cref="SuperForm"/>, the card
 /// isn't added: it's picked from the Emerald wheel into the Hand instead (<see cref="EmeraldWheel"/>).
-/// The combo ("Chaos Emeralds") variants share the effect of their solo version and unlock Act 4.
+/// Act 4 is unlocked by <see cref="ChaosTelephone"/> instead.
 /// </summary>
 [Pool(typeof(EventRelicPool))]
 public abstract class ChaosEmeraldRelic : ShionTheBruiserRelic
 {
     public abstract ChaosEmeraldColor Color { get; }
 
-    public virtual bool IsCombo => false;
-
     public override RelicRarity Rarity => RelicRarity.Event;
 
-    private string Variant => IsCombo ? "combo" : "solo";
-
     public override string PackedIconPath =>
-        $"emeralds/emerald_{Variant}_{ChaosEmeraldHelper.ColorKey(Color)}.png".RelicImagePath();
+        $"emeralds/emerald_solo_{ChaosEmeraldHelper.ColorKey(Color)}.png".RelicImagePath();
 
-    protected override string PackedIconOutlinePath => $"emeralds/emerald_{Variant}_white.png".RelicImagePath();
+    protected override string PackedIconOutlinePath => "emeralds/emerald_solo_white.png".RelicImagePath();
 
     protected override string BigIconPath => PackedIconPath;
 

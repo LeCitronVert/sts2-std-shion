@@ -30,12 +30,11 @@ public static class StrifeRun
     public static void ClearScreens() => ClearScreensMethod(RunManager.Instance);
 
     /// <summary>
-    /// Act 4 is open when every player holds a combo "Chaos Emeralds" relic. Those are only granted by Seek when the
-    /// player had all seven Emeralds unlocked in their save, so this covers both conditions, and it reads only run
-    /// state (the same on every client, and kept in the run save).
+    /// Act 4 is open when every player holds a <see cref="ChaosTelephone"/>. It's only offered after an Emerald Challenge
+    /// when the player had all seven Emeralds unlocked in their save, so this covers both conditions, and it reads only
+    /// run state (the same on every client, and kept in the run save).
     /// </summary>
-    public static bool IsStrifeUnlocked(RunState state) => state.Players.All(HoldsComboEmerald);
+    public static bool IsStrifeUnlocked(RunState state) => state.Players.All(HoldsChaosTelephone);
 
-    public static bool HoldsComboEmerald(Player player) =>
-        player.Relics.Any(r => r is ChaosEmeraldRelic { IsCombo: true });
+    public static bool HoldsChaosTelephone(Player player) => player.Relics.Any(r => r is ChaosTelephone);
 }

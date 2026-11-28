@@ -146,11 +146,10 @@ public class ShionTasteOfPowerEpoch : DreamersEpoch<ShionStory>
         ModelDb.Card<ShionBerserkForm>(),
     ];
 
-    // The combo "Chaos Emeralds" relic has the same effect as the solo one, so it counts too
     public override bool IsEarnedPostRun(SerializablePlayer player, SerializableRun run, bool victory) =>
         victory
         && player.CharacterId == ModelDb.Character<Character.ShionTheBruiser>().Id
-        && player.Relics.Any(r => r.Id == ModelDb.Relic<PurpleChaosEmerald>().Id || r.Id == ModelDb.Relic<PurpleChaosEmeralds>().Id);
+        && player.Relics.Any(r => r.Id == ModelDb.Relic<PurpleChaosEmerald>().Id);
 }
 
 /// <summary>

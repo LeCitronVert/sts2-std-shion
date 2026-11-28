@@ -157,8 +157,8 @@ public class SlalMistakeEpoch : DreamersEpoch<SlalStory>
         ModelDb.Card<SlalContinuityThread>(),
     ];
 
-    // Same as ChaosEmeraldUnlockPatch: winning with the Emerald (solo or combo) unlocks it
+    // Same as ChaosEmeraldUnlockPatch: winning with the Emerald unlocks it
     public override bool IsEarnedPostRun(SerializablePlayer player, SerializableRun run, bool victory) =>
         victory
-        && player.Relics.Any(r => r.Id == ModelDb.Relic<CyanChaosEmerald>().Id || r.Id == ModelDb.Relic<CyanChaosEmeralds>().Id);
+        && player.Relics.Any(r => r.Id == ModelDb.Relic<CyanChaosEmerald>().Id);
 }

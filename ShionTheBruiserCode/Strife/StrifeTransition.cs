@@ -20,7 +20,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// Hooks Act 4 into the end of the run. RunManager.EnterNextAct runs on every client once every player is done with the
 /// current room, so everything here happens in the same order everywhere:
 /// <list type="bullet">
-/// <item>After the Act 3 Architect, if every player holds a combo Chaos Emerald: the Chaos Emeralds cutscene, Super Form,
+/// <item>After the Act 3 Architect, if every player holds a Chaos Telephone: the Chaos Emeralds cutscene, Super Form,
 /// then Act 4 is added to the run and entered. (The missing Chaos Emeralds are won back in the Act 4 Architect fight.)</item>
 /// <item>After the Act 4 boss: the ending room (<see cref="StrifeEnding"/>).</item>
 /// <item>After the ending room: the true victory.</item>

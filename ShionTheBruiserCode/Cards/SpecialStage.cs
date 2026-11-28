@@ -6,19 +6,23 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using ShionTheBruiser.ShionTheBruiserCode.Powers;
+using ShionTheBruiser.ShionTheBruiserCode.Relics;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
 /// Quest card added by the Seek rest site option.
 /// At the start of the next Elite fight, its combat copy is Exhausted and the team gets the owner's Emerald challenge.
-/// If the team wins, the deck card is removed and the owner gains their Chaos Emerald (or Chaos Emeralds).
+/// If the team wins, the deck card is removed and the owner gains their Chaos Emerald. If they had all seven Emeralds
+/// unlocked when they Sought, a <see cref="ChaosTelephone"/> is also added to the fight's rewards (it unlocks Act 4).
 /// The deck card stays in the deck during that fight so that reloading the fight triggers it again.
 /// </summary>
 [Pool(typeof(QuestCardPool))]
@@ -35,7 +39,9 @@ public class SpecialStage() : ShionTheBruiserCard(-1,
     private bool _grantsCombo;
 
     /// <summary>
-    /// Whether the owner had all seven Emeralds unlocked when they Sought (synced from the owner's save file).
+    /// Whether the owner had all seven Emeralds unlocked when they Sought (synced from the owner's save file): winning
+    /// then also offers a <see cref="ChaosTelephone"/>. The saved name predates the Telephone (it used to grant the
+    /// combo "Chaos Emeralds" relic) and is kept so runs in progress still load it.
     /// </summary>
     [SavedProperty]
     public bool GrantsCombo
@@ -62,8 +68,8 @@ public class SpecialStage() : ShionTheBruiserCard(-1,
         get
         {
             if (EmeraldColor is not { } color) return [];
-            var relic = GrantsCombo ? ChaosEmeraldHelper.ComboRelic(color) : ChaosEmeraldHelper.SoloRelic(color);
-            return ChallengeHoverTips(color).Concat(HoverTipFactory.FromRelic(relic));
+            var tips = ChallengeHoverTips(color).Concat(HoverTipFactory.FromRelic(ChaosEmeraldHelper.SoloRelic(color)));
+            return GrantsCombo ? tips.Concat(HoverTipFactory.FromRelic(ModelDb.Relic<ChaosTelephone>())) : tips;
         }
     }
 
@@ -84,8 +90,9 @@ public class SpecialStage() : ShionTheBruiserCard(-1,
         var colorKey = EmeraldColor is { } color ? ChaosEmeraldHelper.ColorKey(color) : "any";
         description.Add("Challenge", new LocString("cards", $"SHIONTHEBRUISER-SPECIAL_STAGE.challenge_{colorKey}"));
         description.Add("Emerald", EmeraldColor is { } c
-            ? (GrantsCombo ? ChaosEmeraldHelper.ComboRelic(c) : ChaosEmeraldHelper.SoloRelic(c)).Title
+            ? ChaosEmeraldHelper.SoloRelic(c).Title
             : new LocString("cards", "SHIONTHEBRUISER-SPECIAL_STAGE.emerald_any"));
+        description.Add("Telephone", IsMutable && GrantsCombo ? 1 : 0);
     }
 
     public override async Task BeforeCombatStart()
@@ -115,16 +122,23 @@ public class SpecialStage() : ShionTheBruiserCard(-1,
         var owner = Owner;
 
         // Several Special Stages can be in the deck at once (e.g. duplicated): their challenges all stacked,
-        // but the owner only ever gets one Emerald. The first quest to resolve grants it (combo if any of
-        // the triggered quests grants the combo); the others are simply removed.
-        var grantsCombo = GrantsCombo || owner.Deck.Cards
+        // but the owner only ever gets one Emerald and one Chaos Telephone. The first quest to resolve grants them
+        // (the Telephone if any of the triggered quests grants it); the others are simply removed.
+        var grantsTelephone = GrantsCombo || owner.Deck.Cards
             .OfType<SpecialStage>()
             .Any(s => s != this && s._triggered && s.GrantsCombo);
 
         await CardPileCmd.RemoveFromDeck(this);
-        if (ChaosEmeraldHelper.HasOwnEmerald(owner)) return;
 
-        var relic = grantsCombo ? ChaosEmeraldHelper.ComboRelic(color) : ChaosEmeraldHelper.SoloRelic(color);
-        await RelicCmd.Obtain(relic.ToMutable(), owner);
+        // Added to this fight's rewards (saved with the room, so a reload still offers it)
+        var telephoneOffered = room.ExtraRewards.TryGetValue(owner, out var extras)
+                               && extras.Any(r => r is RelicReward { Relic: ChaosTelephone });
+        if (grantsTelephone && !telephoneOffered && !owner.Relics.Any(r => r is ChaosTelephone))
+        {
+            room.AddExtraReward(owner, new RelicReward(ModelDb.Relic<ChaosTelephone>().ToMutable(), owner));
+        }
+
+        if (ChaosEmeraldHelper.HasOwnEmerald(owner)) return;
+        await RelicCmd.Obtain(ChaosEmeraldHelper.SoloRelic(color).ToMutable(), owner);
     }
 }

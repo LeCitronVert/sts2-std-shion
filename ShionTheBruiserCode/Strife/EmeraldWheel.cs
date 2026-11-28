@@ -162,7 +162,7 @@ public static class EmeraldWheelUi
         if (parent.GetNodeOrNull(ButtonName) is { } old) old.QueueFree();
         var pile = (Control)__instance;
 
-        var relic = (ChaosEmeraldRelic)ChaosEmeraldHelper.ComboRelic(ChaosEmeraldHelper.ColorFor(player));
+        var relic = (ChaosEmeraldRelic)ChaosEmeraldHelper.SoloRelic(ChaosEmeraldHelper.ColorFor(player));
         var button = new TextureButton
         {
             Name = ButtonName,
