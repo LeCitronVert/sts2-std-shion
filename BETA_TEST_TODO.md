@@ -2372,6 +2372,9 @@ Setup: re-export the pck in MegaDot. New images to import: `images/valkyrs/*.png
 - [ ] Hovering a row shows the Requests' cards. Hovering the header shows a short explanation.
 - [ ] Valkyr amounts (Salt the Earth, Curb Stomp, Attack Pattern Alpha, What Were You Thinking, Praetorian Guard) include Command, and update when Command changes.
 - [ ] The panel hides when there are no Requests, and doesn't overlap the player, relics or draw pile at 16:9 and 16:10.
+- [ ] Position (fixed 2026-11-28, it was at the bottom of the screen): just under the relic bar in solo, under the player rows in MP, never below the energy counter. With many relics / 4 players, it shows fewer rows instead of going down ("▼ N" in the header).
+- [ ] Request cards played by another character (Shion / Seels / Slal / a vanilla character, e.g. from a random card effect): the row shows that character's icon, the Valkyr still comes, Command is 0 so Valkyr amounts are the card's base values. Only Seels and Shion have Valkyr lines. A character from another mod with no top-bar icon shows its initial instead.
+- [ ] MP: another player's Requests show in your list with their icon, and their Valkyr comes when theirs resolve.
 
 **Valkyrs**
 - [ ] Attack Requests (Cape Swish, Salt the Earth, Curb Stomp, Attack Pattern Alpha, What Were You Thinking, No Endor Holocaust): Red or Yellow flash in left of the enemies, fly above them, then the attack hits.

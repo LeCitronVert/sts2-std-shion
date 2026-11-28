@@ -38,6 +38,7 @@ public static class RequestForecast
     private const float DefaultTop = 330f;
     private const float IconSize = 26f;
     private const float PollInterval = 0.25f;
+    private const float Margin = 12f;
 
     private static readonly Color PanelColor = new(0.05f, 0.04f, 0.1f, 0.72f);
     private static readonly Color RowColor = new(0.16f, 0.12f, 0.28f, 0.85f);
@@ -59,6 +60,7 @@ public static class RequestForecast
     [HarmonyPostfix]
     public static void Postfix(NCombatUi __instance)
     {
+        var ui = __instance;
         __instance.GetNodeOrNull(PanelName)?.QueueFree();
 
         var panel = new PanelContainer { Name = PanelName, MouseFilter = Control.MouseFilterEnum.Pass, Visible = false };
@@ -119,20 +121,39 @@ public static class RequestForecast
                 Rebuild(rows, data);
             }
 
-            var visibleRows = Math.Min(data.Count, expanded ? ExpandedRows : CompactRows);
-            scroll.CustomMinimumSize = new Vector2(Width - 12f, visibleRows * (RowHeight + RowGap));
-            header.Text = new LocString("static_hover_tips", "SHIONTHEBRUISER-REQUEST_FORECAST.title").GetFormattedText()
-                          + (data.Count > CompactRows ? (expanded ? "  ▲" : $"  ▼ {data.Count}") : "");
-            panel.ResetSize();
-
-            // Under the multiplayer player list when there is one
+            // Under the relics, and under the multiplayer player rows when there are some. The container itself can't be
+            // used: it's there (empty) in solo too, and its rect can reach the bottom of the screen
             multiplayerList ??= FindMultiplayerList();
             var top = DefaultTop;
+            if (NRun.Instance?.GlobalUi?.RelicInventory is { } relics && GodotObject.IsInstanceValid(relics))
+            {
+                // The game's own reference (the multiplayer player list sits there)
+                top = Math.Max(top, relics.GetBottomOfInventory().Y + Margin);
+            }
             if (multiplayerList != null && GodotObject.IsInstanceValid(multiplayerList) && multiplayerList.IsVisibleInTree())
             {
-                top = Math.Max(top, multiplayerList.GetGlobalRect().End.Y + 12f);
+                foreach (var state in multiplayerList.GetChildren().OfType<NMultiplayerPlayerState>().Where(n => n.IsVisibleInTree()))
+                {
+                    top = Math.Max(top, state.GetGlobalRect().End.Y + Margin);
+                }
             }
-            panel.GlobalPosition = new Vector2(Left, top);
+
+            // Always above the energy counter (and the draw pile under it): fewer rows when there isn't room
+            var bottom = ui.GetViewportRect().Size.Y * 0.62f;
+            if (ui.EnergyCounterContainer is { } energy && GodotObject.IsInstanceValid(energy))
+            {
+                bottom = energy.GetGlobalRect().Position.Y - Margin;
+            }
+            var chrome = HeaderHeight + 4f + 12f;
+            var fitting = Math.Max(1, (int)((bottom - top - chrome) / (RowHeight + RowGap)));
+            var visibleRows = Math.Min(Math.Min(data.Count, expanded ? ExpandedRows : CompactRows), fitting);
+            scroll.CustomMinimumSize = new Vector2(Width - 12f, visibleRows * (RowHeight + RowGap));
+            header.Text = new LocString("static_hover_tips", "SHIONTHEBRUISER-REQUEST_FORECAST.title").GetFormattedText()
+                          + (data.Count > visibleRows ? $"  ▼ {data.Count}" : expanded && data.Count > CompactRows ? "  ▲" : "");
+            panel.ResetSize();
+
+            var height = chrome + visibleRows * (RowHeight + RowGap);
+            panel.GlobalPosition = new Vector2(Left, Math.Max(0f, Math.Min(top, bottom - height)));
         }
 
         void Toggle()
@@ -249,6 +270,12 @@ public static class RequestForecast
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             });
         }
+        else
+        {
+            // A character without a top bar icon (other mods): its initial
+            var title = CharacterTitle(row.Player);
+            line.AddChild(MakeLabel(title.Length > 0 ? title[..1] : "?", 22, new Vector2(34f, 0f), HorizontalAlignment.Center));
+        }
         if (showName)
         {
             var name = MakeLabel(SlalMechanicsHelper.GetPlayerName(row.Player), 13, new Vector2(48f, 0f), HorizontalAlignment.Left);
@@ -317,6 +344,12 @@ public static class RequestForecast
     {
         try { return player.Character.IconTexture; }
         catch (Exception) { return null; }
+    }
+
+    private static string CharacterTitle(Player player)
+    {
+        try { return player.Character.Title.GetFormattedText(); }
+        catch (Exception) { return ""; }
     }
 
     private static readonly Dictionary<RequestIcon, Texture2D?> IntentCache = new();
