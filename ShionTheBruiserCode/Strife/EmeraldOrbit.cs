@@ -1,5 +1,7 @@
 using Godot;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.TestSupport;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Extensions;
@@ -8,82 +10,390 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// The Chaos Emeralds the Act 4 Architect still holds, circling above his head (a flat ellipse, the ones at the back
-/// smaller and darker). An emerald leaves the circle when he gives it to a boss, and is gone for good once the players win
-/// it back. Rebuilt on <see cref="StrifeArchitect.EmeraldsChanged"/>. Visual only.
+/// The Chaos Emeralds the Act 4 Architect still holds, circling around his body like Dragonsong's notes around Shion
+/// (a flat ellipse: the ones at the back pass behind him, smaller and darker). Visual only.
+/// <list type="bullet">
+/// <item>Given to a boss (<see cref="StrifeArchitect.EmeraldGiven"/>): the emerald leaves the orbit, flies to the boss
+/// and is absorbed into its center.</item>
+/// <item>Won back (<see cref="StrifeArchitect.EmeraldReturned"/>): it pops back out of the boss, flies to each player and
+/// is absorbed into them.</item>
+/// </list>
+/// The orbit is kept between changes (<see cref="StrifeArchitect.EmeraldsChanged"/>): the remaining emeralds ease into
+/// their new slots instead of jumping.
 /// </summary>
 public static class EmeraldOrbit
 {
     private const string NodeName = "StrifeEmeraldOrbit";
-    private const float RadiusX = 150f;
-    private const float RadiusY = 34f;
-    private const float HeightAboveHead = 70f;
     private const float EmeraldSize = 46f;
     private const float TurnsPerSecond = 0.12f;
+    private const float BobAmplitude = 6f;
+    private const float FadeTime = 0.3f;
+
+    private const float FlightTime = 0.75f;
+    private const float AbsorbTime = 0.3f;
+    private const float PopTime = 0.35f;
+    private const float HoverTime = 0.3f;
+    private const float PlayerStagger = 0.12f;
 
     private static bool _subscribed;
+    private static Orbit? _orbit;
+
+    /// <summary>Where each boss carrying an emerald was last seen (global), in case its node is gone when it's beaten.</summary>
+    private static readonly Dictionary<Creature, Vector2> LastBearerCenter = [];
 
     /// <summary>Called once at mod load.</summary>
     public static void Init()
     {
         if (_subscribed) return;
         _subscribed = true;
-        StrifeArchitect.EmeraldsChanged += architect => Callable.From(() => Rebuild(architect)).CallDeferred();
+        StrifeArchitect.EmeraldsChanged += architect => Callable.From(() => Sync(architect)).CallDeferred();
+        StrifeArchitect.EmeraldGiven += (architect, color, bearer) =>
+            Callable.From(() => Give(architect, color, bearer)).CallDeferred();
+        StrifeArchitect.EmeraldReturned += (architect, color, bearer) =>
+            Callable.From(() => Return(architect, color, bearer)).CallDeferred();
     }
 
-    private static void Rebuild(StrifeArchitect architect)
+    // ── Orbit ────────────────────────────────────────────────────────────────
+
+    private sealed class Entry
     {
-        if (TestMode.IsOn) return;
+        public required ChaosEmeraldColor Color;
+        public required Sprite2D Sprite;
+        public required Vector2 BaseScale;
+        public float Phase;
+        public float TargetPhase;
+        public float Alpha;
+        public bool Leaving;
+    }
+
+    private sealed class Orbit
+    {
+        public required Node2D Node;
+        public required Vector2 Center;
+        public required Vector2 Radius;
+        public readonly List<Entry> Entries = [];
+        public double Time;
+    }
+
+    private static Orbit? GetOrbit(StrifeArchitect architect, bool create)
+    {
+        if (_orbit != null && GodotObject.IsInstanceValid(_orbit.Node) && _orbit.Node.IsInsideTree()) return _orbit;
+        _orbit = null;
+        if (!create) return null;
+
         var node = architect.Creature.GetCreatureNode();
-        if (node?.Visuals is not { } visuals || !GodotObject.IsInstanceValid(visuals)) return;
+        if (node?.Visuals is not { } visuals || !GodotObject.IsInstanceValid(visuals)) return null;
 
-        visuals.GetNodeOrNull(NodeName)?.QueueFree();
-        var colors = architect.OrbitingEmeralds.ToList();
-        if (colors.Count == 0 || architect.Creature.IsDead) return;
-
+        // Same ellipse as Dragonsong's notes (music_notes.gd): around the body, slightly above its middle
         var bounds = new Rect2(visuals.Bounds.Position, visuals.Bounds.Size);
-        var orbit = new Node2D { Name = NodeName, Position = new Vector2(bounds.GetCenter().X, bounds.Position.Y - HeightAboveHead) };
-        visuals.AddChild(orbit);
-
-        var sprites = new List<Sprite2D>();
-        foreach (var color in colors)
+        var orbitNode = new Node2D { Name = NodeName };
+        visuals.AddChild(orbitNode);
+        var orbit = new Orbit
         {
-            var path = $"emeralds/emerald_solo_{ChaosEmeraldHelper.ColorKey(color)}.png".RelicImagePath();
-            if (!ResourceLoader.Exists(path)) continue;
-            var texture = GD.Load<Texture2D>(path);
-            var sprite = new Sprite2D { Texture = texture };
-            var size = Math.Max(texture.GetWidth(), texture.GetHeight());
-            sprite.Scale = Vector2.One * (EmeraldSize / Math.Max(1, size));
-            orbit.AddChild(sprite);
-            sprites.Add(sprite);
-        }
-        if (sprites.Count == 0) return;
+            Node = orbitNode,
+            Center = bounds.GetCenter() + new Vector2(0f, -bounds.Size.Y * 0.1f),
+            Radius = new Vector2(bounds.Size.X * 0.75f, bounds.Size.Y * 0.12f),
+        };
+        _orbit = orbit;
+        LastBearerCenter.Clear();
 
-        var baseScales = sprites.Select(s => s.Scale).ToList();
-        var tree = orbit.GetTree();
-        var time = 0d;
-        void Spin()
+        var tree = orbitNode.GetTree();
+        void Tick()
         {
-            if (!GodotObject.IsInstanceValid(orbit))
+            if (!GodotObject.IsInstanceValid(orbitNode))
             {
-                tree.ProcessFrame -= Spin;
+                tree.ProcessFrame -= Tick;
                 return;
             }
-            time += orbit.GetProcessDeltaTime();
-            for (var i = 0; i < sprites.Count; i++)
-            {
-                var angle = (float)(time * TurnsPerSecond * Math.Tau) + i * (float)Math.Tau / sprites.Count;
-                var depth = (MathF.Sin(angle) + 1f) * 0.5f; // 0 = back, 1 = front
-                var sprite = sprites[i];
-                sprite.Position = new Vector2(MathF.Cos(angle) * RadiusX, MathF.Sin(angle) * RadiusY + MathF.Sin((float)time * 2.2f + i) * 4f);
-                sprite.Scale = baseScales[i] * (0.75f + 0.25f * depth);
-                var shade = 0.6f + 0.4f * depth;
-                sprite.Modulate = new Color(shade, shade, shade);
-                sprite.ZIndex = depth > 0.5f ? 1 : -1;
-            }
+            Step(orbit, orbitNode.GetProcessDeltaTime());
         }
-        tree.ProcessFrame += Spin;
-        orbit.TreeExiting += () => tree.ProcessFrame -= Spin;
-        Spin();
+        tree.ProcessFrame += Tick;
+        orbitNode.TreeExiting += () => tree.ProcessFrame -= Tick;
+        return orbit;
+    }
+
+    /// <summary>Adds the emeralds he holds that aren't circling yet, fades out the ones he no longer holds.</summary>
+    private static void Sync(StrifeArchitect architect)
+    {
+        if (TestMode.IsOn) return;
+        List<ChaosEmeraldColor> colors = architect.Creature.IsDead ? [] : architect.OrbitingEmeralds.ToList();
+        var orbit = GetOrbit(architect, colors.Count > 0);
+        if (orbit == null) return;
+
+        foreach (var entry in orbit.Entries.Where(e => !e.Leaving && !colors.Contains(e.Color)))
+        {
+            entry.Leaving = true;
+        }
+        foreach (var color in colors.Where(c => orbit.Entries.All(e => e.Leaving || e.Color != c)))
+        {
+            var sprite = CreateEmerald(color, out var baseScale);
+            if (sprite == null) continue;
+            orbit.Node.AddChild(sprite);
+            orbit.Entries.Add(new Entry { Color = color, Sprite = sprite, BaseScale = baseScale });
+        }
+        Respace(orbit);
+        Step(orbit, 0);
+    }
+
+    /// <summary>Spreads the circling emeralds evenly; new ones start in their slot, the others ease towards theirs.</summary>
+    private static void Respace(Orbit orbit)
+    {
+        var alive = orbit.Entries.Where(e => !e.Leaving).ToList();
+        for (var i = 0; i < alive.Count; i++)
+        {
+            alive[i].TargetPhase = (float)Math.Tau * i / alive.Count;
+            if (alive[i].Alpha <= 0f) alive[i].Phase = alive[i].TargetPhase;
+        }
+    }
+
+    private static void Step(Orbit orbit, double delta)
+    {
+        orbit.Time += delta;
+        var dt = (float)delta;
+        foreach (var entry in orbit.Entries.ToList())
+        {
+            if (entry.Leaving)
+            {
+                entry.Alpha = Math.Max(entry.Alpha - dt / FadeTime, 0f);
+                if (entry.Alpha <= 0f)
+                {
+                    entry.Sprite.QueueFree();
+                    orbit.Entries.Remove(entry);
+                    continue;
+                }
+            }
+            else
+            {
+                entry.Alpha = Math.Min(entry.Alpha + dt / FadeTime, 1f);
+                entry.Phase = Mathf.LerpAngle(entry.Phase, entry.TargetPhase, Math.Min(dt * 3f, 1f));
+            }
+
+            var angle = entry.Phase + (float)(orbit.Time * TurnsPerSecond * Math.Tau);
+            var depth = (MathF.Sin(angle) + 1f) * 0.5f; // 0 = behind him, 1 = in front
+            var sprite = entry.Sprite;
+            sprite.Position = orbit.Center + new Vector2(
+                MathF.Cos(angle) * orbit.Radius.X,
+                MathF.Sin(angle) * orbit.Radius.Y + MathF.Sin((float)orbit.Time * 2.2f + entry.Phase * 3f) * BobAmplitude);
+            sprite.Scale = entry.BaseScale * (0.75f + 0.35f * depth);
+            var shade = 0.6f + 0.4f * depth;
+            sprite.Modulate = new Color(shade, shade, shade, entry.Alpha);
+            // Behind his body on the far side of the circle, over it on the near side
+            sprite.ZIndex = depth > 0.5f ? 1 : -1;
+        }
+    }
+
+    // ── Given to a boss ──────────────────────────────────────────────────────
+
+    /// <summary>The emerald leaves his orbit and flies into the boss it was given to.</summary>
+    private static void Give(StrifeArchitect architect, ChaosEmeraldColor color, Creature bearer)
+    {
+        if (TestMode.IsOn) return;
+        RememberBearer(bearer);
+
+        Vector2 from;
+        Vector2 scale;
+        var orbit = GetOrbit(architect, false);
+        var entry = orbit?.Entries.FirstOrDefault(e => e.Color == color && !e.Leaving);
+        if (orbit != null && entry != null)
+        {
+            from = entry.Sprite.GlobalPosition;
+            scale = entry.Sprite.GlobalScale;
+            entry.Sprite.QueueFree();
+            orbit.Entries.Remove(entry);
+            Respace(orbit);
+        }
+        else if (Center(architect.Creature) is { } architectCenter)
+        {
+            from = architectCenter;
+            scale = Vector2.Zero; // Read from the texture below
+        }
+        else return;
+
+        var flyer = SpawnFlyer(color, from, scale);
+        if (flyer == null) return;
+        Fly(flyer, () => BearerCenter(bearer), FlightTime, () => Absorb(flyer));
+    }
+
+    private static void RememberBearer(Creature bearer)
+    {
+        if (Center(bearer) is { } center) LastBearerCenter[bearer] = center;
+    }
+
+    private static Vector2? BearerCenter(Creature bearer)
+    {
+        if (Center(bearer) is { } center)
+        {
+            LastBearerCenter[bearer] = center;
+            return center;
+        }
+        return LastBearerCenter.TryGetValue(bearer, out var last) ? last : null;
+    }
+
+    // ── Won back ─────────────────────────────────────────────────────────────
+
+    /// <summary>The emerald pops back out of the beaten boss, then flies into each player.</summary>
+    private static void Return(StrifeArchitect architect, ChaosEmeraldColor color, Creature? bearer)
+    {
+        if (TestMode.IsOn) return;
+        var from = (bearer != null ? BearerCenter(bearer) : null) ?? Center(architect.Creature);
+        if (bearer != null) LastBearerCenter.Remove(bearer);
+        if (from is not { } start) return;
+
+        var players = architect.Creature.CombatState?.Players
+            .Select(p => p.Creature)
+            .Where(c => c.IsAlive && c.GetCreatureNode() != null)
+            .ToList() ?? [];
+        if (players.Count == 0) return;
+
+        for (var i = 0; i < players.Count; i++)
+        {
+            var player = players[i];
+            var flyer = SpawnFlyer(color, start, Vector2.Zero);
+            if (flyer == null) return;
+            var fullScale = flyer.Scale;
+            flyer.Scale = Vector2.Zero;
+            var delay = i * PlayerStagger;
+
+            // Pops out of the boss with a flash, hovers a moment, then flies to its player
+            Animate(flyer, delay + PopTime + HoverTime, t =>
+            {
+                var time = t * (delay + PopTime + HoverTime);
+                var pop = Math.Clamp((time - delay) / PopTime, 0f, 1f);
+                flyer.Scale = fullScale * BackOut(pop);
+                var glow = 1f + 1.5f * (1f - pop);
+                flyer.Modulate = new Color(glow, glow, glow);
+                flyer.GlobalPosition = start + new Vector2(0f, -MathF.Sin(Math.Clamp((time - delay) / (PopTime + HoverTime), 0f, 1f) * MathF.PI) * 18f);
+            }, () =>
+            {
+                Fly(flyer, () => Center(player), FlightTime, () => Absorb(flyer));
+            });
+            if (delay <= 0f) Burst(color, start, fullScale);
+            else flyer.GetTree().CreateTimer(delay).Timeout += () => Burst(color, start, fullScale);
+        }
+    }
+
+    // ── Flights ──────────────────────────────────────────────────────────────
+
+    private static Sprite2D? CreateEmerald(ChaosEmeraldColor color, out Vector2 baseScale)
+    {
+        baseScale = Vector2.One;
+        var path = $"emeralds/emerald_solo_{ChaosEmeraldHelper.ColorKey(color)}.png".RelicImagePath();
+        if (!ResourceLoader.Exists(path)) return null;
+        var texture = GD.Load<Texture2D>(path);
+        var size = Math.Max(texture.GetWidth(), texture.GetHeight());
+        baseScale = Vector2.One * (EmeraldSize / Math.Max(1, size));
+        return new Sprite2D { Texture = texture, Scale = baseScale };
+    }
+
+    /// <summary>An emerald in the combat VFX layer (over every creature), at a global position.</summary>
+    private static Sprite2D? SpawnFlyer(ChaosEmeraldColor color, Vector2 at, Vector2 scale)
+    {
+        if (NCombatRoom.Instance?.CombatVfxContainer is not { } container || !GodotObject.IsInstanceValid(container)) return null;
+        var sprite = CreateEmerald(color, out var baseScale);
+        if (sprite == null) return null;
+        sprite.SetMeta("emerald_color", (int)color);
+        container.AddChild(sprite);
+        sprite.GlobalPosition = at;
+        sprite.Scale = scale == Vector2.Zero ? baseScale : scale;
+        return sprite;
+    }
+
+    /// <summary>Arcs the sprite to a target that can move (it's re-read every frame), then calls <paramref name="arrived"/>.</summary>
+    private static void Fly(Sprite2D sprite, Func<Vector2?> target, float duration, Action arrived)
+    {
+        var from = sprite.GlobalPosition;
+        var startScale = sprite.Scale;
+        // Slightly bigger than in the orbit while it travels
+        var endScale = sprite.Texture is { } texture
+            ? Vector2.One * (EmeraldSize * 1.2f / Math.Max(1, Math.Max(texture.GetWidth(), texture.GetHeight())))
+            : startScale;
+        var lastTarget = target() ?? from;
+        Animate(sprite, duration, t =>
+        {
+            lastTarget = target() ?? lastTarget;
+            var k = (1f - MathF.Cos(t * MathF.PI)) * 0.5f; // Sine in-out
+            // Quadratic arc: up and over, higher for longer trips
+            var mid = (from + lastTarget) * 0.5f + new Vector2(0f, -Math.Max(80f, from.DistanceTo(lastTarget) * 0.35f));
+            var a = from.Lerp(mid, k);
+            var b = mid.Lerp(lastTarget, k);
+            sprite.GlobalPosition = a.Lerp(b, k);
+            sprite.Scale = startScale.Lerp(endScale, k);
+            sprite.Rotation = MathF.Sin(t * MathF.PI) * 0.4f;
+            sprite.Modulate = Colors.White;
+        }, arrived);
+    }
+
+    /// <summary>Shrinks into its target's center with a bright flash.</summary>
+    private static void Absorb(Sprite2D sprite)
+    {
+        var scale = sprite.Scale;
+        var at = sprite.GlobalPosition;
+        var rotation = sprite.Rotation;
+        if (sprite.HasMeta("emerald_color"))
+        {
+            Burst((ChaosEmeraldColor)sprite.GetMeta("emerald_color").AsInt32(), at, scale);
+        }
+        Animate(sprite, AbsorbTime, t =>
+        {
+            var k = t * t;
+            sprite.Scale = scale * (1f + 0.25f * MathF.Sin(t * MathF.PI) - k);
+            var glow = 1f + 2f * t;
+            sprite.Modulate = new Color(glow, glow, glow, 1f - k);
+            sprite.Rotation = rotation + t * 3f;
+        }, sprite.QueueFree);
+    }
+
+    /// <summary>A glowing copy of the emerald that swells and fades (additive).</summary>
+    private static void Burst(ChaosEmeraldColor color, Vector2 at, Vector2 scale)
+    {
+        var glow = SpawnFlyer(color, at, scale);
+        if (glow == null) return;
+        glow.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
+        Animate(glow, 0.45f, t =>
+        {
+            glow.Scale = scale * (1f + 2.2f * t);
+            glow.Modulate = new Color(1f, 1f, 1f, 0.9f * (1f - t));
+        }, glow.QueueFree);
+    }
+
+    /// <summary>Runs <paramref name="step"/> every frame with t from 0 to 1 over <paramref name="duration"/>.</summary>
+    private static void Animate(Node node, float duration, Action<float> step, Action? done)
+    {
+        var tree = node.GetTree();
+        if (tree == null) return;
+        var time = 0d;
+        void Tick()
+        {
+            if (!GodotObject.IsInstanceValid(node))
+            {
+                tree.ProcessFrame -= Tick;
+                return;
+            }
+            time += node.GetProcessDeltaTime();
+            var t = duration <= 0f ? 1f : Math.Clamp((float)(time / duration), 0f, 1f);
+            step(t);
+            if (t < 1f) return;
+            tree.ProcessFrame -= Tick;
+            done?.Invoke();
+        }
+        tree.ProcessFrame += Tick;
+        step(0f);
+    }
+
+    /// <summary>Overshoots a little, then settles at 1.</summary>
+    private static float BackOut(float t)
+    {
+        const float c1 = 1.70158f;
+        const float c3 = c1 + 1f;
+        var u = t - 1f;
+        return 1f + c3 * u * u * u + c1 * u * u;
+    }
+
+    /// <summary>A creature's center on screen (its hitbox), or null when it has no node.</summary>
+    private static Vector2? Center(Creature creature)
+    {
+        var node = creature.GetCreatureNode();
+        if (node?.Visuals is not { } visuals || !GodotObject.IsInstanceValid(visuals) || !visuals.IsInsideTree()) return null;
+        return visuals.Bounds.GetGlobalRect().GetCenter();
     }
 }

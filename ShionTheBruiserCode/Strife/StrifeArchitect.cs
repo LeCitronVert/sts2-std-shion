@@ -27,7 +27,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <summary>
 /// The Act 4 Architect (reworked 2026-11-28): the game's Architect sprite with an AI of phases.
 /// <list type="bullet">
-/// <item>The 7 Chaos Emeralds circle above him: the players start the fight without them (<see cref="IsSeized"/>).</item>
+/// <item>The 7 Chaos Emeralds circle around him: the players start the fight without them (<see cref="IsSeized"/>).</item>
 /// <item>Summon phase: he summons the next boss of <see cref="StrifeConfig.BossCycle"/> and gives it an emerald (its
 /// Emerald Challenge is on while it lives, see <see cref="EmeraldBearer"/>). His health bar shows up
 /// (<see cref="StrifeConfig.SummonPhaseHpMultiplier"/> × a DPS check's). Then he alternates a buff and an elite summon,
@@ -125,9 +125,15 @@ public sealed class StrifeArchitect : CustomMonsterModel
     /// <summary>Visual only: an emerald left his orbit (given to a boss) or came back to the players.</summary>
     public static event Action<StrifeArchitect>? EmeraldsChanged;
 
+    /// <summary>Visual only: an emerald leaves his orbit and is absorbed by the boss it's given to (see <see cref="EmeraldOrbit"/>).</summary>
+    public static event Action<StrifeArchitect, ChaosEmeraldColor, Creature>? EmeraldGiven;
+
+    /// <summary>Visual only: a beaten boss's emerald comes back out of it and is absorbed by the players. The bearer may be gone.</summary>
+    public static event Action<StrifeArchitect, ChaosEmeraldColor, Creature?>? EmeraldReturned;
+
     public IReadOnlySet<ChaosEmeraldColor> Seized => _seized ??= [.. ChaosEmeraldHelper.AllColors];
 
-    /// <summary>Emeralds still circling above him (seized, and not carried by a boss right now).</summary>
+    /// <summary>Emeralds still circling around him (seized, and not carried by a boss right now).</summary>
     public IEnumerable<ChaosEmeraldColor> OrbitingEmeralds => Seized.Where(c => c != _bossColor);
 
     public void AddDamage(int amount)
@@ -271,7 +277,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
         {
             await Rings.Gain(new ThrowingPlayerChoiceContext(), player.Creature, StartingRings);
         }
-        // Visual only: the emeralds circle above him, the Emerald wheel button flashes
+        // Visual only: the emeralds circle around him, the Emerald wheel button flashes
         EmeraldsChanged?.Invoke(this);
         EmeraldWheelButtonFlash.Request();
     }
@@ -318,6 +324,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
             {
                 await ChaosEmeraldHelper.ApplyChallenge(color, CombatState, source, context);
             }
+            EmeraldGiven?.Invoke(this, color, bearer);
             EmeraldsChanged?.Invoke(this);
         }
     }
@@ -428,9 +435,12 @@ public sealed class StrifeArchitect : CustomMonsterModel
     private async Task GiveBackBossEmerald()
     {
         if (_bossColor is not { } color) return;
+        var bearer = _bossGroup?.FirstOrDefault();
         _bossColor = null;
         _bossGroup = null;
         _seized?.Remove(color);
+        // Visual only: right away, so it flies to the players while the rest resolves
+        EmeraldReturned?.Invoke(this, color, bearer);
         var context = new ThrowingPlayerChoiceContext();
 
         // The boss's Emerald Challenge ends with it
