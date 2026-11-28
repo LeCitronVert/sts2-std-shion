@@ -7,7 +7,7 @@ ShionTheBruiser.json::JSON::-1::1795020829::0::1::::<><><>0<>0<><>::
 ::res://bin/::1781941777
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1795878526
+::res://bin/ExportRelease/net9.0/publish/::1795878954
 ShionTheBruiser.deps.json::JSON::-1::1795711356::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
@@ -48,7 +48,7 @@ emerald_power_bullet.png::CompressedTexture2D::3607218698851713646::1795710653::
 emerald_power_extra.png::CompressedTexture2D::2841495850206653785::1795710653::1795711361::1::::<><><>0<>0<>1b31a27dacbb8ddeb3288348e39e6c48<>res://.godot/imported/emerald_power_extra.png-528ac784190ffe3f07ad97f2f439ca50.ctex::
 emerald_power_ivy.png::CompressedTexture2D::3641962720381192051::1795710654::1795711361::1::::<><><>0<>0<>42d55e532f128d44371a75bc6a2f75db<>res://.godot/imported/emerald_power_ivy.png-0c2a110dc7f25591a990f0fce640aabe.ctex::
 emerald_power_slow.png::CompressedTexture2D::3385577545574296949::1795710654::1795711361::1::::<><><>0<>0<>b42e4aeab7422faa0d8778d8054ba3f6<>res://.godot/imported/emerald_power_slow.png-d14e9da11aeeb0e1359cda0fefa0e1b4.ctex::
-emerald_power_vision.png::CompressedTexture2D::901036623974550383::1783229882::1783230204::1::::<><><>0<>0<>9e3fef4625c004d4217db6cafd921e94<>res://.godot/imported/emerald_power_vision.png-fb94e12744b627edda6ea2d9251d392e.ctex::
+emerald_power_vision.png::CompressedTexture2D::901036623974550383::1795878941::1795878957::1::::<><><>0<>0<>9e3fef4625c004d4217db6cafd921e94<>res://.godot/imported/emerald_power_vision.png-fb94e12744b627edda6ea2d9251d392e.ctex::
 emerald_power_water.png::CompressedTexture2D::8489575004268035873::1795710655::1795711361::1::::<><><>0<>0<>4b2fb78bdd305ea53761e7f6add61870<>res://.godot/imported/emerald_power_water.png-c02eef961d0bd968f4b7fa6ac88fb673.ctex::
 energy_damage_up.png::CompressedTexture2D::9081098157852777428::1783421669::1784412067::1::::<><><>0<>0<>1915d90e3994cb12e4ae9c1522247b5b<>res://.godot/imported/energy_damage_up.png-a6a6e29afe3378dc4e823bab0ec3b5d3.ctex::
 fool_aim_assist.png::CompressedTexture2D::1227166713061005354::1794661672::1794662019::1::::<><><>0<>0<>db08041dd55573f9e2d77f60e17a468b<>res://.godot/imported/fool_aim_assist.png-c6d25d78f2f4d055def83ded7f524303.ctex::
@@ -513,7 +513,7 @@ cosmo_determination.png::CompressedTexture2D::6405435604252795001::1783264288::1
 cosmo_guidance.png::CompressedTexture2D::4540496459602940542::1783264292::1783268294::1::::<><><>0<>0<>5a60aa165b85b104343bc6338a361053<>res://.godot/imported/cosmo_guidance.png-2aa72ffc1dc0e65e0a7947ee887d18d7.ctex::
 cosmo_kindness.png::CompressedTexture2D::2192685961839725829::1783264296::1783268294::1::::<><><>0<>0<>0665c4b945f5ddf858d1a0efd432c161<>res://.godot/imported/cosmo_kindness.png-1fac1bafe062cb66aa28a4a2b04ba183.ctex::
 emerald_power_ivy.png::CompressedTexture2D::2088376122270457243::1793019603::1794317003::1::::<><><>0<>0<>ccb6961b09d1cc1a22eb0bb40d3532cb<>res://.godot/imported/emerald_power_ivy.png-f44617b89869da1db421da8e8eee5d27.ctex::
-emerald_power_vision.png::CompressedTexture2D::4274743018928503338::1783229882::1783230204::1::::<><><>0<>0<>8fbaf8bc356d17d7a6e06819443b9af9<>res://.godot/imported/emerald_power_vision.png-98091984bb08d996505977af6c2e0dc8.ctex::
+emerald_power_vision.png::CompressedTexture2D::4274743018928503338::1795878941::1795878957::1::::<><><>0<>0<>8fbaf8bc356d17d7a6e06819443b9af9<>res://.godot/imported/emerald_power_vision.png-98091984bb08d996505977af6c2e0dc8.ctex::
 no.png::CompressedTexture2D::2438738700175697580::1783248436::1783250447::1::::<><><>0<>0<>244072e85fd410860af69ede07f137ec<>res://.godot/imported/no.png-04ba15f60916cccb5a4eb5ab94c430b3.ctex::
 shion_an_opening.png::CompressedTexture2D::1781845352635364423::1782894264::1782894264::1::::<><><>0<>0<>1e331609cf5f4ecec8892e90f22346ff<>res://.godot/imported/shion_an_opening.png-757dba8188f1156be4a1a5d92bac0b07.ctex::
 shion_battle_tempo.png::CompressedTexture2D::1739505579761934956::1782894264::1782894264::1::::<><><>0<>0<>07d0b0256d2a9cdc6db02d9e0f2700a7<>res://.godot/imported/shion_battle_tempo.png-91e47f5717b156b895fc80ebee210e40.ctex::
@@ -633,7 +633,7 @@ emerald_power_bullet.png::CompressedTexture2D::1783788867473418261::1795710653::
 emerald_power_extra.png::CompressedTexture2D::5051950173731508753::1795710653::1795711361::1::::<><><>0<>0<>44b312db6e4e6c1cf662bceceac4a2b8<>res://.godot/imported/emerald_power_extra.png-b120bbc9447cbbab98dfc53dcd48ebf2.ctex::
 emerald_power_ivy.png::CompressedTexture2D::2836200880229211210::1795710654::1795711361::1::::<><><>0<>0<>3fb8d0f0c6657b3185b1ede98d0fdcf6<>res://.godot/imported/emerald_power_ivy.png-83cc7b29d7207ce9caa74b9b3bf2c608.ctex::
 emerald_power_slow.png::CompressedTexture2D::8444544745112534218::1795710654::1795711361::1::::<><><>0<>0<>3415e37eddf65dded2b12b45995c7d12<>res://.godot/imported/emerald_power_slow.png-408e07f76c889d01b0718d2a97afcde8.ctex::
-emerald_power_vision.png::CompressedTexture2D::3995175861741361461::1783421669::1783421693::1::::<><><>0<>0<>23ef54ba6aeb0630e0858f2b93e6b1ca<>res://.godot/imported/emerald_power_vision.png-fdc62c88c84d2309be2d4b8c5d9d6ec6.ctex::
+emerald_power_vision.png::CompressedTexture2D::3995175861741361461::1795878941::1795878957::1::::<><><>0<>0<>23ef54ba6aeb0630e0858f2b93e6b1ca<>res://.godot/imported/emerald_power_vision.png-fdc62c88c84d2309be2d4b8c5d9d6ec6.ctex::
 emerald_power_water.png::CompressedTexture2D::6899450732196788833::1795710655::1795711361::1::::<><><>0<>0<>ff1fbfce7a52be4ec3995d4a73d150f6<>res://.godot/imported/emerald_power_water.png-70b59a5d72b03436ba94595fc3f1c186.ctex::
 fool_aim_assist.png::CompressedTexture2D::4648773725399940433::1794661672::1794662020::1::::<><><>0<>0<>84dfe846b830bd9beba9ea05988e58bd<>res://.godot/imported/fool_aim_assist.png-99133d91d7aff32b749a799da9c8861a.ctex::
 fool_arrow_rain.png::CompressedTexture2D::2539925010671739143::1794661672::1794662020::1::::<><><>0<>0<>f6865aed4ccf5b658551ef077296d2ec<>res://.godot/imported/fool_arrow_rain.png-1663aeb9180ec20646227949b6bf7e6e.ctex::
@@ -1443,7 +1443,7 @@ unusual_strategies.png::CompressedTexture2D::8258367638424599877::1783121146::17
 ventilator_form.png::CompressedTexture2D::4595568079292810832::1785008384::1791703503::1::::<><><>0<>0<>7a500625954f21f859d0528a167de466<>res://.godot/imported/ventilator_form.png-8d6de2aec64686f8f7fcdafeb7828f12.ctex::
 vigor_next_turn.png::CompressedTexture2D::3421467839044238917::1793720169::1793722067::1::::<><><>0<>0<>ff5e0791ca4f51e443fa10ebc9d61cdf<>res://.godot/imported/vigor_next_turn.png-a3879660a2872bb3d61a4858211298bd.ctex::
 volatile_form.png::CompressedTexture2D::2568463014281831283::1785179680::1791703503::1::::<><><>0<>0<>c01d753841669b29fd58dd223a14d7bc<>res://.godot/imported/volatile_form.png-49ca490b3415351783e20617236e9654.ctex::
-::res://ShionTheBruiser/images/relics/::1795878405
+::res://ShionTheBruiser/images/relics/::1795878530
 abby_the_absol.png::CompressedTexture2D::5034260069155796017::1783433157::1783433520::1::::<><><>0<>0<>69768f4f15f1297a7274eed151433967<>res://.godot/imported/abby_the_absol.png-f1eec3908a9916334aa555e4cbebbf64.ctex::
 abby_the_absol_outline.png::CompressedTexture2D::7850669774298529716::1783433197::1783942299::1::::<><><>0<>0<>ea005aa64ef5522cefb08a1cdf1ac5fa<>res://.godot/imported/abby_the_absol_outline.png-13b8a9e97b2b8a0dd530a85301b33d35.ctex::
 apple_sauce.png::CompressedTexture2D::2238390404304551921::1794056594::1794056644::1::::<><><>0<>0<>b3bd5b68a05ed7314ec292e2e76e32a9<>res://.godot/imported/apple_sauce.png-180c5b16521f1c4ec5a7b72c691433b1.ctex::
@@ -1478,7 +1478,7 @@ star_rod_outline.png::CompressedTexture2D::7788809599130318752::1794056334::1794
 super_form.png::CompressedTexture2D::2489616728676294711::1794316663::1794317003::1::::<><><>0<>0<>c0d1918d21f22b79d2cab61a388f417f<>res://.godot/imported/super_form.png-42afe63c2e8c9a71d8c6ae2c6f0b8620.ctex::
 turtle_hermit_shell.png::CompressedTexture2D::730847387573897019::1793307194::1793307402::1::::<><><>0<>0<>79586899c607dbae5871a453610a80a2<>res://.godot/imported/turtle_hermit_shell.png-e3e91f8b3d74fba2a44376ce2dbda8a2.ctex::
 turtle_hermit_shell_outline.png::CompressedTexture2D::6381235654468925557::1793307194::1793307402::1::::<><><>0<>0<>09428352d6e6cf8e554902f4c736cc16<>res://.godot/imported/turtle_hermit_shell_outline.png-bd130230a7cd3a95b6a3dba22d71c444.ctex::
-::res://ShionTheBruiser/images/relics/big/::1795878405
+::res://ShionTheBruiser/images/relics/big/::1795878530
 abby_the_absol.png::CompressedTexture2D::1264162702186316830::1783433157::1783433520::1::::<><><>0<>0<>4fafd6d66f0fa9d7a4929675ec79219a<>res://.godot/imported/abby_the_absol.png-81d8797f74bdab8938bed42d9d24bf8a.ctex::
 abby_the_absol_relic.png::CompressedTexture2D::2816334475561906685::1783433197::1783433520::1::::<><><>0<>0<>2e30dd1ab87e8a2757a759f02ad6c9ca<>res://.godot/imported/abby_the_absol_relic.png-d9634ccaa2011c849666189eea3aa5da.ctex::
 apple_sauce.png::CompressedTexture2D::6303795352579568857::1794056594::1794056644::1::::<><><>0<>0<>a8ccfca7f37a8912a0f76741d7501b0d<>res://.godot/imported/apple_sauce.png-b4266996668e2a31306feb3ee23f4f85.ctex::
@@ -2606,7 +2606,7 @@ WeakNextTurn.cs::CSharpScript::5782250778147587320::1792676641::0::1::::<><><>0<
 WeirdFlex.cs::CSharpScript::8875926172854278857::1793813722::0::1::::<><><>0<>0<><>::
 WizardDidIt.cs::CSharpScript::3441598820766030206::1792675405::0::1::::<><><>0<>0<><>::
 YellowEmeraldChallenge.cs::CSharpScript::9066026223788165407::1793092462::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Relics/::1795878421
+::res://ShionTheBruiserCode/Relics/::1795878530
 AbbyTheAbsol.cs::CSharpScript::4933717058365350120::1794598096::0::1::::<><><>0<>0<><>::
 AppleSauce.cs::CSharpScript::6128642512040451757::1793295307::0::1::::<><><>0<>0<><>::
 BattleGloves.cs::CSharpScript::8565195483457157643::1784413134::0::1::::<><><>0<>0<><>::
@@ -2711,9 +2711,9 @@ SeelsAnimationSingleton.cs::CSharpScript::6028527110418221755::1794657780::0::1:
 ShionCritSingleton.cs::CSharpScript::3951621572379558951::1795020717::0::1::::<><><>0<>0<><>::
 SlalApparenceSingleton.cs::CSharpScript::6424703020693251239::1795785639::0::1::::<><><>0<>0<><>::
 TeamBlastSingleton.cs::CSharpScript::5790765917409709916::1795020717::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Strife/::1795877902
+::res://ShionTheBruiserCode/Strife/::1795878727
 ArchitectDamageBar.cs::CSharpScript::4986802641182675709::1795875811::0::1::::<><><>0<>0<><>::
-EmeraldOrbit.cs::CSharpScript::7767496604608315186::1795878012::0::1::::<><><>0<>0<><>::
+EmeraldOrbit.cs::CSharpScript::7767496604608315186::1795878727::0::1::::<><><>0<>0<><>::
 EmeraldWheel.cs::CSharpScript::2068825982268298241::1795878421::0::1::::<><><>0<>0<><>::
 ImpatienceIndicator.cs::CSharpScript::6579290447853137301::1794321772::0::1::::<><><>0<>0<><>::
 Rings.cs::CSharpScript::7835080170979770365::1795875794::0::1::::<><><>0<>0<><>::
