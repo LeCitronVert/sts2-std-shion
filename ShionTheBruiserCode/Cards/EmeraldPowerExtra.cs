@@ -26,7 +26,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// Powers excluded; each play counts, Replays don't).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class EmeraldPowerExtra() : EmeraldPowerCard(3, TargetType.Self)
+public class EmeraldPowerExtra() : EmeraldPowerCard(1, TargetType.Self)
 {
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Grey;
 
