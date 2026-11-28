@@ -36,7 +36,7 @@ public class FryGratuitousEnglish() : FryTheCommanderCard(0,
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await FryMechanicsHelper.Request(choiceContext, this, Requests, async ctx =>
+        await FryMechanicsHelper.Request(choiceContext, this, Requests, RequestPreview.Of(RequestKind.Support, RequestEntry.Draw(RequestEntry.Fixed(DynamicVars.Cards.BaseValue))), async ctx =>
         {
             var cards = await CardSelectCmd.FromCombatPile(
                 ctx,

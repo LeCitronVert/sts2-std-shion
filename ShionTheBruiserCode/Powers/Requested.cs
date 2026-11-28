@@ -23,6 +23,9 @@ public class Requested : FryTheCommanderPower
 
     public CardModel? SourceCard { get; private set; }
 
+    /// <summary>What it does, for display (the Valkyrs who come, the Request forecast).</summary>
+    public RequestPreview? Preview { get; private set; }
+
     private Func<PlayerChoiceContext, Task>? _effect;
     private bool _triggered;
 
@@ -36,10 +39,11 @@ public class Requested : FryTheCommanderPower
         SourceCard is null ? [] : [HoverTipFactory.FromCard(SourceCard)];
 
     /// <param name="repeats">How many times the effect triggers, shown in the tooltip.</param>
-    public void Setup(CardModel sourceCard, Func<PlayerChoiceContext, Task> effect, int repeats = 1)
+    public void Setup(CardModel sourceCard, Func<PlayerChoiceContext, Task> effect, RequestPreview preview, int repeats = 1)
     {
         SourceCard = sourceCard;
         _effect = effect;
+        Preview = preview;
         // Display only: the text is captured when the Request is made, so it shows the values the effect was played with
         ((StringVar)DynamicVars["Card"]).StringValue = sourceCard.Title;
         ((StringVar)DynamicVars["Effect"]).StringValue = GetRequestedEffectText(sourceCard);
@@ -99,7 +103,8 @@ public class Requested : FryTheCommanderPower
 
         if (_effect is not null && Owner.IsAlive && !await PowerfulAndHelpless.TryReplaceRequest(choiceContext, Owner))
         {
-            await _effect(choiceContext);
+            if (Preview is { } preview) await FryMechanicsHelper.ResolveRequestEffect(choiceContext, Owner, preview, _effect);
+            else await _effect(choiceContext);
         }
     }
 

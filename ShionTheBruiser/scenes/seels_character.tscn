@@ -1,10 +1,11 @@
-[gd_scene load_steps=47 format=3 uid="uid://seelschar7x2k"]
+[gd_scene load_steps=54 format=3 uid="uid://seelschar7x2k"]
 
 [ext_resource type="Texture2D" uid="uid://rvn7piokuik7c" path="res://ShionTheBruiser/images/sprites/seels/character_seels_attack.png" id="1_attack"]
 [ext_resource type="Texture2D" uid="uid://xdnoo6eqi1oi2" path="res://ShionTheBruiser/images/sprites/seels/character_seels_blood.png" id="2_blood"]
 [ext_resource type="Texture2D" uid="uid://rsg1lw7p8qfis" path="res://ShionTheBruiser/images/sprites/seels/character_seels_cast.png" id="3_cast"]
 [ext_resource type="Texture2D" uid="uid://6ehlyw6vb6g0l" path="res://ShionTheBruiser/images/sprites/seels/character_seels_hit.png" id="4_hit"]
 [ext_resource type="Texture2D" uid="uid://okhnndfb3kisb" path="res://ShionTheBruiser/images/sprites/seels/character_seels_idle.png" id="5_idle"]
+[ext_resource type="Texture2D" path="res://ShionTheBruiser/images/sprites/seels/character_seels_die.png" id="6_die"]
 [ext_resource type="Script" uid="uid://3n7cbrpur4ou" path="res://ShionTheBruiser/scenes/shion_visuals.gd" id="9_script"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_attack0"]
@@ -106,6 +107,30 @@ region = Rect2(0, 2800, 480, 400)
 [sub_resource type="AtlasTexture" id="AtlasTexture_cast8"]
 atlas = ExtResource("3_cast")
 region = Rect2(0, 3200, 480, 400)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_die0"]
+atlas = ExtResource("6_die")
+region = Rect2(0, 0, 480, 400)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_die1"]
+atlas = ExtResource("6_die")
+region = Rect2(0, 400, 480, 400)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_die2"]
+atlas = ExtResource("6_die")
+region = Rect2(0, 800, 480, 400)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_die3"]
+atlas = ExtResource("6_die")
+region = Rect2(0, 1200, 480, 400)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_die4"]
+atlas = ExtResource("6_die")
+region = Rect2(0, 1600, 480, 400)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_die5"]
+atlas = ExtResource("6_die")
+region = Rect2(0, 2000, 480, 400)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_hit0"]
 atlas = ExtResource("4_hit")
@@ -229,20 +254,31 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_hit0")
-}, {
+"texture": SubResource("AtlasTexture_die0")
+},
+{
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_hit1")
-}, {
+"texture": SubResource("AtlasTexture_die1")
+},
+{
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_hit2")
-}, {
+"texture": SubResource("AtlasTexture_die2")
+},
+{
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_hit3")
+"texture": SubResource("AtlasTexture_die3")
+},
+{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_die4")
+},
+{
+"duration": 3.0,
+"texture": SubResource("AtlasTexture_die5")
 }],
 "loop": false,
 "name": &"die",
-"speed": 6.0
+"speed": 8.0
 }, {
 "frames": [{
 "duration": 1.0,

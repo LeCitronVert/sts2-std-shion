@@ -46,6 +46,9 @@ public abstract class ChaosEmeraldRelic : ShionTheBruiserRelic
 
     public override async Task BeforeCombatStart()
     {
+        // The Act 4 Architect holds every emerald at the start of his fight: it comes back when its boss is beaten
+        if (Strife.StrifeArchitect.IsSeized(Owner, Color)) return;
+
         await EmeraldPassive.Apply(new ThrowingPlayerChoiceContext(), Owner.Creature, Color);
 
         // Super Form: picked from the Emerald wheel instead

@@ -34,7 +34,7 @@ public class FryExpendableClone() : FryTheCommanderCard(0,
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var creature = Owner.Creature;
-        await FryMechanicsHelper.Request(choiceContext, this, DynamicVars["Request"].IntValue, async ctx =>
+        await FryMechanicsHelper.Request(choiceContext, this, DynamicVars["Request"].IntValue, RequestPreview.Of(RequestKind.Support, RequestEntry.Buff(RequestEntry.None)), async ctx =>
         {
             await FryMechanicsHelper.RemoveDamageDebt(ctx, creature, this);
             await PowerCmd.Remove<WeakPower>(creature);

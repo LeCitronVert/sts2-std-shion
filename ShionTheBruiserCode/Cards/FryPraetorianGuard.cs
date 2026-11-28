@@ -37,7 +37,7 @@ public class FryPraetorianGuard() : FryTheCommanderCard(0,
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var creature = Owner.Creature;
-        await FryMechanicsHelper.Request(choiceContext, this, Requests, ctx =>
+        await FryMechanicsHelper.Request(choiceContext, this, Requests, RequestPreview.Of(RequestKind.Block, RequestEntry.Block(() => (int)DynamicVars.Block.BaseValue + FryMechanicsHelper.GetCommand(Owner.Creature))), ctx =>
             FryMechanicsHelper.ValkyrsBlock(creature, creature, DynamicVars.Block.BaseValue));
     }
 

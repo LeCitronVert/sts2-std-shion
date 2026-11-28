@@ -15,5 +15,7 @@
   "SHIONTHEBRUISER-EMERALD_WHEEL_MISSING.description": "You don't have this Chaos Emerald.",
   "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.title": "Super Form",
   "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.on": "Your Rings absorb the damage you take.\nSelect to turn it off.",
-  "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.off": "Your Rings don't absorb damage.\nSelect to turn it back on."
+  "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.off": "Your Rings don't absorb damage.\nSelect to turn it back on.",
+  "SHIONTHEBRUISER-REQUEST_FORECAST.title": "Requests",
+  "SHIONTHEBRUISER-REQUEST_FORECAST.description": "Upcoming [gold]Requests[/gold], soonest first: turns left, who requested them, and what they do.\nSelect to show more. Hover a row to see its cards."
 }

@@ -40,7 +40,7 @@ public class FryNoEndorHolocaust() : FryTheCommanderCard(1,
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         var target = play.Target;
-        await FryMechanicsHelper.Request(choiceContext, this, DynamicVars["Request"].IntValue, async ctx =>
+        await FryMechanicsHelper.Request(choiceContext, this, DynamicVars["Request"].IntValue, RequestPreview.Of(RequestKind.Attack, RequestEntry.Damage(RequestEntry.Fixed(DynamicVars.Damage.BaseValue))), async ctx =>
         {
             if (CombatState is null) return;
             // The chosen enemy may be dead by then: hit a random one instead

@@ -2349,3 +2349,65 @@ Setup: re-export the pck (no new images; the Bullet Burst power was deleted, the
 - Water and Extra Bursts auto-play generated copies (random targets), like the old Water Burst. Their copies count as played cards for other effects.
 - Extra passive: "without Replay" = Base Replay 0. Curses and Statuses can be picked too.
 - Deleted the old Slow energy patch and the Bullet Burst power (both unused now).
+
+## 44. Valkyrs, Request forecast, Fry health bar, Architect rework (2026-11-28)
+
+Setup: re-export the pck in MegaDot. New images to import: `images/valkyrs/*.png` (7 Valkyrs), `images/sprites/seels/character_seels_die.png`; replaced: `card_portraits/shion_hyper_guard.png` and `big/shion_hyper_guard.png`. The beta-art portrait wasn't touched.
+
+**Art**
+- [ ] Hyper Guard's card shows the new art (center-cropped to the portrait's shape; check nothing important got cut on the sides).
+- [ ] Seels' death plays the new 6-frame animation (blood draining, collapse) and holds on the last frame.
+
+**Health bar**
+- [ ] Bad Faith: a red "+X" right above the Block icon (also when there's no Block). X = what's left of it this turn; it drops as hits get absorbed, and comes back next turn.
+- [ ] Damage Debt: a "-X" right of the health bar, flashing red ⇄ orange. With Seels' Blood shown, it sits after the Blood number without overlapping. It's hidden while Refuse is active (like the pulsing HP segment).
+- [ ] Both power icons are still in the buff row (hover tips).
+
+**Request forecast**
+- [ ] Requested no longer shows in the buff row.
+- [ ] Left of the screen (below the multiplayer player list in MP), a "Requests" panel lists pending Requests, soonest first: turns left, character icon, then intent icon + amount for each effect. Rows with the same turn count and player are merged. The soonest row is highlighted.
+- [ ] Two players on the same character: their name shows next to the icon.
+- [ ] Shows 3 rows by default, the rest scrolls (mouse wheel). Clicking the header shows up to 7 rows; again to shrink.
+- [ ] Controller: the header can be focused; select toggles the size, up/down scroll the list. Check that focusing it doesn't break hand / end turn navigation.
+- [ ] Hovering a row shows the Requests' cards. Hovering the header shows a short explanation.
+- [ ] Valkyr amounts (Salt the Earth, Curb Stomp, Attack Pattern Alpha, What Were You Thinking, Praetorian Guard) include Command, and update when Command changes.
+- [ ] The panel hides when there are no Requests, and doesn't overlap the player, relics or draw pile at 16:9 and 16:10.
+
+**Valkyrs**
+- [ ] Attack Requests (Cape Swish, Salt the Earth, Curb Stomp, Attack Pattern Alpha, What Were You Thinking, No Endor Holocaust): Red or Yellow flash in left of the enemies, fly above them, then the attack hits.
+- [ ] Block (Praetorian Guard): Green or White appear behind the player, the player glows in their colour, then the Block.
+- [ ] Support (Bottomless Magazines, Expendable Clone, Mecha Expansion Pack, Scotty Time, Fake Texting, Gratuitous English): Violet or Blue behind the player, glow, then the effect.
+- [ ] Appear / leave with a beam in their colour and a snap-in/out (the "instant transmission").
+- [ ] Request 0 (immediate) and Requests ticked down by Scotty Time / Right on the Tick also bring a Valkyr.
+- [ ] Powerful and Helpless: no Valkyr (the effect is replaced).
+- [ ] ~20% of the time, with Seels or Shion as the Request's owner, an exchange plays (Valkyr bubble + character bubble). Shion uses the Berserk lines while Berserk. Seels: Noire "galpal" line solo only, Blue "HANDLE them" line MP only. Shion: Yellow MP lines MP only.
+- [ ] MP: both clients see the same Valkyr and the same line (no desync).
+
+**Architect (Act 4)**
+- [ ] Act 4 transition: the cutscene still plays, Super Form is given, but no missing emerald relics anymore.
+- [ ] Fight start: the 7 emeralds circle above the Architect; the Emerald wheel button flashes; no emerald passive is on and every wheel section is unavailable (own combo emerald included).
+- [ ] Turn 1: he summons an unfought boss (order: 2 of the visited Act 1, 2 of the other Act 1, 2 of Act 2, 1 of Act 3). One emerald leaves the circle; the boss gets Emerald Bearer (emerald icon) and that emerald's challenge is on.
+- [ ] Then he alternates buff / elite summon (one elite at a time, next to the boss), gaining 30 Block × players each time.
+- [ ] His health bar is shown the whole summon phase (10× the old DPS-check bar). While anything he summoned is alive he takes 25% damage (and gives 25% of the Rings).
+- [ ] Beating the boss: every player gets that emerald (solo relic if they didn't have it), its passive turns on right away, its wheel section opens, the button flashes, the challenge goes away.
+- [ ] Emptying his bar: all summons vanish (a boss still carrying its emerald gives it back), he says a line and is stunned. His bar comes back (DPS-check size) and he attacks every turn, harder each time, until it's emptied again.
+- [ ] Then the next boss right away (his debuffs are cleared). After the 7th boss's DPS check, he's defeated.
+- [ ] Try emptying his bar with an AoE that also hits his summons (summons vanish mid-attack: check for errors).
+- [ ] Minion: summons have Minion. Feed / Hand of Greed / Book Repair Knife don't trigger on them.
+- [ ] Growing Impatience: every 10 (Limit) cards you play, ALL enemies gain 10 Strength + 20 Vigor. The 3rd time in your turn, your turn ends. Counted per player. The clock shows cards left before the next one.
+- [ ] Rings: an unblocked Attack hit is reduced by your Ring count, Rings aren't spent. If any damage still gets through, Rings ÷10 (rounded down). Non-attack damage (Poison, HP loss) isn't reduced. Super Form toggle still turns it off.
+
+**Decisions I made**
+- Your answers: emeralds are stripped and won back by every player; Impatience procs every Limit cards (3rd ends the turn); Rings divide only when HP is lost; 25% damage while summons live.
+- Super Form is still given at the transition (not only after all 7 emeralds): the spec has the Emerald button flash at the fight start, and the button only exists with Super Form. The emerald sections stay unavailable until won back.
+- Players keep their own combo emerald relic (it unlocks Act 4), but its passive and wheel section are seized like the others until its boss is beaten.
+- A boss's emerald challenge only lasts while that boss fights. Red's challenge (Ritual on enemies) loses 1 Ritual per enemy when it ends.
+- The emerald goes to the first creature of the boss encounter; the whole encounter must be beaten to win it back.
+- Bad Faith / Damage Debt keep their power icons; only Requested was taken out of the buff row.
+- The new Rings rule applies everywhere Rings exist, not only in the Architect fight.
+- Elites: one at a time from the old elite list (it loops), max boss + 1 elite alive (`MaxGroupsAlive`). The buff cycle (Intensify, Impatience…) is unchanged. Tunables in StrifeConfig, guesses marked `//todo : choose value` (Block per move, max groups).
+- Summons vanish with Escape (no death: no Fatal, no death hooks); the vanishing is instant.
+- Requests with several effects pick the Valkyr by their main effect: any damage → Attack. Curb Stomp and What Were You Thinking are Attack.
+- Draw / Energy / buffs use the Buff intent icon; "add a card to hand" (Fake Texting) uses the status-card intent. Bottomless Magazines shows "+" (it draws to a full hand).
+- The request dialogue lines are repeatable (the sheet's "Is Repeatable?" boxes are all empty but one-time lines would run out fast at 20%).
+- Valkyr pick, talk chance and line are 3 rolls on the shared Niche RNG every time, so MP stays in sync (it shifts later Niche rolls compared to before).

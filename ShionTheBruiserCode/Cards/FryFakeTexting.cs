@@ -43,7 +43,7 @@ public class FryFakeTexting() : FryTheCommanderCard(0,
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         await PowerCmd.Apply<WeakPower>(choiceContext, play.Target, DynamicVars.Weak.BaseValue, Owner.Creature, this);
-        await FryMechanicsHelper.Request(choiceContext, this, RequestTurns, async _ =>
+        await FryMechanicsHelper.Request(choiceContext, this, RequestTurns, RequestPreview.Of(RequestKind.Support, RequestEntry.Card(RequestEntry.Fixed(1))), async _ =>
         {
             if (CombatState is null) return;
             var nothing = CombatState.CreateCard<FryAllForNothing>(Owner);

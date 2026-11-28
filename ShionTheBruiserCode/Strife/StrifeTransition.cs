@@ -20,8 +20,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// Hooks Act 4 into the end of the run. RunManager.EnterNextAct runs on every client once every player is done with the
 /// current room, so everything here happens in the same order everywhere:
 /// <list type="bullet">
-/// <item>After the Act 3 Architect, if every player holds a combo Chaos Emerald: the Chaos Emeralds cutscene, every
-/// missing Chaos Emerald relic, Super Form, then Act 4 is added to the run and entered.</item>
+/// <item>After the Act 3 Architect, if every player holds a combo Chaos Emerald: the Chaos Emeralds cutscene, Super Form,
+/// then Act 4 is added to the run and entered. (The missing Chaos Emeralds are won back in the Act 4 Architect fight.)</item>
 /// <item>After the Act 4 boss: the ending room (<see cref="StrifeEnding"/>).</item>
 /// <item>After the ending room: the true victory.</item>
 /// </list>
@@ -69,15 +69,11 @@ public static class StrifeTransition
             cutscene?.EmergeEmeralds();
             await Cmd.Wait(1.2f);
 
-            // One by one, every Chaos Emerald relic each player doesn't have yet (in any form)
+            // One by one, the Chaos Emeralds light up. Since 2026-11-28 the missing ones aren't given here anymore: the Act 4
+            // Architect gives each one to a boss, and beating it hands it to every player
             foreach (var color in ChaosEmeraldHelper.AllColors)
             {
                 cutscene?.Pulse(color);
-                foreach (var player in state.Players)
-                {
-                    if (player.Relics.Any(r => r is ChaosEmeraldRelic emerald && emerald.Color == color)) continue;
-                    await RelicCmd.Obtain(ChaosEmeraldHelper.SoloRelic(color).ToMutable(), player);
-                }
                 await Cmd.Wait(0.55f);
             }
 

@@ -11,7 +11,9 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
+using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Extensions;
+using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
@@ -21,15 +23,14 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// his Strength / Vigor buffs go on him and every living summon (<see cref="StrifeArchitect"/>'s buff move), and a summon
 /// that joins later gets the Strength his buffs gave him and his current Vigor. Debuffs on him are never shared. Also:
 /// <list type="bullet">
-/// <item>His HP is infinite behind the scenes: a hit never takes him below 1 HP, it goes back to full after each hit, and
-/// he can't die until he's "defeated".
-/// The damage he takes is added up instead (<see cref="StrifeArchitect.TotalDamage"/>).</item>
-/// <item>During a DPS check (<see cref="MakeYourPoint"/>) his HP is the check's health bar instead (still never below 1:
-/// emptying it stuns him).</item>
+/// <item>He can't die until he's "defeated", and a hit never takes him below 1 HP. His HP is his current health bar
+/// (summon phase or DPS check, see <see cref="StrifeArchitect"/>), infinite behind the scenes between phases.
+/// The damage he takes is also added up (<see cref="StrifeArchitect.TotalDamage"/>).</item>
 /// <item>Whoever damages him gains that many Rings: the player, or the owner of the pet / Osty that hit him.</item>
 /// <item>Doom that empties a check's health bar is used up; Doom that didn't trigger stays on him between phases.</item>
 /// </list>
-/// His summons have no Ring Bounty, and each one gets <see cref="PerfectedDesign"/> when it joins.
+/// His summons have no Ring Bounty. Each one gets <see cref="PerfectedDesign"/> and Minion when it joins (Minions don't
+/// count as kills for Fatal effects such as Feed or Hand of Greed).
 /// </summary>
 public sealed class ArchitectsDesign : ShionTheBruiserPower
 {
@@ -50,6 +51,7 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
         var context = new ThrowingPlayerChoiceContext();
 
         await PowerCmd.Apply<PerfectedDesign>(context, creature, 1m, Owner, null);
+        if (!creature.HasPower<MinionPower>()) await PowerCmd.Apply<MinionPower>(context, creature, 1m, Owner, null);
 
         // Only what his own buffs gave him: debuffs on him (Make Your Point, players' Strength down...) aren't shared
         var strength = Architect?.SharedStrength ?? 0;
@@ -86,13 +88,7 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
             await Rings.Gain(choiceContext, attacker.Creature, unblocked);
         }
 
-        if (Architect is { InCheck: true } architect)
-        {
-            await architect.OnCheckDamaged(unblocked);
-            return;
-        }
-        // Infinite HP behind the scenes
-        if (Owner.CurrentHp < Owner.MaxHp) Owner.SetCurrentHpInternal(Owner.MaxHp);
+        if (Architect is { } architect) await architect.OnBarDamaged(unblocked);
     }
 
     public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature,
@@ -108,7 +104,7 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
         }
         if (creature.Side == Owner.Side && Owner.IsAlive)
         {
-            Architect?.OnSummonDied();
+            if (Architect is { } architect) await architect.OnSummonDied();
             // Visual only: he stands back up once his last summon is gone, and the others close the gap
             StrifeLayout.ArrangeDeferred();
         }
@@ -125,18 +121,12 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
     /// Every instakill (Doom, <see cref="CreatureCmd.Kill(Creature, bool)"/>, <see cref="CreatureCmd.SetCurrentHp"/> to 0,
     /// other mods' executes...) sets his HP to 0 before asking <see cref="ShouldDie"/>. His death is prevented, but he'd stay
     /// at 0 HP: "dead" and stuck. Undo it here (the base game re-kills him if he's still dead after this):
-    /// during a DPS check, it empties the check's health bar (what's left of it counts as damage), otherwise his HP goes
-    /// back to full.
+    /// while his health bar is shown, it empties it (what's left of it counts as damage), otherwise his HP goes back to full.
     /// </summary>
     private async Task RecoverFromInstakill()
     {
         if (!Owner.IsDead) return;
-        if (Architect is { InCheck: true } architect)
-        {
-            var remaining = Math.Max(1, architect.CheckHp);
-            architect.AddDamage(remaining);
-            await architect.OnCheckDamaged(remaining);
-        }
+        if (Architect is { } architect) await architect.OnInstakilled();
         if (Owner.IsDead) Owner.SetCurrentHpInternal(Owner.MaxHp);
     }
 }
@@ -188,36 +178,32 @@ public sealed class BalanceInAllThings : ShionTheBruiserPower
 }
 
 /// <summary>
-/// While other enemies are alive (or about to come back), the Architect can't be targeted nor hit, and takes no damage.
+/// While anything he summoned is still fighting, the Architect takes only <see cref="StrifeConfig.DamageTakenWhileSummons"/>
+/// of the damage (so the Rings it gives drop too). Since 2026-11-28 he can always be targeted.
 /// </summary>
 public sealed class FieldExperiment : ShionTheBruiserPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
 
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [new DynamicVar("Percent", StrifeConfig.DamageTakenWhileSummons * 100m)];
+
     private bool Protects(Creature? creature) =>
-        creature == Owner && Owner.IsAlive && Owner.Monster is StrifeArchitect { AnySummonAlive: true, InCheck: false };
+        creature == Owner && Owner.IsAlive && Owner.Monster is StrifeArchitect { AnySummonAlive: true };
 
     /// <summary>Whether this creature is an Architect currently protected by his Field Experiment.</summary>
     public static bool IsProtected(Creature creature) => creature.GetPower<FieldExperiment>()?.Protects(creature) ?? false;
 
-    public override bool ShouldAllowHitting(Creature creature) => !Protects(creature);
-
-    public override bool ShouldAllowTargeting(Creature target) => !Protects(target);
-
-    // In case something hits him anyway (random targets picked before, damage that ignores hitting...)
-    public override decimal ModifyDamageCap(Creature? target, ValueProp props, Creature? dealer, CardModel? cardSource
+    public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource
         , CardPlay? cardPlay
     ) =>
-        Protects(target) ? 0m : decimal.MaxValue;
-
-    public override decimal ModifyHpLostBeforeOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource) =>
-        Protects(target) ? 0m : amount;
+        Protects(target) ? StrifeConfig.DamageTakenWhileSummons : 1m;
 }
 
 /// <summary>
-/// DPS check. After the Architect's line, his health bar shows up and he attacks every turn (50% more each consecutive
-/// turn) until it's emptied, which stuns him. Each of his attacks makes the next checks deal 20% more damage, with one
+/// DPS check. When his summon-phase health bar is emptied, his summons vanish and he's stunned; his bar comes back and he
+/// attacks every turn (50% more each consecutive turn) until it's emptied again. Then he summons his next boss. Each of his attacks makes the next checks deal 20% more damage, with one
 /// more hit, and gives them 20% more health. Information only: the logic is in <see cref="StrifeArchitect"/>.
 /// </summary>
 public sealed class MakeYourPoint : ShionTheBruiserPower
@@ -230,8 +216,10 @@ public sealed class MakeYourPoint : ShionTheBruiserPower
 }
 
 /// <summary>
-/// After playing (Limit) cards in a single turn, your turn ends and you can't play any more. Each player is counted
-/// separately; a card replayed several times in a row counts once.
+/// Since 2026-11-28: every (Limit) cards a player plays in a turn, every enemy gains
+/// <see cref="StrifeConfig.ImpatienceStrength"/> Strength and <see cref="StrifeConfig.ImpatienceVigor"/> Vigor. The
+/// <see cref="StrifeConfig.ImpatienceProcsToEndTurn"/>th time in a turn, that player's turn ends and they can't play any more.
+/// Each player is counted separately; a card replayed several times in a row counts once.
 /// Its number is the Limit; the Architect lowers it during his buff cycle.
 /// </summary>
 public sealed class GrowingImpatience : ShionTheBruiserPower
@@ -239,45 +227,103 @@ public sealed class GrowingImpatience : ShionTheBruiserPower
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DynamicVar("Strength", StrifeConfig.ImpatienceStrength),
+        new DynamicVar("Vigor", StrifeConfig.ImpatienceVigor),
+        new DynamicVar("Procs", StrifeConfig.ImpatienceProcsToEndTurn),
+    ];
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromPower<StrengthPower>(), HoverTipFactory.FromPower<VigorPower>()];
+
     // Created on first use: a field initializer would be shared with the canonical model by MutableClone
     private Dictionary<Player, int>? _playedThisTurn;
+    private Dictionary<Player, int>? _procsThisTurn;
 
     private int Played(Player player) => _playedThisTurn?.GetValueOrDefault(player) ?? 0;
 
-    /// <summary>Cards that player can still play this turn (for the indicator next to the energy counter).</summary>
-    public int CardsLeft(Player player) => Math.Max(0, Amount - Played(player));
+    public int Procs(Player player) => _procsThisTurn?.GetValueOrDefault(player) ?? 0;
+
+    private bool IsDone(Player player) => Procs(player) >= StrifeConfig.ImpatienceProcsToEndTurn;
+
+    /// <summary>Cards that player can still play this turn before the next proc (for the indicator next to the energy counter).</summary>
+    public int CardsLeft(Player player) => IsDone(player) ? 0 : Math.Max(0, Amount - Played(player));
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var player = cardPlay.Card.Owner;
         if (player.Creature.IsDead || CombatManager.Instance.IsOverOrEnding) return;
-        if (Owner.CombatState?.CurrentSide != CombatSide.Player) return;
-        // A card played several times in a row (replays) counts once
-        if (!cardPlay.IsFirstInSeries) return;
+        if (Owner.CombatState is not { CurrentSide: CombatSide.Player } combatState) return;
+        // A card replayed several times in a row counts once
+        if (!cardPlay.IsFirstInSeries || IsDone(player)) return;
 
         _playedThisTurn ??= new Dictionary<Player, int>();
         var played = Played(player) + 1;
         _playedThisTurn[player] = played;
         if (played < Amount) return;
 
+        // One proc: the count starts over
+        _playedThisTurn[player] = 0;
+        _procsThisTurn ??= new Dictionary<Player, int>();
+        var procs = Procs(player) + 1;
+        _procsThisTurn[player] = procs;
         Flash();
+
+        var enemies = combatState.Enemies.Where(e => e.IsAlive).ToList();
+        await PowerCmd.Apply<StrengthPower>(choiceContext, enemies, StrifeConfig.ImpatienceStrength, Owner, null);
+        await PowerCmd.Apply<VigorPower>(choiceContext, enemies, StrifeConfig.ImpatienceVigor, Owner, null);
+
+        if (procs < StrifeConfig.ImpatienceProcsToEndTurn) return;
         // Like Void Form: every client ends that player's turn at the same point. In multiplayer that only marks them
         // as done (the turn ends once everyone is), so ShouldPlay also stops them from playing anything else.
-        PlayerCmd.EndTurn(cardPlay.Card.Owner, false);
-        await Task.CompletedTask;
+        PlayerCmd.EndTurn(player, false);
     }
 
-    /// <summary>Once a player has played their (Limit) cards, they can't play any more this turn (autoplays included).</summary>
+    /// <summary>Once a player's turn was ended by it, they can't play any more this turn (autoplays included).</summary>
     public override bool ShouldPlay(CardModel card, AutoPlayType autoPlayType)
     {
         if (Owner.CombatState?.CurrentSide != CombatSide.Player || card.Owner is not { } player) return true;
-        return Played(player) < Amount;
+        return !IsDone(player);
     }
 
     public override Task BeforeSideTurnStart(PlayerChoiceContext choiceContext, CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (side == CombatSide.Player) _playedThisTurn?.Clear();
+        if (side == CombatSide.Player)
+        {
+            _playedThisTurn?.Clear();
+            _procsThisTurn?.Clear();
+        }
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// On the boss the Architect gave an emerald to: beat it (and the rest of its encounter) to win that emerald back. Its
+/// emerald's Special Stage challenge is on while it fights. The icon is its emerald.
+/// </summary>
+public sealed class EmeraldBearer : ShionTheBruiserPower
+{
+    public override PowerType Type => PowerType.Buff;
+    public override PowerStackType StackType => PowerStackType.Single;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new StringVar("Emerald")];
+
+    private ChaosEmeraldColor _color = ChaosEmeraldColor.Grey;
+
+    private string EmeraldImage => $"emeralds/emerald_solo_{ChaosEmeraldHelper.ColorKey(_color)}.png".RelicImagePath();
+
+    public override string CustomPackedIconPath => EmeraldImage;
+    public override string CustomBigIconPath => EmeraldImage;
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => HoverTipFactory.FromRelic(ChaosEmeraldHelper.SoloRelic(_color));
+
+    public void SetColor(ChaosEmeraldColor color)
+    {
+        AssertMutable();
+        _color = color;
+        ((StringVar)DynamicVars["Emerald"]).StringValue = ChaosEmeraldHelper.SoloRelic(color).Title.GetFormattedText();
+        InvokeDisplayAmountChanged();
     }
 }
 

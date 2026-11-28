@@ -52,7 +52,8 @@ public class FryMechaExpansionPack() : FryTheCommanderCard(2,
             await PowerCmd.Apply<ShrinkPower>(choiceContext, CombatState.HittableEnemies.ToList(), DynamicVars["ShrinkPower"].BaseValue, owner, this);
         }
 
-        await FryMechanicsHelper.Request(choiceContext, this, Requests, async ctx =>
+        await FryMechanicsHelper.Request(choiceContext, this, Requests, RequestPreview.Of(RequestKind.Support,
+            RequestEntry.Buff(RequestEntry.Fixed(DynamicVars.Strength.BaseValue)), RequestEntry.Buff(RequestEntry.Fixed(DynamicVars.Dexterity.BaseValue))), async ctx =>
         {
             if (CombatState is null) return;
             foreach (var player in CombatState.GetTeammatesOf(owner).Where(c => c.IsPlayer && c.IsAlive).ToList())

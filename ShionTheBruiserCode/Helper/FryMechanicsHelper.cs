@@ -6,6 +6,8 @@ using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Powers;
 using ShionTheBruiser.ShionTheBruiserCode.Relics;
 
+using ShionTheBruiser.ShionTheBruiserCode.Visuals;
+
 namespace ShionTheBruiser.ShionTheBruiserCode.Helper;
 
 /// <summary>
@@ -132,17 +134,20 @@ public static class FryMechanicsHelper
 
     /// <summary>
     /// Request X: the effect triggers at the start of your turn in X turns (immediately if X is 0 or less).
+    /// <paramref name="preview"/> is what it does, for display only (the Valkyrs who come, the Request forecast).
     /// </summary>
-    public static Task Request(PlayerChoiceContext choiceContext, CardModel card, int turns, Func<PlayerChoiceContext, Task> effect)
+    public static Task Request(PlayerChoiceContext choiceContext, CardModel card, int turns, RequestPreview preview,
+        Func<PlayerChoiceContext, Task> effect)
     {
-        return Request(choiceContext, card, [turns], effect);
+        return Request(choiceContext, card, [turns], preview, effect);
     }
 
     /// <summary>
     /// Request X, Y and Z: one Requested counter per number, each triggering the effect when it reaches 0.
     /// Strategies Manual triggers once per Request (not per counter).
     /// </summary>
-    public static async Task Request(PlayerChoiceContext choiceContext, CardModel card, IReadOnlyList<int> turns, Func<PlayerChoiceContext, Task> effect)
+    public static async Task Request(PlayerChoiceContext choiceContext, CardModel card, IReadOnlyList<int> turns, RequestPreview preview,
+        Func<PlayerChoiceContext, Task> effect)
     {
         var creature = card.Owner.Creature;
         var manual = card.Owner.GetRelic<StrategiesManual>();
@@ -155,15 +160,24 @@ public static class FryMechanicsHelper
             {
                 if (!await PowerfulAndHelpless.TryReplaceRequest(choiceContext, creature))
                 {
-                    await effect(choiceContext);
+                    await ResolveRequestEffect(choiceContext, creature, preview, effect);
                 }
                 continue;
             }
 
             var request = (Requested)ModelDb.Power<Requested>().ToMutable();
-            request.Setup(card, effect);
+            request.Setup(card, effect, preview);
             await PowerCmd.Apply(choiceContext, request, creature, t, creature, card);
         }
+    }
+
+    /// <summary>The Valkyrs come (<see cref="ValkyrVisuals"/>), then the Request's effect triggers.</summary>
+    public static async Task ResolveRequestEffect(PlayerChoiceContext choiceContext, Creature owner, RequestPreview preview,
+        Func<PlayerChoiceContext, Task> effect)
+    {
+        await ValkyrVisuals.Arrive(owner, preview);
+        await effect(choiceContext);
+        ValkyrVisuals.Leave(owner);
     }
 
     /// <summary>

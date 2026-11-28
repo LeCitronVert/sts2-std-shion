@@ -38,7 +38,8 @@ public class FryCurbStompBattle() : FryTheCommanderCard(0,
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await FryMechanicsHelper.Request(choiceContext, this, DynamicVars["Request"].IntValue, async ctx =>
+        await FryMechanicsHelper.Request(choiceContext, this, DynamicVars["Request"].IntValue, RequestPreview.Of(RequestKind.Attack,
+            RequestEntry.Debuff(RequestEntry.Fixed(DynamicVars.Strength.BaseValue)), RequestEntry.Damage(() => (int)DynamicVars.Damage.BaseValue + FryMechanicsHelper.GetCommand(Owner.Creature))), async ctx =>
         {
             if (CombatState is null) return;
             await PowerCmd.Apply<FryCurbStompBattleStrengthDown>(ctx, CombatState.HittableEnemies.ToList(), DynamicVars.Strength.BaseValue, Owner.Creature, this);

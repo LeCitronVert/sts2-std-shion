@@ -41,7 +41,7 @@ public class FryAttackPatternAlpha() : FryTheCommanderCard(0,
         var x = ResolveStarXValue();
         if (x <= 0) return;
 
-        await FryMechanicsHelper.Request(choiceContext, this, Requests, async ctx =>
+        await FryMechanicsHelper.Request(choiceContext, this, Requests, RequestPreview.Of(RequestKind.Attack, RequestEntry.Damage(() => (int)DynamicVars.Damage.BaseValue + FryMechanicsHelper.GetCommand(Owner.Creature), x)), async ctx =>
         {
             for (var i = 0; i < x && CombatState is not null; i++)
             {

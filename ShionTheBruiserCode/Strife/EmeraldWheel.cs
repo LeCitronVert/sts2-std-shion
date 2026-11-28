@@ -47,7 +47,7 @@ public static class EmeraldWheel
 
     public static bool CanPick(Player player, ChaosEmeraldColor color) =>
         player.Creature.GetPower<SuperFormPower>() is { } power && !power.IsUsed(color) &&
-        ChaosEmeraldHelper.HeldColors(player).Contains(color);
+        ChaosEmeraldHelper.HeldColors(player).Contains(color) && !StrifeArchitect.IsSeized(player, color);
 
     /// <summary>Asks for the choice through the action queue: it runs at the same point on every client.</summary>
     public static void Request(Player player, ChaosEmeraldColor? color) =>
@@ -331,10 +331,48 @@ public static class EmeraldWheelUi
             if (wheel != null && shownState != State()) Fill();
         }
 
+        // Flashes (the Act 4 Architect's fight start, an emerald won back): right away, or once it shows up
+        var flashPending = false;
+        void Flash()
+        {
+            if (!GodotObject.IsInstanceValid(button)) return;
+            if (!button.Visible)
+            {
+                flashPending = true;
+                return;
+            }
+            flashPending = false;
+            button.PivotOffset = button.Size * 0.5f;
+            var tween = button.CreateTween();
+            for (var i = 0; i < FlashCount; i++)
+            {
+                tween.TweenProperty(button, "modulate", new Color(2.2f, 2.2f, 2.2f), 0.18).SetTrans(Tween.TransitionType.Sine);
+                tween.Parallel().TweenProperty(button, "scale", new Vector2(1.25f, 1.25f), 0.18).SetTrans(Tween.TransitionType.Sine);
+                tween.TweenProperty(button, "modulate", Colors.White, 0.3).SetTrans(Tween.TransitionType.Sine);
+                tween.Parallel().TweenProperty(button, "scale", Vector2.One, 0.3).SetTrans(Tween.TransitionType.Sine);
+            }
+        }
+        EmeraldWheelButtonFlash.Requested += Flash;
+        button.TreeExiting += () => EmeraldWheelButtonFlash.Requested -= Flash;
+
         var timer = new Godot.Timer { WaitTime = PollInterval, Autostart = true };
-        timer.Timeout += Refresh;
+        timer.Timeout += () =>
+        {
+            Refresh();
+            if (flashPending && button.Visible) Flash();
+        };
         button.AddChild(timer);
         button.TreeExiting += Close;
         Refresh();
     }
+
+    private const int FlashCount = 3;
+}
+
+/// <summary>Visual only: makes the local Emerald wheel button flash.</summary>
+public static class EmeraldWheelButtonFlash
+{
+    public static event Action? Requested;
+
+    public static void Request() => Requested?.Invoke();
 }

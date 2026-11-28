@@ -40,7 +40,7 @@ public class FryScottyTime() : FryTheCommanderCard(2,
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
-        await FryMechanicsHelper.Request(choiceContext, this, Requests, ctx =>
+        await FryMechanicsHelper.Request(choiceContext, this, Requests, RequestPreview.Of(RequestKind.Support, RequestEntry.Buff(RequestEntry.None)), ctx =>
             FryMechanicsHelper.DecreaseAllRequests(ctx, Owner.Creature, 1));
     }
 

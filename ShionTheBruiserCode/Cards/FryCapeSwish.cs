@@ -37,7 +37,7 @@ public class FryCapeSwish() : FryTheCommanderCard(0,
         var x = ResolveEnergyXValue();
         if (x <= 0) return;
 
-        await FryMechanicsHelper.Request(choiceContext, this, x, async ctx =>
+        await FryMechanicsHelper.Request(choiceContext, this, x, RequestPreview.Of(RequestKind.Attack, RequestEntry.Damage(RequestEntry.Fixed(DynamicVars.Damage.BaseValue), x)), async ctx =>
         {
             for (var i = 0; i < x && CombatState is not null; i++)
             {

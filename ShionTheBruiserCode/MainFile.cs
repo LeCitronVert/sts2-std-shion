@@ -24,6 +24,10 @@ public partial class MainFile : Node
 
         harmony.PatchAll();
 
+        // Visual listeners (static events raised by the game logic)
+        Strife.EmeraldOrbit.Init();
+        Visuals.ValkyrVisuals.Init();
+
         // Before the game builds its multiplayer epoch id cache. Goes away once BaseLib registers custom epochs.
         CustomEpochRegistry.Register(Assembly.GetExecutingAssembly());
     }

@@ -12,39 +12,69 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// </summary>
 public static class StrifeConfig
 {
-    // ── Summon cycle ─────────────────────────────────────────────────────────
-
-    /// <summary>One line of the summon cycle: either fixed encounters summoned together, or an unfought boss of an act.</summary>
-    public sealed record SummonEntry(IReadOnlyList<Func<EncounterModel>> Encounters, int? UnfoughtBossOfActIndex = null)
-    {
-        public static SummonEntry Fixed(params Func<EncounterModel>[] encounters) => new(encounters);
-
-        /// <param name="actIndex">0 = Act 1, 1 = Act 2, 2 = Act 3.</param>
-        public static SummonEntry UnfoughtBoss(int actIndex) => new([], actIndex);
-    }
+    // ── Summon cycle (since 2026-11-28) ─────────────────────────────────────
 
     /// <summary>
-    /// The Architect summons these in order. Every 2 lines summoned, he prepares his big attack once they're dead.
-    /// The fight ends ("defeated") once the whole list was summoned and the last big attack was done.
+    /// The 7 unfought bosses he summons, one per phase, in this order: 2 of the visited Act 1, 2 of the other Act 1,
+    /// 2 of Act 2, 1 of Act 3. Each one carries a random Chaos Emerald (all 7 colors, shuffled at the start of the fight).
     /// </summary>
-    public static readonly IReadOnlyList<SummonEntry> SummonCycle =
+    public enum BossSlot
+    {
+        /// <summary>The Act 1 variant the party went through (Overgrowth or Underdocks).</summary>
+        VisitedAct1,
+        /// <summary>The Act 1 variant the party didn't go through.</summary>
+        OtherAct1,
+        Act2,
+        Act3,
+    }
+
+    public static readonly IReadOnlyList<BossSlot> BossCycle =
     [
-        SummonEntry.Fixed(ModelDb.Encounter<BygoneEffigyElite>, ModelDb.Encounter<ByrdonisElite>),
-        SummonEntry.UnfoughtBoss(0),
-        SummonEntry.Fixed(ModelDb.Encounter<PhrogParasiteElite>, ModelDb.Encounter<SkulkingColonyElite>),
-        SummonEntry.UnfoughtBoss(0),
-        SummonEntry.Fixed(ModelDb.Encounter<PhantasmalGardenersElite>, ModelDb.Encounter<TerrorEelElite>),
-        SummonEntry.UnfoughtBoss(1),
-        SummonEntry.Fixed(ModelDb.Encounter<DecimillipedeElite>, ModelDb.Encounter<EntomancerElite>),
-        SummonEntry.UnfoughtBoss(1),
-        SummonEntry.Fixed(ModelDb.Encounter<InfestedPrismsElite>, ModelDb.Encounter<KnightsElite>),
-        SummonEntry.UnfoughtBoss(2),
-        SummonEntry.Fixed(ModelDb.Encounter<MechaKnightElite>, ModelDb.Encounter<SoulNexusElite>),
-        SummonEntry.UnfoughtBoss(2),
+        BossSlot.VisitedAct1, BossSlot.VisitedAct1,
+        BossSlot.OtherAct1, BossSlot.OtherAct1,
+        BossSlot.Act2, BossSlot.Act2,
+        BossSlot.Act3,
     ];
 
-    /// <summary>How many summon lines before each big attack.</summary>
-    public const int SummonsPerBigAttack = 2;
+    /// <summary>
+    /// Between boss summons, he alternates a buff (<see cref="BuffCycle"/>) and summoning the next elite of this list
+    /// (it loops). He gains <see cref="SelfBlockPerMove"/> Block with each of these moves.
+    /// </summary>
+    public static readonly IReadOnlyList<Func<EncounterModel>> EliteCycle =
+    [
+        ModelDb.Encounter<BygoneEffigyElite>, ModelDb.Encounter<ByrdonisElite>,
+        ModelDb.Encounter<PhrogParasiteElite>, ModelDb.Encounter<SkulkingColonyElite>,
+        ModelDb.Encounter<PhantasmalGardenersElite>, ModelDb.Encounter<TerrorEelElite>,
+        ModelDb.Encounter<DecimillipedeElite>, ModelDb.Encounter<EntomancerElite>,
+        ModelDb.Encounter<InfestedPrismsElite>, ModelDb.Encounter<KnightsElite>,
+        ModelDb.Encounter<MechaKnightElite>, ModelDb.Encounter<SoulNexusElite>,
+    ];
+
+    /// <summary>
+    /// He buffs instead of summoning an elite while this many summoned groups (boss included) are still fighting.
+    /// 2 = the boss and one elite: the layout has one spot behind (the boss) and one in front (the elite).
+    /// </summary>
+    public const int MaxGroupsAlive = 2; //todo : choose value
+
+    /// <summary>Block he gains with each buff / elite summon (× players).</summary>
+    public const int SelfBlockPerMove = 30; //todo : choose value
+
+    /// <summary>His health bar during a summon phase is the DPS-check bar × this.</summary>
+    public const int SummonPhaseHpMultiplier = 10;
+
+    /// <summary>Damage he takes (and Rings it gives) while anything he summoned is still fighting.</summary>
+    public const decimal DamageTakenWhileSummons = 0.25m;
+
+    /// <summary>The Act 1 variants (the visited one is the run's first act).</summary>
+    public static IReadOnlyList<ActModel> Act1Variants => [ModelDb.Act<Overgrowth>(), ModelDb.Act<Underdocks>()];
+
+    /// <summary>Boss pools by act index (used when the visited act has no unfought boss left).</summary>
+    public static IEnumerable<ActModel> ActsOfIndex(int actIndex) => actIndex switch
+    {
+        0 => Act1Variants,
+        1 => [ModelDb.Act<Hive>()],
+        _ => [ModelDb.Act<Glory>()],
+    };
 
     /// <summary>
     /// Bosses the Architect never summons. Kaiser Crab's body is part of its own boss background (Crusher and Rocket look
@@ -54,18 +84,16 @@ public static class StrifeConfig
 
     public static bool CanBeSummoned(EncounterModel encounter) => !UnsummonableBosses.Contains(encounter.GetType());
 
-    /// <summary>Boss pools by act index, all act variants of that index (used when the visited act has no unfought boss left).</summary>
-    public static IEnumerable<ActModel> ActsOfIndex(int actIndex) => actIndex switch
-    {
-        0 => [ModelDb.Act<Overgrowth>(), ModelDb.Act<Underdocks>()],
-        1 => [ModelDb.Act<Hive>()],
-        _ => [ModelDb.Act<Glory>()],
-    };
-
     // ── Rings ────────────────────────────────────────────────────────────────
 
     /// <summary>Every player starts the Architect fight with this many Rings.</summary>
     public const int StartingRings = 10;
+
+    /// <summary>
+    /// Since 2026-11-28: unblocked attack damage is reduced by your Ring count (they aren't spent); when some of it still
+    /// gets through, your Rings are divided by this (rounded down).
+    /// </summary>
+    public const int RingsDivisorOnHit = 10;
 
     // ── Perfected Design (every summon) ──────────────────────────────────────
 
@@ -126,6 +154,8 @@ public static class StrifeConfig
     public static int PlatingValue(int tier) => PlatingPerTier * tier;
 
     // ── Make Your Point (DPS checks) ─────────────────────────────────────────
+    // When his summon-phase bar is emptied, his summons vanish and he's stunned; his bar comes back (CheckHp below) and
+    // he attacks every turn until it's emptied again. Then he summons the next boss.
 
     /// <summary>Damage of his attack (total, split between the hits). Ascension 9 (Deadly Enemies) uses the second one.</summary>
     public const int CheckAttackDamage = 150;
@@ -150,9 +180,16 @@ public static class StrifeConfig
 
     // ── Growing Impatience ───────────────────────────────────────────────────
 
-    /// <summary>Growing Impatience: after playing this many cards in a turn, your turn ends.</summary>
+    /// <summary>
+    /// Growing Impatience (since 2026-11-28): every (Limit) cards a player plays in a turn, every enemy gains
+    /// <see cref="ImpatienceStrength"/> Strength and <see cref="ImpatienceVigor"/> Vigor. The <see cref="ImpatienceProcsToEndTurn"/>th
+    /// time in a turn, that player's turn ends.
+    /// </summary>
     public const int StartingCardLimit = 10;
     public const int MinimumCardLimit = 1;
+    public const int ImpatienceStrength = 10;
+    public const int ImpatienceVigor = 20;
+    public const int ImpatienceProcsToEndTurn = 3;
 
     // ── Architect lines ──────────────────────────────────────────────────────
 

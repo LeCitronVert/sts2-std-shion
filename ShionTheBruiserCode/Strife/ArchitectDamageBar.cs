@@ -28,7 +28,7 @@ public static class ArchitectDamageBarPatch
     public static void Postfix(NHealthBar __instance)
     {
         if (CreatureRef(__instance) is not { Monster: StrifeArchitect architect }) return;
-        var inCheck = architect.InCheck;
+        var inCheck = architect.ShowsBar;
         if (__instance.HpBarContainer is { } bar) bar.Modulate = inCheck ? Colors.White : Colors.Transparent;
 
         var label = __instance.GetNodeOrNull<Label>(LabelName);
@@ -45,7 +45,7 @@ public static class ArchitectDamageBarPatch
 
     private static void SetText(Label label, StrifeArchitect architect)
     {
-        label.Visible = !architect.InCheck;
+        label.Visible = !architect.ShowsBar;
         var text = new LocString("monsters", "SHIONTHEBRUISER-STRIFE_ARCHITECT.DAMAGE_COUNTER");
         text.Add("Damage", architect.TotalDamage);
         label.Text = text.GetFormattedText();

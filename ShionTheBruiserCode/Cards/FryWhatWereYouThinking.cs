@@ -52,7 +52,8 @@ public class FryWhatWereYouThinking() : FryTheCommanderCard(0,
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var reduction = GetReduction(this);
-        await FryMechanicsHelper.Request(choiceContext, this, Requests.Select(r => r - reduction).ToList(), async ctx =>
+        await FryMechanicsHelper.Request(choiceContext, this, Requests.Select(r => r - reduction).ToList(), RequestPreview.Of(RequestKind.Attack,
+            RequestEntry.Damage(() => (int)DynamicVars.Damage.BaseValue + FryMechanicsHelper.GetCommand(Owner.Creature)), RequestEntry.Debuff(RequestEntry.Fixed(DynamicVars.Weak.BaseValue))), async ctx =>
         {
             if (CombatState is null) return;
             await FryMechanicsHelper.ValkyrsDamage(ctx, Owner.Creature, CombatState.HittableEnemies, DynamicVars.Damage.BaseValue);

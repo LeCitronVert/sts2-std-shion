@@ -34,7 +34,7 @@ public class FryBottomlessMagazines() : FryTheCommanderCard(0,
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await FryMechanicsHelper.Request(choiceContext, this, DynamicVars["Request"].IntValue, async ctx =>
+        await FryMechanicsHelper.Request(choiceContext, this, DynamicVars["Request"].IntValue, RequestPreview.Of(RequestKind.Support, RequestEntry.Draw(RequestEntry.None)), async ctx =>
         {
             var space = CardPile.MaxCardsInHand - PileType.Hand.GetPile(Owner).Cards.Count;
             if (space > 0) await CardPileCmd.Draw(ctx, space, Owner);
