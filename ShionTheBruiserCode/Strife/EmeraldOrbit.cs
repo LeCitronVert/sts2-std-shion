@@ -1,4 +1,5 @@
 using Godot;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -49,8 +50,11 @@ public static class EmeraldOrbit
         StrifeArchitect.EmeraldsChanged += architect => Callable.From(() => Sync(architect)).CallDeferred();
         StrifeArchitect.EmeraldGiven += (architect, color, bearer) =>
             Callable.From(() => Give(architect, color, bearer)).CallDeferred();
-        StrifeArchitect.EmeraldReturned += (architect, color, bearer) =>
-            Callable.From(() => Return(architect, color, bearer)).CallDeferred();
+        StrifeArchitect.EmeraldReturned += (architect, color, bearer) => Callable.From(() =>
+        {
+            // The Emerald wheel button flashes once the emerald reaches the local player (right away if it can't fly)
+            if (!Return(architect, color, bearer)) EmeraldWheelButtonFlash.Request();
+        }).CallDeferred();
     }
 
     // ── Orbit ────────────────────────────────────────────────────────────────
@@ -231,25 +235,29 @@ public static class EmeraldOrbit
 
     // ── Won back ─────────────────────────────────────────────────────────────
 
-    /// <summary>The emerald pops back out of the beaten boss, then flies into each player.</summary>
-    private static void Return(StrifeArchitect architect, ChaosEmeraldColor color, Creature? bearer)
+    /// <summary>
+    /// The emerald pops back out of the beaten boss, then flies into each player. Returns whether one flies to the local
+    /// player (it flashes the Emerald wheel button when it's absorbed).
+    /// </summary>
+    private static bool Return(StrifeArchitect architect, ChaosEmeraldColor color, Creature? bearer)
     {
-        if (TestMode.IsOn) return;
+        if (TestMode.IsOn) return false;
         var from = (bearer != null ? BearerCenter(bearer) : null) ?? Center(architect.Creature);
         if (bearer != null) LastBearerCenter.Remove(bearer);
-        if (from is not { } start) return;
+        if (from is not { } start) return false;
 
         var players = architect.Creature.CombatState?.Players
-            .Select(p => p.Creature)
-            .Where(c => c.IsAlive && c.GetCreatureNode() != null)
+            .Where(p => p.Creature.IsAlive && p.Creature.GetCreatureNode() != null)
             .ToList() ?? [];
-        if (players.Count == 0) return;
+        var flashes = false;
 
         for (var i = 0; i < players.Count; i++)
         {
             var player = players[i];
             var flyer = SpawnFlyer(color, start, Vector2.Zero);
-            if (flyer == null) return;
+            if (flyer == null) return flashes;
+            var isMe = LocalContext.IsMe(player);
+            flashes |= isMe;
             var fullScale = flyer.Scale;
             flyer.Scale = Vector2.Zero;
             var delay = i * PlayerStagger;
@@ -265,11 +273,16 @@ public static class EmeraldOrbit
                 flyer.GlobalPosition = start + new Vector2(0f, -MathF.Sin(Math.Clamp((time - delay) / (PopTime + HoverTime), 0f, 1f) * MathF.PI) * 18f);
             }, () =>
             {
-                Fly(flyer, () => Center(player), FlightTime, () => Absorb(flyer));
+                Fly(flyer, () => Center(player.Creature), FlightTime, () =>
+                {
+                    Absorb(flyer);
+                    if (isMe) EmeraldWheelButtonFlash.Request();
+                });
             });
             if (delay <= 0f) Burst(color, start, fullScale);
             else flyer.GetTree().CreateTimer(delay).Timeout += () => Burst(color, start, fullScale);
         }
+        return flashes;
     }
 
     // ── Flights ──────────────────────────────────────────────────────────────

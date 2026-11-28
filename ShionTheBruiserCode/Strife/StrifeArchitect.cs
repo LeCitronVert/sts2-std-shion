@@ -465,8 +465,8 @@ public sealed class StrifeArchitect : CustomMonsterModel
             }
             if (player.Creature.IsAlive) await EmeraldPassive.Apply(context, player.Creature, color);
         }
+        // (The Emerald wheel button flashes when the emerald reaches the local player, see EmeraldOrbit)
         EmeraldsChanged?.Invoke(this);
-        EmeraldWheelButtonFlash.Request();
     }
 
     // ── Buffs ────────────────────────────────────────────────────────────────
