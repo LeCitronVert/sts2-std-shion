@@ -117,8 +117,10 @@ public static class RequestForecast
                     .Select(e => $"{e.Icon}{e.Amount()}x{e.Hits}"))));
             if (key != shown)
             {
-                shown = key;
+                // Only marked as shown once built: a failed rebuild is retried on the next poll instead of leaving the list empty
+                shown = null;
                 Rebuild(rows, data);
+                shown = key;
             }
 
             // Under the relics, and under the multiplayer player rows when there are some. The container itself can't be
@@ -356,7 +358,8 @@ public static class RequestForecast
 
     private static Texture2D? IntentTexture(RequestIcon icon)
     {
-        if (IntentCache.TryGetValue(icon, out var cached)) return cached;
+        // The game can free the intent atlas textures between combats: a cached one may be disposed, so reload it then
+        if (IntentCache.TryGetValue(icon, out var cached) && (cached is null || GodotObject.IsInstanceValid(cached))) return cached;
         var path = ImageHelper.GetImagePath(IntentSprites[icon]);
         var texture = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
         IntentCache[icon] = texture;
