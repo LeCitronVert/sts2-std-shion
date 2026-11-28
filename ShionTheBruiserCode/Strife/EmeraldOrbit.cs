@@ -11,8 +11,8 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// The Chaos Emeralds the Act 4 Architect still holds, circling around his body like Dragonsong's notes around Shion
-/// (a flat ellipse: the ones at the back pass behind him, smaller and darker). Visual only.
+/// The Chaos Emeralds the Act 4 Architect still holds, circling in the sky above the middle of the room
+/// (a flat ellipse: the ones at the back are smaller and darker). Visual only.
 /// <list type="bullet">
 /// <item>Given to a boss (<see cref="StrifeArchitect.EmeraldGiven"/>): the emerald leaves the orbit, flies to the boss
 /// and is absorbed into its center.</item>
@@ -29,6 +29,11 @@ public static class EmeraldOrbit
     private const float TurnsPerSecond = 0.12f;
     private const float BobAmplitude = 6f;
     private const float FadeTime = 0.3f;
+
+    /// <summary>Where the ring sits on screen, as a fraction of the visible area (horizontal middle, up in the sky).</summary>
+    private static readonly Vector2 SkyAnchor = new(0.5f, 0.24f);
+    /// <summary>Half-width and half-height of the ring (room space, so it scales with the camera like the creatures).</summary>
+    private static readonly Vector2 SkyRadius = new(300f, 55f);
 
     private const float FlightTime = 0.75f;
     private const float AbsorbTime = 0.3f;
@@ -79,24 +84,24 @@ public static class EmeraldOrbit
         public double Time;
     }
 
-    private static Orbit? GetOrbit(StrifeArchitect architect, bool create)
+    private static Orbit? GetOrbit(bool create)
     {
         if (_orbit != null && GodotObject.IsInstanceValid(_orbit.Node) && _orbit.Node.IsInsideTree()) return _orbit;
         _orbit = null;
         if (!create) return null;
 
-        var node = architect.Creature.GetCreatureNode();
-        if (node?.Visuals is not { } visuals || !GodotObject.IsInstanceValid(visuals)) return null;
-
-        // Same ellipse as Dragonsong's notes (music_notes.gd): around the body, slightly above its middle
-        var bounds = new Rect2(visuals.Bounds.Position, visuals.Bounds.Size);
+        // Behind the creatures (they never overlap up there anyway), centered in the sky of the room
+        if (NCombatRoom.Instance?.BackCombatVfxContainer is not { } container || !GodotObject.IsInstanceValid(container)
+            || !container.IsInsideTree()) return null;
         var orbitNode = new Node2D { Name = NodeName };
-        visuals.AddChild(orbitNode);
+        container.AddChild(orbitNode);
+        var visible = orbitNode.GetViewport().GetVisibleRect();
+        orbitNode.GlobalPosition = visible.Position + visible.Size * SkyAnchor;
         var orbit = new Orbit
         {
             Node = orbitNode,
-            Center = bounds.GetCenter() + new Vector2(0f, -bounds.Size.Y * 0.1f),
-            Radius = new Vector2(bounds.Size.X * 0.75f, bounds.Size.Y * 0.12f),
+            Center = Vector2.Zero,
+            Radius = SkyRadius,
         };
         _orbit = orbit;
         LastBearerCenter.Clear();
@@ -121,7 +126,7 @@ public static class EmeraldOrbit
     {
         if (TestMode.IsOn) return;
         List<ChaosEmeraldColor> colors = architect.Creature.IsDead ? [] : architect.OrbitingEmeralds.ToList();
-        var orbit = GetOrbit(architect, colors.Count > 0);
+        var orbit = GetOrbit(colors.Count > 0);
         if (orbit == null) return;
 
         foreach (var entry in orbit.Entries.Where(e => !e.Leaving && !colors.Contains(e.Color)))
@@ -181,8 +186,8 @@ public static class EmeraldOrbit
             sprite.Scale = entry.BaseScale * (0.75f + 0.35f * depth);
             var shade = 0.6f + 0.4f * depth;
             sprite.Modulate = new Color(shade, shade, shade, entry.Alpha);
-            // Behind his body on the far side of the circle, over it on the near side
-            sprite.ZIndex = depth > 0.5f ? 1 : -1;
+            // Near side of the ring over the far side (never below 0: that would drop behind the background)
+            sprite.ZIndex = depth > 0.5f ? 1 : 0;
         }
     }
 
@@ -196,7 +201,7 @@ public static class EmeraldOrbit
 
         Vector2 from;
         Vector2 scale;
-        var orbit = GetOrbit(architect, false);
+        var orbit = GetOrbit(false);
         var entry = orbit?.Entries.FirstOrDefault(e => e.Color == color && !e.Leaving);
         if (orbit != null && entry != null)
         {
