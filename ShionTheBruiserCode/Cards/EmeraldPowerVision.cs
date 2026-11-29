@@ -39,6 +39,7 @@ public class EmeraldPowerVision() : EmeraldPowerCard(1, TargetType.Self)
     protected override async Task OnEmeraldPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var creature = Owner.Creature;
+        await Visuals.EmeraldBurstVfx.PlayVision(creature);
         await PowerCmd.Apply<IntangiblePower>(choiceContext, creature, DynamicVars["IntangiblePower"].BaseValue, creature, this);
         await PowerCmd.Apply<CounterStrategy>(choiceContext, creature, DynamicVars["Counters"].BaseValue, creature, this);
     }

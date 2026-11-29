@@ -22,8 +22,8 @@ using ShionTheBruiser.ShionTheBruiserCode.Strife;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Grey Chaos Emerald Burst (Emerald Power, 3 (2)-cost Power): play a copy of every card you played this turn (Emerald
-/// Powers excluded; each play counts, Replays don't).
+/// Grey Chaos Emerald Burst (Emerald Power, 3 (2)-cost Power): play a copy of every card you played this turn, in reverse
+/// order (Emerald Powers excluded; each play counts, Replays don't). Visuals: <see cref="Visuals.EmeraldBurstVfx.BeginRewind"/>.
 /// </summary>
 [Pool(typeof(TokenCardPool))]
 public class EmeraldPowerExtra() : EmeraldPowerCard(1, TargetType.Self)
@@ -50,13 +50,24 @@ public class EmeraldPowerExtra() : EmeraldPowerCard(1, TargetType.Self)
     protected override async Task OnEmeraldPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is not { } combatState) return;
-        // Snapshot first: the copies' own plays are added to the history
-        foreach (var card in CardsToCopy())
+        // Snapshot first: the copies' own plays are added to the history. Last played first.
+        var cards = CardsToCopy();
+        cards.Reverse();
+        if (cards.Count == 0) return;
+        Visuals.EmeraldBurstVfx.BeginRewind();
+        try
         {
-            if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead) return;
-            var copy = combatState.CloneCard(card);
-            await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, Owner);
-            await CardCmd.AutoPlay(choiceContext, copy, null);
+            foreach (var card in cards)
+            {
+                if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead) return;
+                var copy = combatState.CloneCard(card);
+                await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, Owner);
+                await CardCmd.AutoPlay(choiceContext, copy, null);
+            }
+        }
+        finally
+        {
+            Visuals.EmeraldBurstVfx.EndRewind();
         }
     }
 

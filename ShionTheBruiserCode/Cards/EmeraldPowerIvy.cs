@@ -35,6 +35,8 @@ public class EmeraldPowerIvy() : EmeraldPowerCard(2, TargetType.Self)
     {
         var creature = Owner.Creature;
         await PowerCmd.Apply<EmeraldIvyBurst>(choiceContext, creature, DynamicVars["Multiplier"].BaseValue, creature, this);
+        // Phantasmal Gardeners gnawing at the enemies' feet while the Burst lasts
+        Visuals.EmeraldBurstVfx.StartIvyGardeners(creature);
     }
 
     protected override void OnUpgrade()

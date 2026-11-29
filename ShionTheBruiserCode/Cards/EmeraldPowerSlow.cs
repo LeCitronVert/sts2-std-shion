@@ -36,6 +36,8 @@ public class EmeraldPowerSlow() : EmeraldPowerCard(1, TargetType.Self)
     {
         var creature = Owner.Creature;
         await PowerCmd.Apply<EmeraldSlowBurst>(choiceContext, creature, DynamicVars["Multiplier"].BaseValue, creature, this);
+        // Enemies 0.8x, you 1.3x, until your next turn
+        Visuals.EmeraldBurstVfx.StartSlow(creature);
     }
 
     protected override void OnUpgrade()

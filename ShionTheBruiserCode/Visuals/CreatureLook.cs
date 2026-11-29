@@ -7,7 +7,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Visuals;
 /// <summary>
 /// Visual-only changes to a creature's body that several effects can ask for at the same time:
 /// <list type="bullet">
-/// <item>Animation speed (Eleventh Hour, Extreme Speed, Nap, Eepy). The slowest requested speed wins.
+/// <item>Animation speed (Eleventh Hour, Extreme Speed, Nap, Eepy, Slow's Emerald Power). The slowest requested speed wins.
 /// Spine bodies use their animation state's time scale; AnimatedSprite2D bodies (Shion) their speed scale, also
 /// read by <see cref="AnimationRestartPatch"/> and shion_visuals.gd through the <see cref="SpeedMeta"/> meta.</item>
 /// <item>Material overrides (Eleventh Hour's grayscale, Energy Bomb's impact frame). The highest priority wins, and the

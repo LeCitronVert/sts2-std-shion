@@ -993,7 +993,7 @@
     "SHIONTHEBRUISER-EMERALD_POWER_BULLET.title": "Bullet",
     "SHIONTHEBRUISER-EMERALD_POWER_BULLET.description": "[gold]Stun[/gold] ALL enemies.",
     "SHIONTHEBRUISER-EMERALD_POWER_EXTRA.title": "Extra",
-    "SHIONTHEBRUISER-EMERALD_POWER_EXTRA.description": "Play a copy of every card you played this turn.{InCombat:\n(Copies {Copies:diff()})|}",
+    "SHIONTHEBRUISER-EMERALD_POWER_EXTRA.description": "Play a copy of every card you played this turn, in reverse order.{InCombat:\n(Copies {Copies:diff()})|}",
     "SHIONTHEBRUISER-FRY_DRAW_AGGRO.title": "Draw Aggro",
     "SHIONTHEBRUISER-FRY_DRAW_AGGRO.description": "Apply {WeakPower:diff()} [gold]Weak[/gold] to ALL enemies.\nGain {Command:diff()} [gold]Command[/gold].",
     "SHIONTHEBRUISER-FRY_NARRATIVE_SHAPESHIFTING.title": "Narrative Shapeshifting",

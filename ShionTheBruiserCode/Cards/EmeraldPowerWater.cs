@@ -18,6 +18,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using ShionTheBruiser.ShionTheBruiserCode.Powers;
 using ShionTheBruiser.ShionTheBruiserCode.Strife;
+using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
@@ -51,12 +52,25 @@ public class EmeraldPowerWater() : EmeraldPowerCard(3, TargetType.Self)
     {
         if (CombatState is not { } combatState) return;
         // Snapshot first: the copies' own plays are added to the history
-        foreach (var power in PowersToCopy())
+        var powers = PowersToCopy();
+        // One bubble per Power, each inhaled by its copy before it plays
+        var bubbles = powers.Count > 0 ? EmeraldBurstVfx.StartBubbles(Owner.Creature, powers.Count) : null;
+        try
         {
-            if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead) return;
-            var copy = combatState.CloneCard(power);
-            await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, Owner);
-            await CardCmd.AutoPlay(choiceContext, copy, null);
+            if (powers.Count > 0) await Cmd.CustomScaledWait(EmeraldBurstVfx.BubblesAppearFastTime, EmeraldBurstVfx.BubblesAppearStandardTime);
+            foreach (var power in powers)
+            {
+                if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead) return;
+                var copy = combatState.CloneCard(power);
+                await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, Owner);
+                EmeraldBurstVfx.InhaleBubble(bubbles, copy);
+                await Cmd.CustomScaledWait(EmeraldBurstVfx.InhaleFastTime, EmeraldBurstVfx.InhaleStandardTime);
+                await CardCmd.AutoPlay(choiceContext, copy, null);
+            }
+        }
+        finally
+        {
+            EmeraldBurstVfx.EndBubbles(bubbles);
         }
         if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead) return;
         PlayerCmd.EndTurn(Owner, false);

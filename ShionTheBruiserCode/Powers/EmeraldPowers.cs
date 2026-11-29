@@ -396,10 +396,22 @@ public sealed class EmeraldAvatarBurst : EmeraldBurst
     public override int ModifyCardPlayCount(CardModel card, Creature? target, int playCount) =>
         _x.TryGetValue(card, out var x) && x > 0 ? playCount + x : playCount;
 
+    // Visuals: each Replay is done by a double of the player walking in (EmeraldBurstVfx)
+    public override async Task BeforeCardPlayed(CardPlay cardPlay)
+    {
+        if (cardPlay.PlayIndex == 0 || !_chosen.Contains(cardPlay.Card)) return;
+        await Visuals.EmeraldBurstVfx.EnterAvatarDouble(Owner, cardPlay.PlayIndex);
+    }
+
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var card = cardPlay.Card;
-        if (!_chosen.Remove(card)) return;
+        if (!_chosen.Contains(card)) return;
+        Visuals.EmeraldBurstVfx.EndAvatarReplay(Owner);
+        // Kept until its last Replay (the play count is already set), so the doubles keep coming
+        if (cardPlay.PlayIndex < cardPlay.PlayCount - 1 && !CombatManager.Instance.IsOverOrEnding) return;
+        Visuals.EmeraldBurstVfx.LeaveAvatarDoubles(Owner);
+        _chosen.Remove(card);
         _x.Remove(card);
         if (_chosen.Count == 0) await PowerCmd.Remove(this);
     }

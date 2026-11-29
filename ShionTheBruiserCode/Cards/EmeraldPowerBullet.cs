@@ -34,7 +34,11 @@ public class EmeraldPowerBullet() : EmeraldPowerCard(2, TargetType.Self)
     protected override async Task OnEmeraldPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is not { } combatState) return;
-        foreach (var enemy in combatState.HittableEnemies.ToList())
+        var enemies = combatState.HittableEnemies.ToList();
+        // Explosions all around them first
+        Visuals.EmeraldBurstVfx.PlayBulletBarrage(enemies);
+        await Cmd.CustomScaledWait(Visuals.EmeraldBurstVfx.BarrageFastTime, Visuals.EmeraldBurstVfx.BarrageStandardTime);
+        foreach (var enemy in enemies)
         {
             if (CombatManager.Instance.IsOverOrEnding) return;
             if (enemy.IsAlive) await CreatureCmd.Stun(enemy);

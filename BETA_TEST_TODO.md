@@ -2548,3 +2548,38 @@ Setup: re-export the pck in MegaDot. New images to import: `images/valkyrs/*.png
 **Decisions I made**
 - The passives are now Counter powers (the game only draws a number for those). They still never stack.
 - The relic counter stays visible even when you can't afford the passive (its buff icon is hidden then), so you can still see the price.
+
+## Emerald Power VFX (2026-11-29)
+
+Setup
+- [ ] Open the project in MegaDot once so it imports the new assets (`images/ui/bubble_shield.png`, `audio/sfx/bubble_shield_noise.mp3`, `audio/sfx/bubble_inhale.mp3`; no `.import` files yet), then re-export the pck.
+- [ ] **Build is broken at HEAD (not from this pass):** `EmeraldBurst.DisplayAmount => RingCost` (EmeraldPowers.cs:318, from "display Emerald prices") uses a property only `EmeraldPassive` has. Fix it before testing (I only patched it temporarily to check that the new code compiles on live and beta).
+
+Changes
+- [ ] Extra: copies now play in **reverse order** (last card played first). Card text says so.
+- [ ] Extra: during the copies, the game runs at 2x, the screen turns black and white, and a white VCR "◀" blinks top right. All three go away after the last copy (also if the fight ends mid-way, or you quit to menu).
+- [ ] Extra: hits during the copies (hit stop) don't drop the game back to 1x.
+- [ ] Slow: enemies animate at 0.8x and you at 1.3x right after playing it, through the enemy turn, back to normal at the start of your next turn.
+- [ ] Bullet: ~5 waves of explosions (fire bursts, small shakes, explosion sound) around every enemy, then the Stun.
+- [ ] Water: bubble shield sound, one little bubble per Power that will be replayed orbits you (dimmer when "behind").
+- [ ] Water: before each copy plays, a bubble flies into the copy in your hand with the inhale sound and pops (squash, burst).
+- [ ] Water: no bubbles (and no extra wait) when there's no Power to replay; leftovers fade if it's cut short.
+- [ ] Ivy: green, see-through Phantasmal Gardeners rise from below the screen under each enemy, heads at their feet.
+- [ ] Ivy: about once a second each one bites and the enemy is nudged left / right; they sink back at the end of your turn.
+- [ ] Ivy: playing it twice in a turn doesn't add a second set.
+- [ ] Vision: PowerUp animation (Cast for characters without one), then you sway left and right faster and faster with purple afterimages and settle (~1.5s normal, ~0.8s fast), then Intangible / Counter.
+- [ ] Avatar: the first play is yours. For each Replay, a slightly blue double walks in from the left (alternating in front / behind you) and does the card's animation (Attack / Cast...) instead of you.
+- [ ] Avatar: after the last Replay, all doubles vanish one after the other in a blue beam flash (Valkyr style).
+- [ ] Avatar: try it with a Spine character (Ironclad...) and with Shion / Seels / Slal / Fry (sprite-based).
+- [ ] Avatar: a card chosen with X = 0 plays once, as before, and the Burst still goes away.
+- [ ] Fast mode / Instant: shorter, or no animation, with nothing stuck on screen.
+- [ ] Multiplayer: no desync with each of the 7 (especially Avatar, Water and Extra); other players see the effects too.
+
+**Decisions I made**
+- Slow lasts until your next turn, Ivy's Gardeners stay all turn, Avatar doubles only do the Replays, Extra = 2x (your answers).
+- Bubble sprites: frames from the "General" palette of the Bubble Shield (row 1 bubble + squash, row 2 last frame as the burst), green background keyed out, at 0.9x scale.
+- Bubbles fly into the copy while it's in your hand, just before it's autoplayed (the play area only exists mid-play).
+- Explosions reuse the game's fire burst VFX and the Spiny Toad explosion sound.
+- Gardeners use the game's Phantasmal Gardener art, alternating tall / short skins, their attack animation as the bite.
+- Avatar: the Burst now stays until the chosen card's last Replay (it used to go after the first play). Gameplay is the same: the play count is set before the first play.
+- Avatar doubles are tinted a little blue so you can tell them from the player.
