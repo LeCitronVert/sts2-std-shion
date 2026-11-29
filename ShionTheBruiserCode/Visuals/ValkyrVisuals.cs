@@ -42,8 +42,11 @@ public static class ValkyrVisuals
     private const float PixelScale = 3f;
     private const string Table = "combat_messages";
 
-    /// <summary>The Valkyr of the Request resolving right now, per player (Leave sends them off).</summary>
-    private static readonly Dictionary<Creature, (Node2D Node, Valkyr Who, double LeaveNotBefore)> Present = new();
+    /// <summary>
+    /// One Valkyr who came for one Request resolution (Leave sends them off). Returned per arrival rather than kept per
+    /// player, so nested resolutions (Scotty Time decreasing Requests to 0 inside its own effect) each send off their own.
+    /// </summary>
+    public sealed record Visit(Node2D Node, Valkyr Who, double LeaveNotBefore);
 
     public static void Init()
     {
@@ -54,7 +57,7 @@ public static class ValkyrVisuals
     /// Rolls the Valkyr (and whether they talk), plays their arrival and waits for it before the effect triggers.
     /// Always awaited, at the same point on every client.
     /// </summary>
-    public static async Task Arrive(Creature owner, RequestPreview preview)
+    public static async Task<Visit?> Arrive(Creature owner, RequestPreview preview)
     {
         // Always the same three rolls, whatever the language, settings or speaker: the shared RNG stays in sync
         var rng = owner.Player?.RunState.Rng.Niche;
@@ -62,32 +65,34 @@ public static class ValkyrVisuals
         var talks = (rng?.NextFloat() ?? 1f) < DialogueChance;
         var lineRoll = rng?.NextInt(0, 10000) ?? 0;
 
-        if (TestMode.IsOn || NCombatRoom.Instance is null) return;
+        if (TestMode.IsOn || NCombatRoom.Instance is null) return null;
 
         var who = Choose(preview.Kind, pick);
         var dialogueEnd = 0d;
+        Visit? visit = null;
         try
         {
             var node = PlayArrival(owner, who, preview.Kind);
             if (node != null && talks) dialogueEnd = PlayDialogue(owner, who, node, lineRoll);
-            if (node != null) Present[owner] = (node, who, Now + dialogueEnd);
+            if (node != null) visit = new Visit(node, who, Now + dialogueEnd);
         }
         catch (Exception e)
         {
             MainFile.Logger.Error($"Valkyr visuals failed: {e}");
         }
         await Cmd.CustomScaledWait(0.3f, 0.65f);
+        return visit;
     }
 
     /// <summary>After the effect: the Valkyr leaves (once their lines are said).</summary>
-    public static void Leave(Creature owner)
+    public static void Leave(Visit? visit)
     {
-        if (!Present.Remove(owner, out var present) || !GodotObject.IsInstanceValid(present.Node)) return;
-        var node = present.Node;
-        var delay = Math.Max(0.45, present.LeaveNotBefore - Now);
+        if (visit is null || !GodotObject.IsInstanceValid(visit.Node) || !visit.Node.IsInsideTree()) return;
+        var node = visit.Node;
+        var delay = Math.Max(0.45, visit.LeaveNotBefore - Now);
         node.GetTree().CreateTimer(delay).Timeout += () =>
         {
-            if (GodotObject.IsInstanceValid(node)) Teleport(node, present.Who, appearing: false);
+            if (GodotObject.IsInstanceValid(node)) Teleport(node, visit.Who, appearing: false);
         };
     }
 

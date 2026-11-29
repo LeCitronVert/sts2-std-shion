@@ -175,9 +175,16 @@ public static class FryMechanicsHelper
     public static async Task ResolveRequestEffect(PlayerChoiceContext choiceContext, Creature owner, RequestPreview preview,
         Func<PlayerChoiceContext, Task> effect)
     {
-        await ValkyrVisuals.Arrive(owner, preview);
-        await effect(choiceContext);
-        ValkyrVisuals.Leave(owner);
+        var visit = await ValkyrVisuals.Arrive(owner, preview);
+        try
+        {
+            await effect(choiceContext);
+        }
+        finally
+        {
+            // Visual only: always sent off, even if the effect throws
+            ValkyrVisuals.Leave(visit);
+        }
     }
 
     /// <summary>
