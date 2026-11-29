@@ -1,9 +1,12 @@
 using BaseLib.Abstracts;
+using System.Runtime.CompilerServices;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -20,6 +23,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// Rings only last for the fight: whatever is left when a fight is won becomes Gold (<see cref="RingsToGoldSingleton"/>).
 /// Gained from Emerald Powers, the Chaos Emeralds (damage in Elite / Boss fights), Yellow Emerald (Slow), the Architect
 /// fight and the Chaos Emeralds' Act 4 shrine.
+/// Losing them to a hit also gives you <see cref="RingLockout"/> (since 2026-11-29).
 /// Shown in the top bar (<see cref="RingTopBar"/>) and on the health bar (<see cref="RingHealthBarPatch"/>).
 /// </summary>
 public sealed class Rings : ShionTheBruiserPower
@@ -30,6 +34,8 @@ public sealed class Rings : ShionTheBruiserPower
     // The old top bar Ring icon (when Rings were Gold)
     public override string CustomPackedIconPath => RingVisuals.RingIconPath;
     public override string CustomBigIconPath => RingVisuals.RingIconPath;
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<RingLockout>()];
 
     /// <summary>This hit was absorbed: every Ring is lost once it's resolved.</summary>
     private bool _pendingLoseAll;
@@ -42,7 +48,7 @@ public sealed class Rings : ShionTheBruiserPower
 
     public static async Task Gain(PlayerChoiceContext choiceContext, Creature creature, decimal amount)
     {
-        if (amount <= 0 || creature.IsDead || creature.CombatState is null) return;
+        if (amount <= 0 || creature.IsDead || creature.CombatState is null || creature.HasPower<RingLockout>()) return;
         await PowerCmd.Apply<Rings>(choiceContext, creature, amount, creature, null);
     }
 
@@ -75,7 +81,58 @@ public sealed class Rings : ShionTheBruiserPower
         _pendingLoseAll = false;
         Flash();
         RingScatter.Play(Owner, Amount);
+        var owner = Owner;
         await PowerCmd.Remove(this);
+        await RingLockout.ApplyAfterRingLoss(owner);
+    }
+}
+
+/// <summary>
+/// Ring Lockout (since 2026-11-29): a debuff you get when an unblocked hit makes you lose your Rings
+/// (<see cref="Rings.AfterModifyingHpLostAfterOsty"/>). While you have it you can't gain Rings in any way: it zeroes
+/// every Rings application or increase (<see cref="TryModifyPowerAmountReceived"/>), and <see cref="Rings.Gain"/> skips it.
+/// It lasts 1 turn, +1 for each earlier lockout of that creature this fight; it ticks down like Weak (end of the
+/// enemy turn, skipping the tick of the enemy turn it was applied in).
+/// </summary>
+public sealed class RingLockout : ShionTheBruiserPower
+{
+    public override PowerType Type => PowerType.Debuff;
+    public override PowerStackType StackType => PowerStackType.Counter;
+
+    public override string CustomPackedIconPath => RingVisuals.RingLockoutIconPath;
+    public override string CustomBigIconPath => RingVisuals.RingLockoutIconPath;
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<Rings>()];
+
+    /// <summary>How many times each creature lost its Rings to a hit, per fight (keyed by the fight's combat state).</summary>
+    private static readonly ConditionalWeakTable<ICombatState, Dictionary<Creature, int>> TimesLockedOut = new();
+
+    /// <summary>Real game path only: called once the Rings lost to a hit are removed.</summary>
+    public static async Task ApplyAfterRingLoss(Creature creature)
+    {
+        if (creature.IsDead || creature.CombatState is not { } combatState) return;
+
+        var counts = TimesLockedOut.GetOrCreateValue(combatState);
+        var previous = counts.GetValueOrDefault(creature);
+        counts[creature] = previous + 1;
+
+        await PowerCmd.Apply<RingLockout>(new ThrowingPlayerChoiceContext(), creature, 1 + previous, null, null);
+    }
+
+    public override bool TryModifyPowerAmountReceived(PowerModel canonicalPower, Creature target, decimal amount, Creature? applier, out decimal modifiedAmount)
+    {
+        if (target != Owner || canonicalPower is not Rings || amount <= 0)
+        {
+            modifiedAmount = amount;
+            return false;
+        }
+        modifiedAmount = 0m;
+        return true;
+    }
+
+    public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
+    {
+        if (side == CombatSide.Enemy) await PowerCmd.TickDownDuration(this);
     }
 }
 

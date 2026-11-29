@@ -2520,3 +2520,19 @@ Setup: re-export the pck in MegaDot. New images to import: `images/valkyrs/*.png
 - The cost goes up before the Rings are spent, so the icon refresh after spending already uses the new cost.
 - `StrifeConfig`: added `PassiveRingCostIncrease` (1). `RingsPerPassiveUse` is now the starting cost.
 - Punch Parry: no change. Its only "extra damage" effect is the Strength loss, which only affects Attack damage (powered) and ends with the turn. Hyper-Destructive Bouncing Ball deals Unpowered damage at the start of your turn, so Strength never touched it. Its "if you have not played an Attack" check also only looks at Attack cards played, not damage dealt.
+
+## Ring Lockout (2026-11-29)
+
+- [ ] When an Attack hit makes you lose your Rings, you get Ring Lockout (grayscale ring icon) after the Ring scatter.
+- [ ] 1st time in a fight: 1 turn. 2nd: 2 turns. 3rd: 3 turns, etc. Next fight: back to 1.
+- [ ] Hit during the enemy turn: the lockout lasts through your whole next turn and ends at the end of that enemy round (like Weak).
+- [ ] While locked out, no Rings at all: Emerald Powers, Chaos Emeralds Elite/Boss hits, Yellow Emerald (Slow), damaging the Architect, Strife shrine relic, Architect starting Rings.
+- [ ] Spending Rings on passives (or toggling protection off with Super Form) never gives Ring Lockout.
+- [ ] Artifact blocks Ring Lockout (it's a debuff).
+- [ ] Rings tooltip shows the Ring Lockout tooltip and vice versa.
+- [ ] Multiplayer: each player's lockout counts separately and matches on every client.
+
+**Decisions I made**
+- Ticks down like Weak (end of the enemy turn, skipping the enemy turn it was applied in), so "1 turn" = your next turn.
+- The "already happened" count is per creature per fight, and counts even if Artifact blocked the lockout.
+- Icon: `images/ui/ring_lockout.png` (grayscale of `ring.png`). Its `.import` file isn't made yet: MegaDot will create it the next time it opens the project.

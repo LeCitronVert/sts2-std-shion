@@ -25,6 +25,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 public static class RingVisuals
 {
     public static readonly string RingIconPath = "ui/ring.png".ImagePath();
+    public static readonly string RingLockoutIconPath = "ui/ring_lockout.png".ImagePath();
 
     public static void RefreshHealthBar(NCreature node)
     {
