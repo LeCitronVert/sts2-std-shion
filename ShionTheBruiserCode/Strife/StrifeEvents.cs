@@ -46,7 +46,7 @@ public abstract class StrifeDialogueEvent : EventModel, BaseLib.Abstracts.ICusto
 
     private List<LocString> Lines => _lines ??= BuildLines();
 
-    private Creature? Architect => _combatSynchronizer?.CombatStateForLayout?.Enemies.FirstOrDefault();
+    private Creature? Architect => _combatSynchronizer?.CombatStateForLayout?.Enemies.FirstOrDefault(e => e.Monster is StrifeArchitect);
 
     protected override void SetInitialEventState(bool isPreFinished) => SetEventState(EmptyLocString, GenerateInitialOptionsWrapper());
 

@@ -742,8 +742,11 @@ public sealed class StrifeArchitectEncounter() : CustomEncounterModel(RoomType.B
 
     public override string? CustomScenePath => Path.Join(MainFile.ResPath, "scenes", "encounters", "strife_architect.tscn");
 
-    /// <summary>The Architect plus the slots of the encounters he summoned (summons look for free slots in this list).</summary>
-    public override IReadOnlyList<string> Slots => [ArchitectSlot, .. StrifeLayout.SummonedSlots];
+    /// <summary>
+    /// The slots of the encounters he summoned, then the Architect (summons look for free slots in this list). Enemies act
+    /// in slot order, so he's last: his summons take their turns before him.
+    /// </summary>
+    public override IReadOnlyList<string> Slots => [.. StrifeLayout.SummonedSlots, ArchitectSlot];
 
     public override BackgroundAssets? CustomEncounterBackground(ActModel parentAct, MegaCrit.Sts2.Core.Random.Rng rng) =>
         new("the_architect_event_encounter", rng);
