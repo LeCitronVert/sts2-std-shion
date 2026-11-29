@@ -92,6 +92,8 @@ public static class EmeraldOrbit
         public required Node2D Node;
         public required Vector2 Center;
         public required Vector2 Radius;
+        /// <summary>Around a player: the layer behind their body, for the far half of the ring (<see cref="BodyOrbit"/>).</summary>
+        public Node2D? Back;
         public readonly List<Entry> Entries = [];
         public double Time;
     }
@@ -202,8 +204,16 @@ public static class EmeraldOrbit
             sprite.Scale = entry.BaseScale * (0.75f + 0.35f * depth);
             var shade = 0.6f + 0.4f * depth;
             sprite.Modulate = new Color(shade, shade, shade, entry.Alpha);
-            // Near side of the ring over the far side (never below 0: that would drop behind the background)
-            sprite.ZIndex = depth > 0.5f ? 1 : 0;
+            if (orbit.Back != null)
+            {
+                // Around a player: the far half passes behind their body
+                BodyOrbit.SetSide(sprite, orbit.Node, orbit.Back, depth > 0.5f);
+            }
+            else
+            {
+                // Near side of the ring over the far side (never below 0: that would drop behind the background)
+                sprite.ZIndex = depth > 0.5f ? 1 : 0;
+            }
         }
     }
 
@@ -223,16 +233,24 @@ public static class EmeraldOrbit
 
         var node = creature.GetCreatureNode();
         if (node?.Visuals is not { } visuals || !GodotObject.IsInstanceValid(visuals) || !visuals.IsInsideTree()) return null;
-        var bounds = visuals.Bounds;
-        var orbitNode = new Node2D { Name = above ? "EmeraldsAbove" : "EmeraldsAround" };
-        visuals.AddChild(orbitNode);
-        orbitNode.Position = above
-            ? bounds.Position + new Vector2(bounds.Size.X * 0.5f, -AboveGap)
-            : bounds.Position + bounds.Size * 0.5f;
-        var width = Math.Max(bounds.Size.X * 0.75f, 150f);
+        // Centered on the body as it's drawn (modded characters' sprites are often offset from their Bounds)
+        var body = BodyOrbit.BodyRect(visuals);
+        Node2D orbitNode;
+        Node2D? back = null;
+        if (above)
+        {
+            orbitNode = new Node2D { Name = "EmeraldsAbove", Position = body.Position + new Vector2(body.Size.X * 0.5f, -AboveGap) };
+            visuals.AddChild(orbitNode);
+        }
+        else
+        {
+            orbitNode = BodyOrbit.CreateLayers(visuals, "EmeraldsAround", body.GetCenter(), out back);
+        }
+        var width = Math.Max(Math.Max(visuals.Bounds.Size.X, body.Size.X) * 0.75f, 150f);
         var orbit = new Orbit
         {
             Node = orbitNode,
+            Back = back,
             Center = Vector2.Zero,
             Radius = above ? AboveRadius : new Vector2(width, width * 0.4f),
         };

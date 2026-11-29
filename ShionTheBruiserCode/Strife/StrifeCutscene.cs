@@ -35,7 +35,9 @@ public sealed class StrifeCutscene
 
     private readonly NCombatRoom _room;
     private readonly NCreature? _player;
-    private readonly Node2D? _orbit;
+    /// <summary>The ring's front layer, and the one behind the body for its far half (<see cref="BodyOrbit"/>).</summary>
+    private Node2D? _orbit;
+    private Node2D? _orbitBack;
     private const float DropTime = 0.8f;
     private const float DropHeight = 900f;
 
@@ -51,12 +53,19 @@ public sealed class StrifeCutscene
     {
         _room = room;
         _player = player;
-        if (player == null) return;
+    }
 
-        var bounds = player.Visuals.Bounds;
-        _orbit = new Node2D { Name = "StrifeEmeraldOrbit", Position = bounds.Position + bounds.Size * 0.5f };
-        player.Visuals.AddChild(_orbit);
-        _maxRadius = Math.Max(bounds.Size.X * 0.75f, 150f);
+    /// <summary>
+    /// Created once the player lies "dead", centered on their body as it's drawn then (not the standing hitbox, and
+    /// modded characters' sprites are often offset from their Bounds).
+    /// </summary>
+    private void CreateOrbit()
+    {
+        if (_orbit != null || _player?.Visuals is not { } visuals || !GodotObject.IsInstanceValid(visuals)) return;
+        var body = BodyOrbit.BodyRect(visuals);
+        _orbit = BodyOrbit.CreateLayers(visuals, "StrifeEmeraldOrbit", body.GetCenter(), out var back);
+        _orbitBack = back;
+        _maxRadius = Math.Max(Math.Max(visuals.Bounds.Size.X, body.Size.X) * 0.75f, 150f);
     }
 
     public static StrifeCutscene? Start(RunState state)
@@ -98,6 +107,7 @@ public sealed class StrifeCutscene
     /// <summary>The Emeralds the local player collected come out of their body and start spinning around them.</summary>
     public void EmergeEmeralds(IReadOnlyCollection<ChaosEmeraldColor> held)
     {
+        CreateOrbit();
         if (_orbit == null) return;
         foreach (var color in held) AddGem(color);
 
@@ -114,6 +124,7 @@ public sealed class StrifeCutscene
     /// <summary>The missing Emeralds fall from above, one after another, into their slots of the orbit.</summary>
     public async Task DropMissing(IReadOnlyCollection<ChaosEmeraldColor> missing, float stagger)
     {
+        CreateOrbit();
         if (_orbit == null || !GodotObject.IsInstanceValid(_orbit) || missing.Count == 0) return;
         var scale = Vector2.One * GemScale(missing.First());
         foreach (var color in missing)
@@ -152,7 +163,10 @@ public sealed class StrifeCutscene
             var a = _angle + Mathf.Tau * i / gems.Count;
             // Slightly flattened orbit, so it reads as circling around the body
             var slot = new Vector2(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius * 0.55f);
-            sprite.Position = _drop.TryGetValue(gems[i], out var t) ? slot + new Vector2(0f, -DropHeight * (1f - t)) : slot;
+            var dropping = _drop.TryGetValue(gems[i], out var t);
+            sprite.Position = dropping ? slot + new Vector2(0f, -DropHeight * (1f - t)) : slot;
+            // The far (upper) half of the ring passes behind the body; falling gems stay in front
+            if (_orbitBack != null) BodyOrbit.SetSide(sprite, _orbit!, _orbitBack, dropping || Mathf.Sin(a) >= 0f);
         }
     }
 

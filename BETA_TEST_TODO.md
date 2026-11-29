@@ -2486,9 +2486,11 @@ Setup: re-export the pck in MegaDot. New images to import: `images/valkyrs/*.png
 **Act 3 → 4 cutscene**
 - [ ] The Emeralds you collected come out of your body and spin. Your Chaos Telephone flashes, then the missing ones fall from above into the orbit. Then the pulse / converge / white fade as before.
 - [ ] You end the cutscene holding all 7 Emerald relics + Super Form (MP: every player gets their own missing ones).
+- [ ] The orbit is centered on your lying body, also for modded characters (Seels, Slal, other mods'), and its upper/back half passes behind the body.
 
 **Act 4 Architect**
 - [ ] During his opening lines, your Emeralds circle around your character (MP: everyone's).
+- [ ] The far (upper) half of that ring passes behind your character, the near half in front, also for modded characters (centered on their sprite).
 - [ ] Fight start: they still circle you, the passives apply. Start of turn 1: he says one of "I believe this is mine." / "Mine." / "Unfit for you, I'm afraid." / "Let us see." / "You shall be my guinea pig." and every Emerald flies from the players into his orbit.
 - [ ] Emerald relic tooltips and wheel tips: stolen = red line, won back = green line, used = grey line.
 - [ ] Beating a boss: its Emerald flies to each player and circles above their head (they pile up there one by one).
