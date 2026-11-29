@@ -19,9 +19,10 @@ using ShionTheBruiser.ShionTheBruiserCode.Relics;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Quest card added by the Seek rest site option.
-/// At the start of the next Elite fight, its combat copy is Exhausted and the team gets the owner's Emerald challenge.
-/// If the team wins, the deck card is removed and the owner gains their Chaos Emerald. If they had all seven Emeralds
+/// Quest card added by the Seek rest site option. Since 2026-11-29 it holds every Emerald picked on the Seek wheel
+/// (<see cref="EmeraldMask"/>), not just the owner's character's.
+/// At the start of the next Elite fight, its combat copy is Exhausted and the team gets the challenges of all of them.
+/// If the team wins, the deck card is removed and the owner gains those Chaos Emeralds. If they had all seven Emeralds
 /// unlocked when they Sought, a <see cref="ChaosTelephone"/> is also added to the fight's rewards (it unlocks Act 4).
 /// The deck card stays in the deck during that fight so that reloading the fight triggers it again.
 /// </summary>
@@ -54,12 +55,37 @@ public class SpecialStage() : ShionTheBruiserCard(-1,
         }
     }
 
+    private int _emeraldMask;
+
+    /// <summary>
+    /// Emeralds picked on the Seek wheel (bit = <see cref="ChaosEmeraldColor"/> value). 0 = a card from before the
+    /// rework: the owner's character's Emerald.
+    /// </summary>
+    [SavedProperty]
+    public int EmeraldMask
+    {
+        get => _emeraldMask;
+        set
+        {
+            AssertMutable();
+            _emeraldMask = value;
+        }
+    }
+
+    public static int MaskOf(IEnumerable<ChaosEmeraldColor> colors) => colors.Aggregate(0, (m, c) => m | (1 << (int)c));
+
+    public static IReadOnlyList<ChaosEmeraldColor> ColorsOf(int mask) =>
+        ChaosEmeraldHelper.AllColors.Where(c => (mask & (1 << (int)c)) != 0).ToList();
+
     // Set when the quest triggers at the start of an Elite fight; not saved (a reload restarts the fight).
     private bool _triggered;
 
     private Player? OwnerOrNull => IsMutable ? Owner : null;
 
-    private ChaosEmeraldColor? EmeraldColor => OwnerOrNull is { } owner ? ChaosEmeraldHelper.ColorFor(owner) : null;
+    /// <summary>The Emeralds of this quest (empty for the canonical card).</summary>
+    public IReadOnlyList<ChaosEmeraldColor> EmeraldColors => OwnerOrNull is not { } owner ? []
+        : EmeraldMask == 0 ? [ChaosEmeraldHelper.ColorFor(owner)]
+        : ColorsOf(EmeraldMask);
 
     private bool IsInDeck => Pile?.Type == PileType.Deck;
 
@@ -67,13 +93,15 @@ public class SpecialStage() : ShionTheBruiserCard(-1,
     {
         get
         {
-            if (EmeraldColor is not { } color) return [];
-            var tips = ChallengeHoverTips(color).Concat(HoverTipFactory.FromRelic(ChaosEmeraldHelper.SoloRelic(color)));
+            var colors = EmeraldColors;
+            if (colors.Count == 0) return [];
+            var tips = colors.SelectMany(ChallengeHoverTips)
+                .Concat(colors.SelectMany(c => HoverTipFactory.FromRelic(ChaosEmeraldHelper.SoloRelic(c))));
             return GrantsCombo ? tips.Concat(HoverTipFactory.FromRelic(ModelDb.Relic<ChaosTelephone>())) : tips;
         }
     }
 
-    private static IEnumerable<IHoverTip> ChallengeHoverTips(ChaosEmeraldColor color) => color switch
+    internal static IEnumerable<IHoverTip> ChallengeHoverTips(ChaosEmeraldColor color) => color switch
     {
         ChaosEmeraldColor.Purple => [HoverTipFactory.FromPower<PurpleEmeraldChallenge>()],
         ChaosEmeraldColor.Cyan => [HoverTipFactory.FromPower<CyanEmeraldChallenge>()],
@@ -87,18 +115,27 @@ public class SpecialStage() : ShionTheBruiserCard(-1,
     protected override void AddExtraArgsToDescription(LocString description)
     {
         base.AddExtraArgsToDescription(description);
-        var colorKey = EmeraldColor is { } color ? ChaosEmeraldHelper.ColorKey(color) : "any";
-        description.Add("Challenge", new LocString("cards", $"SHIONTHEBRUISER-SPECIAL_STAGE.challenge_{colorKey}"));
-        description.Add("Emerald", EmeraldColor is { } c
-            ? ChaosEmeraldHelper.SoloRelic(c).Title
-            : new LocString("cards", "SHIONTHEBRUISER-SPECIAL_STAGE.emerald_any"));
+        var colors = EmeraldColors;
+        string Challenge(string key) => new LocString("cards", $"SHIONTHEBRUISER-SPECIAL_STAGE.challenge_{key}").GetFormattedText();
+        // One challenge on the same line, several as a list
+        description.Add("Challenge", colors.Count switch
+        {
+            0 => " " + Challenge("any"),
+            1 => " " + Challenge(ChaosEmeraldHelper.ColorKey(colors[0])),
+            _ => string.Concat(colors.Select(c => "\n- " + Challenge(ChaosEmeraldHelper.ColorKey(c)))),
+        });
+        var names = colors.Count == 0
+            ? [new LocString("cards", "SHIONTHEBRUISER-SPECIAL_STAGE.emerald_any").GetFormattedText()]
+            : colors.Select(c => ChaosEmeraldHelper.SoloRelic(c).Title.GetFormattedText()).ToList();
+        description.Add("Emerald", string.Join(", ", names.Select(n => $"[gold]{n}[/gold]")));
         description.Add("Telephone", IsMutable && GrantsCombo ? 1 : 0);
     }
 
     public override async Task BeforeCombatStart()
     {
         _triggered = false;
-        if (!IsInDeck || EmeraldColor is not { } color) return;
+        var colors = EmeraldColors;
+        if (!IsInDeck || colors.Count == 0) return;
         var combatState = Owner.Creature.CombatState;
         if (combatState?.Encounter?.RoomType != RoomType.Elite) return;
 
@@ -111,19 +148,22 @@ public class SpecialStage() : ShionTheBruiserCard(-1,
             await CardCmd.Exhaust(choiceContext, copy);
         }
 
-        await ChaosEmeraldHelper.ApplyChallenge(color, combatState, Owner, choiceContext);
+        foreach (var color in colors)
+        {
+            await ChaosEmeraldHelper.ApplyChallenge(color, combatState, Owner, choiceContext);
+        }
     }
 
     public override async Task AfterCombatVictory(CombatRoom room)
     {
-        if (!_triggered || !IsInDeck || EmeraldColor is not { } color) return;
+        var colors = EmeraldColors;
+        if (!_triggered || !IsInDeck || colors.Count == 0) return;
         _triggered = false;
 
         var owner = Owner;
 
         // Several Special Stages can be in the deck at once (e.g. duplicated): their challenges all stacked,
-        // but the owner only ever gets one Emerald and one Chaos Telephone. The first quest to resolve grants them
-        // (the Telephone if any of the triggered quests grants it); the others are simply removed.
+        // but the owner only ever gets each Emerald once and one Chaos Telephone.
         var grantsTelephone = GrantsCombo || owner.Deck.Cards
             .OfType<SpecialStage>()
             .Any(s => s != this && s._triggered && s.GrantsCombo);
@@ -138,7 +178,10 @@ public class SpecialStage() : ShionTheBruiserCard(-1,
             room.AddExtraReward(owner, new RelicReward(ModelDb.Relic<ChaosTelephone>().ToMutable(), owner));
         }
 
-        if (ChaosEmeraldHelper.HasOwnEmerald(owner)) return;
-        await RelicCmd.Obtain(ChaosEmeraldHelper.SoloRelic(color).ToMutable(), owner);
+        foreach (var color in colors)
+        {
+            if (ChaosEmeraldHelper.HeldColors(owner).Contains(color)) continue;
+            await RelicCmd.Obtain(ChaosEmeraldHelper.SoloRelic(color).ToMutable(), owner);
+        }
     }
 }

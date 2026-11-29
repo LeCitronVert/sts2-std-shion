@@ -29,12 +29,15 @@ internal static class EmeraldPowerIcons
 // ═════════════════════════════════════════════════════════════════════════════
 //  Passives: each held Chaos Emerald applies its passive at the start of every fight (ChaosEmeraldRelic).
 //  Playing that emerald's Emerald Power (its Burst) turns the passive off from the start of your next turn.
+//  Since 2026-11-29: a passive only applies while you have at least 1 Ring, and spends 1 Ring each time it does.
 // ═════════════════════════════════════════════════════════════════════════════
 
 /// <summary>
 /// A Chaos Emerald's passive (applied by <see cref="Relics.ChaosEmeraldRelic"/> at the start of each fight). Playing its
 /// Emerald Power (<see cref="EmeraldPowerCard"/>) calls <see cref="TurnOffNextTurn"/>: it stays on for the rest of this
 /// turn, then is removed at the start of the owner's next turn.
+/// Each time it applies, it spends <see cref="StrifeConfig.RingsPerPassiveUse"/> Ring(s) (<see cref="TrySpendRings"/>);
+/// without them, it does nothing.
 /// </summary>
 public abstract class EmeraldPassive : ShionTheBruiserPower
 {
@@ -87,6 +90,13 @@ public abstract class EmeraldPassive : ShionTheBruiserPower
         }
     }
 
+    /// <summary>Whether the owner has enough Rings for this passive to apply (pure: safe in Modify*/preview hooks).</summary>
+    protected bool HasRings => Rings.Get(Owner) >= StrifeConfig.RingsPerPassiveUse;
+
+    /// <summary>Spends this passive's Ring(s); false (nothing spent) if there aren't enough. Real game paths only.</summary>
+    protected Task<bool> TrySpendRings(PlayerChoiceContext choiceContext) =>
+        Rings.Spend(choiceContext, Owner, StrifeConfig.RingsPerPassiveUse);
+
     /// <summary>The Emerald Power cards themselves never trigger "first card / Power you play" passives.</summary>
     protected static bool IsEmeraldPower(CardModel card) => card is EmeraldPowerCard;
 }
@@ -110,6 +120,7 @@ public sealed class EmeraldWater : EmeraldPassive
         if (_usedThisTurn || !cardPlay.IsFirstInSeries || card.Owner.Creature != Owner || card.Type != CardType.Power ||
             IsEmeraldPower(card) || CardAutoPlayTracker.IsBeingAutoPlayed(card)) return;
         if (Owner.IsDead || CombatManager.Instance.IsOverOrEnding || Owner.CombatState is not { } combatState) return;
+        if (!await TrySpendRings(choiceContext)) return;
         _usedThisTurn = true;
         Flash();
         var copy = combatState.CloneCard(card);
@@ -124,7 +135,10 @@ public sealed class EmeraldWater : EmeraldPassive
     }
 }
 
-/// <summary>Vision passive (Purple): Attack damage you take from enemies is reduced by 3 (before Vulnerable etc.).</summary>
+/// <summary>
+/// Vision passive (Purple): Attack damage you take from enemies is reduced by 3 (before Vulnerable etc.). The reduction
+/// only reads the Ring count (pure hook, also used by previews); the Ring is spent once the hit is resolved.
+/// </summary>
 public sealed class EmeraldVision : EmeraldPassive
 {
     public const decimal Reduction = 3m;
@@ -137,7 +151,15 @@ public sealed class EmeraldVision : EmeraldPassive
     )
     {
         if (target != Owner || dealer == null || dealer.Side == Owner.Side || !props.IsPoweredAttack() || amount <= 0) return 0m;
+        if (!HasRings) return 0m;
         return -Math.Min(Reduction, amount);
+    }
+
+    public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result,
+        ValueProp props, Creature? dealer, CardModel? cardSource)
+    {
+        if (target != Owner || dealer == null || dealer.Side == Owner.Side || !props.IsPoweredAttack() || Owner.IsDead) return;
+        if (await TrySpendRings(choiceContext)) Flash();
     }
 }
 
@@ -153,9 +175,9 @@ public sealed class EmeraldIvy : EmeraldPassive
     {
         if (cardPlay.Card.Owner.Creature != Owner || cardPlay.Card.Type != CardType.Skill) return;
         if (Owner.IsDead || CombatManager.Instance.IsOverOrEnding || Owner.CombatState is not { } combatState) return;
-        if (Owner.Player is not { } player) return;
+        if (Owner.Player is not { } player || !HasRings) return;
         var target = player.RunState.Rng.CombatTargets.NextItem(combatState.HittableEnemies);
-        if (target == null) return;
+        if (target == null || !await TrySpendRings(choiceContext)) return;
         Flash();
         await PowerCmd.Apply<PoisonPower>(choiceContext, target, 1m, Owner, null);
     }
@@ -175,7 +197,7 @@ public sealed class EmeraldSlow : EmeraldPassive
     {
         if (dealer != Owner || Owner.IsDead || !props.IsPoweredAttack() || target.Side == Owner.Side) return;
         var rings = result.UnblockedDamage / 2;
-        if (rings <= 0) return;
+        if (rings <= 0 || !await TrySpendRings(choiceContext)) return;
         Flash();
         await Rings.Gain(choiceContext, Owner, rings);
     }
@@ -191,7 +213,7 @@ public sealed class EmeraldAvatar : EmeraldPassive
     {
         if (player.Creature != Owner) return;
         var cards = PileType.Hand.GetPile(player).Cards.Count;
-        if (cards <= 0) return;
+        if (cards <= 0 || !await TrySpendRings(choiceContext)) return;
         Flash();
         await PowerCmd.Apply<EnergyNextTurnPower>(choiceContext, Owner, cards, Owner, null);
     }
@@ -210,7 +232,7 @@ public sealed class EmeraldBullet : EmeraldPassive
         if (command.Attacker != Owner || Owner.IsDead) return;
         var vulnerable = command.Results.SelectMany(r => r).Select(r => r.Receiver)
             .Distinct().Count(c => c.Side != Owner.Side && c.HasPower<VulnerablePower>());
-        if (vulnerable <= 0) return;
+        if (vulnerable <= 0 || !await TrySpendRings(choiceContext)) return;
         Flash();
         await CreatureCmd.Heal(Owner, vulnerable);
     }
@@ -227,16 +249,15 @@ public sealed class EmeraldExtra : EmeraldPassive
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.Static(StaticHoverTip.ReplayStatic)];
 
-    public override Task BeforeFlush(PlayerChoiceContext choiceContext, Player player)
+    public override async Task BeforeFlush(PlayerChoiceContext choiceContext, Player player)
     {
-        if (player.Creature != Owner || Owner.IsDead || CombatManager.Instance.IsOverOrEnding) return Task.CompletedTask;
+        if (player.Creature != Owner || Owner.IsDead || CombatManager.Instance.IsOverOrEnding || !HasRings) return;
         var options = PileType.Discard.GetPile(player).Cards.Where(c => c.BaseReplayCount <= 0).ToList();
-        if (options.Count == 0) return Task.CompletedTask;
+        if (options.Count == 0) return;
         var card = player.RunState.Rng.CombatCardSelection.NextItem(options);
-        if (card == null) return Task.CompletedTask;
+        if (card == null || !await TrySpendRings(choiceContext)) return;
         Flash();
         card.BaseReplayCount += 1;
-        return Task.CompletedTask;
     }
 }
 

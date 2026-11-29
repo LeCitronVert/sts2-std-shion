@@ -27,8 +27,10 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <summary>
 /// The Act 4 Architect (reworked 2026-11-28): the game's Architect sprite with an AI of phases.
 /// <list type="bullet">
-/// <item>The 7 Chaos Emeralds circle around him (<see cref="IsSeized"/>): the players keep their passives, but can't
-/// use their Bursts until they win them back.</item>
+/// <item>The fight starts with every player's emeralds circling around them. Once the first turn starts (their passives
+/// applied), he takes all 7 (a random "Yoink" line, <see cref="StrifeConfig.YoinkLineCount"/>) and they circle above him
+/// (<see cref="IsSeized"/>): the players keep their passives, but can't use their Bursts until they win them back. Won
+/// back, an emerald circles above its players.</item>
 /// <item>Summon phase: he summons the next boss of <see cref="StrifeConfig.BossCycle"/> and gives it an emerald (its
 /// Emerald Challenge is on while it lives, see <see cref="EmeraldBearer"/>). His health bar shows up
 /// (<see cref="StrifeConfig.SummonPhaseHpMultiplier"/> × a DPS check's). Then he alternates a buff and an elite summon,
@@ -114,6 +116,9 @@ public sealed class StrifeArchitect : CustomMonsterModel
     /// <summary>Emeralds the players don't have back yet. Created on first use (see GrowingImpatience).</summary>
     private HashSet<ChaosEmeraldColor>? _seized;
 
+    /// <summary>He took the emeralds (start of the first player turn). Before that, they still circle the players.</summary>
+    public bool HasTakenEmeralds { get; private set; }
+
     /// <summary>The boss carrying an emerald right now (all of its encounter's creatures) and that emerald.</summary>
     private List<Creature>? _bossGroup;
     private ChaosEmeraldColor? _bossColor;
@@ -122,6 +127,12 @@ public sealed class StrifeArchitect : CustomMonsterModel
     private List<List<Creature>>? _groups;
 
     public event Action<StrifeArchitect>? DamageChanged;
+
+    /// <summary>Visual only: the fight started, the players' emeralds circle around them.</summary>
+    public static event Action<StrifeArchitect>? FightStarted;
+
+    /// <summary>Visual only: he takes every emerald from the players (start of the first turn).</summary>
+    public static event Action<StrifeArchitect>? EmeraldsTaken;
 
     /// <summary>Visual only: an emerald left his orbit (given to a boss) or came back to the players.</summary>
     public static event Action<StrifeArchitect>? EmeraldsChanged;
@@ -137,8 +148,8 @@ public sealed class StrifeArchitect : CustomMonsterModel
 
     public IReadOnlySet<ChaosEmeraldColor> Seized => _seized ??= [.. ChaosEmeraldHelper.AllColors];
 
-    /// <summary>Emeralds still circling around him (seized, and not carried by a boss right now).</summary>
-    public IEnumerable<ChaosEmeraldColor> OrbitingEmeralds => Seized.Where(c => c != _bossColor);
+    /// <summary>Emeralds still circling around him (taken, seized, and not carried by a boss right now).</summary>
+    public IEnumerable<ChaosEmeraldColor> OrbitingEmeralds => HasTakenEmeralds ? Seized.Where(c => c != _bossColor) : [];
 
     public void AddDamage(int amount)
     {
@@ -164,8 +175,14 @@ public sealed class StrifeArchitect : CustomMonsterModel
     /// its passive still applies; only its Burst (Emerald wheel section / Emerald Power card) is off until it's won back.
     /// </summary>
     public static bool IsSeized(Player player, ChaosEmeraldColor color) =>
-        player.Creature.CombatState?.Enemies.Select(e => e.Monster).OfType<StrifeArchitect>().FirstOrDefault() is { } architect
-        && architect.Seized.Contains(color);
+        Of(player) is { HasTakenEmeralds: true } architect && architect.Seized.Contains(color);
+
+    /// <summary>The Act 4 Architect of the player's current fight, if any.</summary>
+    public static StrifeArchitect? Of(Player player) =>
+        player.Creature.CombatState?.Enemies.Select(e => e.Monster).OfType<StrifeArchitect>().FirstOrDefault();
+
+    /// <summary>Whether the player's current fight is the Act 4 Architect's.</summary>
+    public static bool InArchitectFight(Player player) => Of(player) != null;
 
     private int GroupsAlive => _groups?.Count(g => g.Any(IsStillFighting)) ?? 0;
 
@@ -281,8 +298,25 @@ public sealed class StrifeArchitect : CustomMonsterModel
         {
             await Rings.Gain(new ThrowingPlayerChoiceContext(), player.Creature, StartingRings);
         }
-        // Visual only: the emeralds circle around him, the Emerald wheel button flashes
-        EmeraldsChanged?.Invoke(this);
+        // Visual only: the players' emeralds circle around them until he takes them
+        FightStarted?.Invoke(this);
+    }
+
+    /// <summary>
+    /// Start of the first player turn (after the fight-start passives): he takes every emerald, with a random line.
+    /// </summary>
+    public override async Task AfterSideTurnStartLate(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+    {
+        if (HasTakenEmeralds || side != CombatSide.Player || Creature.IsDead) return;
+        HasTakenEmeralds = true;
+
+        var line = RunRng.MonsterAi.NextInt(YoinkLineCount);
+        TalkCmd.Play(new LocString("monsters", $"{LocPrefix}.YOINK_LINE.{line}"), Creature, VfxColor.DarkGray, VfxDuration.Long);
+        await CreatureCmd.TriggerAnim(Creature, "Attack", 0.3f);
+
+        Relics.ChaosEmeraldRelic.RefreshAll(combatState.Players);
+        // Visual only: the emeralds fly from the players to his orbit (which then fills up), the Emerald wheel button flashes
+        EmeraldsTaken?.Invoke(this);
         EmeraldWheelButtonFlash.Request();
     }
 
@@ -472,6 +506,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
             }
             if (player.Creature.IsAlive) await EmeraldPassive.Apply(context, player.Creature, color);
         }
+        Relics.ChaosEmeraldRelic.RefreshAll(CombatState.Players);
         // (The Emerald wheel button flashes when the emerald reaches the local player, see EmeraldOrbit)
         EmeraldsChanged?.Invoke(this);
     }

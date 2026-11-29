@@ -168,6 +168,19 @@ public sealed class StrifeArchitectIntro : StrifeDialogueEvent
 
     protected override string LastOptionKey => $"{Id.Entry}.options.FIGHT";
 
+    public override void OnRoomEnter()
+    {
+        base.OnRoomEnter();
+        TaskHelper.RunSafely(ShowEmeralds());
+    }
+
+    /// <summary>Visual only: while he talks, each player's emeralds circle around them (he takes them in the fight).</summary>
+    private async Task ShowEmeralds()
+    {
+        await Cmd.Wait(0.75f);
+        if (Owner is { } owner) EmeraldOrbit.ShowAroundPlayers(owner.RunState.Players);
+    }
+
     protected override List<LocString> BuildLines()
     {
         var character = LocalCharacter(this);

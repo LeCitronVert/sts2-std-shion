@@ -47,9 +47,9 @@ public class SuperForm : ShionTheBruiserRelic
 /// <summary>
 /// Lets you turn your <see cref="Rings"/>' damage protection off and back on from the Emerald wheel
 /// (<see cref="EmeraldWheel"/>), visuals included. Without Super Form, Rings always protect.
-/// Also holds this fight's Emerald wheel state: each Emerald Power can be picked once per fight. Whenever an enemy dies,
-/// one used Emerald Power (at random) can be picked again, and if the Team Blast gauge was used this combat, it's unlocked
-/// and back to 0 for the whole team.
+/// Emerald Powers picked from the wheel are free while in Super Form. Since 2026-11-29 they no longer come back when an
+/// enemy dies (the wheel's per-fight state lives on each <see cref="ChaosEmeraldRelic"/>); an enemy's death still unlocks
+/// a used Team Blast gauge and puts it back to 0 for the whole team.
 /// Visuals (aura, sparks, sweat, Ring health bar segment, music): <see cref="SuperFormFx"/>, <see cref="RingVisuals"/>.
 /// </summary>
 public sealed class SuperFormPower : ShionTheBruiserPower
@@ -63,21 +63,10 @@ public sealed class SuperFormPower : ShionTheBruiserPower
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(DreamersKeywords.EmeraldPower)];
 
-    // ── Emerald wheel state (only changed by EmeraldWheelAction and hooks: the same on every client) ──
+    // ── Emerald wheel toggle (only changed by EmeraldWheelAction: the same on every client) ──
 
     /// <summary>Whether the Rings absorb damage (toggled from the Emerald wheel).</summary>
     public bool ProtectionOn { get; private set; } = true;
-
-    // Created on first use: a field initializer would be shared with the canonical model by MutableClone
-    private HashSet<ChaosEmeraldColor>? _usedEmeralds;
-
-    public bool IsUsed(ChaosEmeraldColor color) => _usedEmeralds?.Contains(color) == true;
-
-    public void MarkUsed(ChaosEmeraldColor color)
-    {
-        (_usedEmeralds ??= []).Add(color);
-        Flash();
-    }
 
     public void ToggleProtection()
     {
@@ -95,17 +84,10 @@ public sealed class SuperFormPower : ShionTheBruiserPower
 #endif
         bool wasRemovalPrevented, float deathAnimLength)
     {
-        if (creature.Side == Owner.Side || Owner.IsDead || Owner.Player is not { } player) return Task.CompletedTask;
+        if (creature.Side == Owner.Side || Owner.IsDead) return Task.CompletedTask;
 
         // A used Team Blast gauge is unlocked and back to 0 for the whole team
         if (Singletons.TeamBlastSingleton.Instance?.ResetUsedGauge() == true) Flash();
-
-        // One used Emerald Power (at random) can be picked again. Sorted first: the same pick on every client
-        var used = ChaosEmeraldHelper.AllColors.Where(IsUsed).ToList();
-        if (used.Count == 0) return Task.CompletedTask;
-        var refreshed = player.RunState.Rng.Niche.NextItem(used);
-        _usedEmeralds!.Remove(refreshed);
-        Flash();
         return Task.CompletedTask;
     }
 }

@@ -3,7 +3,6 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
-using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rooms;
@@ -13,13 +12,14 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// Rings: a buff of their own (no longer the player's Gold). Since 2026-11-28: unblocked attack damage you take is reduced
-/// by your Ring count (they aren't spent). When some of it still gets through, your Rings are divided by
-/// <see cref="StrifeConfig.RingsDivisorOnHit"/> (rounded down). Other damage (HP loss, powers, your own) isn't affected.
-/// With <see cref="SuperFormPower"/>, that protection can be turned off and back on from the Emerald wheel; without it,
-/// it's always on.
+/// Rings: a buff of their own (not the player's Gold). Since 2026-11-29 (Sonic-style): with at least 1 Ring, an attack
+/// hit that would make you lose HP makes you lose none; you lose ALL your Rings instead, however much damage it was.
+/// Other damage (HP loss, powers, your own) isn't affected. With <see cref="SuperFormPower"/>, that protection can be
+/// turned off and back on from the Emerald wheel; without it, it's always on.
+/// The Emerald passives spend 1 Ring each time they apply (<see cref="Spend"/>), and don't apply without one.
 /// Rings only last for the fight: whatever is left when a fight is won becomes Gold (<see cref="RingsToGoldSingleton"/>).
-/// Gained from Emerald Powers, Yellow Emerald (Slow), the Architect fight and the Chaos Emeralds' Act 4 shrine.
+/// Gained from Emerald Powers, the Chaos Emeralds (damage in Elite / Boss fights), Yellow Emerald (Slow), the Architect
+/// fight and the Chaos Emeralds' Act 4 shrine.
 /// Shown in the top bar (<see cref="RingTopBar"/>) and on the health bar (<see cref="RingHealthBarPatch"/>).
 /// </summary>
 public sealed class Rings : ShionTheBruiserPower
@@ -31,10 +31,8 @@ public sealed class Rings : ShionTheBruiserPower
     public override string CustomPackedIconPath => RingVisuals.RingIconPath;
     public override string CustomBigIconPath => RingVisuals.RingIconPath;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Divisor", StrifeConfig.RingsDivisorOnHit)];
-
-    /// <summary>Some attack damage got through this hit: the Rings are divided once it's resolved.</summary>
-    private bool _pendingDivide;
+    /// <summary>This hit was absorbed: every Ring is lost once it's resolved.</summary>
+    private bool _pendingLoseAll;
 
     public static int Get(Creature? creature) => creature?.GetPowerAmount<Rings>() ?? 0;
 
@@ -48,24 +46,36 @@ public sealed class Rings : ShionTheBruiserPower
         await PowerCmd.Apply<Rings>(choiceContext, creature, amount, creature, null);
     }
 
+    /// <summary>
+    /// Spends <paramref name="amount"/> Rings if the creature has that many; returns whether it did. Real game paths only
+    /// (never from a Modify*/preview hook).
+    /// </summary>
+    public static async Task<bool> Spend(PlayerChoiceContext choiceContext, Creature creature, int amount)
+    {
+        if (amount <= 0) return true;
+        if (creature.GetPower<Rings>() is not { } rings || rings.Amount < amount) return false;
+        RingScatter.Play(creature, amount);
+        if (rings.Amount == amount) await PowerCmd.Remove(rings);
+        else await PowerCmd.ModifyAmount(choiceContext, rings, -amount, null, null);
+        return true;
+    }
+
     // Only called by real damage (not by previews), so tracking the hit here is safe
     public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
     {
         if (target != Owner || amount <= 0 || dealer == Owner || !props.IsPoweredAttack() || !IsProtecting(Owner)) return amount;
 
-        var left = Math.Max(0m, amount - Amount);
-        if (left > 0) _pendingDivide = true;
-        return left;
+        _pendingLoseAll = true;
+        return 0m;
     }
 
     public override async Task AfterModifyingHpLostAfterOsty()
     {
-        if (!_pendingDivide) return;
-        _pendingDivide = false;
+        if (!_pendingLoseAll) return;
+        _pendingLoseAll = false;
         Flash();
-        var remaining = Amount / StrifeConfig.RingsDivisorOnHit;
-        if (remaining <= 0) await PowerCmd.Remove(this);
-        else await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), this, remaining - Amount, null, null);
+        RingScatter.Play(Owner, Amount);
+        await PowerCmd.Remove(this);
     }
 }
 

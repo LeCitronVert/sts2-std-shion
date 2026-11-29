@@ -2452,3 +2452,52 @@ Setup: re-export the pck in MegaDot. New images to import: `images/valkyrs/*.png
 - Creatures a summoned boss spawns later (its own summons) don't get Perfected Design. Only the boss encounter's creatures do when the Architect summons them.
 - The HP doubling uses GainMaxHp once when the boss joins, so a boss that sets its own HP between phases (Test Subject…) may lose the doubling in its later phases. Check it.
 - `PerfectedDesignDamageTaken` was replaced by `PerfectedDesignHpMultiplier` (2) in StrifeConfig.
+
+## 47. Seek / Emerald rework (2026-11-29)
+
+**Setup**
+- [ ] Re-export the pck (changed `scenes/fx/emerald_wheel.gd`; new images `images/ui/ring_spin.png`, `images/ui/ring_sparkle.png`, cut from the Knuckles' Chaotix "Items" sheet).
+
+**Seek**
+- [ ] Seek shows at every rest site while you hold fewer than 7 Emeralds (no more once-per-run limit).
+- [ ] Seek opens a wheel of the 7 Emeralds. The ones you hold, or that an Emerald Challenge in your deck already promises, are greyed out with a tooltip saying why.
+- [ ] Clicking an Emerald toggles it (green). The top section is a green checkmark, greyed out until at least one Emerald is picked. It confirms.
+- [ ] Closing the wheel (right click / outside / cancel) cancels Seek, and you can still pick another rest option.
+- [ ] You get ONE Emerald Challenge card. With several Emeralds, it lists every challenge, and its hover tips show every challenge and Emerald.
+- [ ] Next Elite: all the picked challenges apply. Win it: you get every picked Emerald (plus the Chaos Telephone reward if all 7 were unlocked in your save).
+- [ ] An old save with an Emerald Challenge from before the rework still gives your character's Emerald.
+- [ ] MP: a teammate's picks show up correctly on your client (card text, challenges, Emeralds won).
+
+**Emeralds**
+- [ ] Emerald Power cards are no longer added to the Draw Pile in any fight.
+- [ ] The Emerald wheel button shows in EVERY fight once you hold an Emerald. Each held Emerald's power can be added to your Hand once per fight. Outside Super Form it costs its normal energy; in Super Form it's free.
+- [ ] Killing an enemy no longer makes a used Emerald Power available again (Super Form included). Team Blast still resets on kill in Super Form.
+- [ ] A used Emerald's relic icon greys out for the rest of the fight. Its tooltip and the wheel both say "You completely used up this Emerald's energy." Normal again next fight.
+- [ ] Without Super Form, the wheel's top section is greyed out ("Requires the Super Form relic").
+- [ ] Elite or Boss fight: each hit that deals damage to an enemy gives 1 Ring per Emerald held (7 Emeralds = 7 Rings). Pets count. Nothing in normal fights.
+- [ ] Each passive only applies with 1+ Ring and spends 1 Ring each time (Vision: per enemy attack hit; Water/Ivy/Slow/Avatar/Bullet/Extra: per trigger). At 0 Rings they do nothing.
+- [ ] Relic descriptions list the passive, the Ring gain and the Ring cost.
+
+**Rings**
+- [ ] With 1+ Ring, an enemy attack hit that would cost HP costs NO HP, and you lose all your Rings. Next hit goes through normally.
+- [ ] Losing Rings (hit, passive spending) throws spinning rings out over the 180° above the character: 1 for a passive, more for more Rings (up to 32, two speeds). They fall, bounce once, blink and vanish with a sparkle.
+- [ ] Super Form's protection toggle still turns this off and on.
+
+**Act 3 → 4 cutscene**
+- [ ] The Emeralds you collected come out of your body and spin. Your Chaos Telephone flashes, then the missing ones fall from above into the orbit. Then the pulse / converge / white fade as before.
+- [ ] You end the cutscene holding all 7 Emerald relics + Super Form (MP: every player gets their own missing ones).
+
+**Act 4 Architect**
+- [ ] During his opening lines, your Emeralds circle around your character (MP: everyone's).
+- [ ] Fight start: they still circle you, the passives apply. Start of turn 1: he says one of "I believe this is mine." / "Mine." / "Unfit for you, I'm afraid." / "Let us see." / "You shall be my guinea pig." and every Emerald flies from the players into his orbit.
+- [ ] Emerald relic tooltips and wheel tips: stolen = red line, won back = green line, used = grey line.
+- [ ] Beating a boss: its Emerald flies to each player and circles above their head (they pile up there one by one).
+
+**Decisions I made**
+- The Seek wheel uses the Emerald gem icons (you pick Emeralds there, not powers). The checkmark is drawn in code, so it needs no image.
+- Seek can't pick an Emerald that a Challenge already in your deck promises, so the same Emerald can't be sought twice.
+- The Emerald Ring gain counts any hit that deals unblocked damage to an enemy in an Elite/Boss room (the Architect's fight is a Boss room). It also works while the Architect holds the Emerald.
+- Vision's reduction is decided from your Ring count when damage is calculated, and its Ring is spent after the hit. If the Rings absorbed the hit, they're already gone, so Vision spends nothing.
+- The yoink happens at the start of the first player turn (after the fight-start passives). Before that, the Emeralds aren't "stolen" (that only matters for tooltips). The line uses the Architect's MonsterAi RNG, so every client sees the same one.
+- `StrifeConfig`: `RingsDivisorOnHit` removed. Added `RingsPerEmeraldOnEliteDamage` (1), `RingsPerPassiveUse` (1) and `YoinkLineCount` (5).
+- The "used up" grey line and greyed relic apply in every fight, not just the Architect's. Only the stolen / got-it-back lines are Architect-only.

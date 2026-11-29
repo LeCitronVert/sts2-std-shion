@@ -25,7 +25,8 @@ public static class ChaosEmeraldHelper
     public static readonly ChaosEmeraldColor[] AllColors = Enum.GetValues<ChaosEmeraldColor>();
 
     /// <summary>
-    /// Whether the player already used Seek this run (only once per run). Saved with the run.
+    /// Whether the player already used Seek this run. Saved with the run. Since 2026-11-29 it no longer limits Seek
+    /// (see <see cref="CanSeek"/>); kept so saves still load it.
     /// </summary>
     public static readonly SavedSpireField<Player, bool> HasSought = new(() => false, "ChaosEmeraldSought");
 
@@ -85,7 +86,19 @@ public static class ChaosEmeraldHelper
         return player.Relics.Any(r => r is ChaosEmeraldRelic emerald && emerald.Color == color);
     }
 
-    public static bool CanSeek(Player player) => !HasSought.Get(player) && !HasOwnEmerald(player);
+    /// <summary>
+    /// Emeralds the player can still pick on the Seek wheel: not held, and not already promised by an Emerald Challenge in
+    /// their deck.
+    /// </summary>
+    public static IReadOnlyList<ChaosEmeraldColor> SeekableColors(Player player)
+    {
+        var pending = player.Deck.Cards.OfType<Cards.SpecialStage>().SelectMany(s => s.EmeraldColors).ToHashSet();
+        var held = HeldColors(player);
+        return AllColors.Where(c => !held.Contains(c) && !pending.Contains(c)).ToList();
+    }
+
+    /// <summary>Since 2026-11-29: Seek is offered at every rest site while the player doesn't hold all seven Emeralds.</summary>
+    public static bool CanSeek(Player player) => HeldColors(player).Count < AllColors.Length && SeekableColors(player).Count > 0;
 
     // ── Elite challenges ─────────────────────────────────────────────────────
 

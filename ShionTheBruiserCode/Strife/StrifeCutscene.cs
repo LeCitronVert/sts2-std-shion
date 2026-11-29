@@ -20,7 +20,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <see cref="StrifeTransition"/>, the same on every client; each client only animates its own player.
 /// <list type="number">
 /// <item>Everything but the players fades to black; the players lie "dead", with their health bars and relics.</item>
-/// <item>The seven Emeralds come out of the local player and spin around them, pulsing one by one.</item>
+/// <item>The Emeralds the local player collected come out of them and spin around them. Then the Chaos Telephone
+/// flashes and the missing ones fall from above into the orbit (since 2026-11-29). They pulse one by one.</item>
 /// <item>They converge back into the player, and the screen fades gently to white, staying white until Act 4 starts.</item>
 /// </list>
 /// </summary>
@@ -35,7 +36,12 @@ public sealed class StrifeCutscene
     private readonly NCombatRoom _room;
     private readonly NCreature? _player;
     private readonly Node2D? _orbit;
+    private const float DropTime = 0.8f;
+    private const float DropHeight = 900f;
+
     private readonly Dictionary<ChaosEmeraldColor, Sprite2D> _gems = new();
+    /// <summary>Gems falling from above: 0 = high above, 1 = in their orbit slot.</summary>
+    private readonly Dictionary<ChaosEmeraldColor, float> _drop = new();
     private float _radius;
     private float _angle;
     private float _maxRadius;
@@ -81,16 +87,19 @@ public sealed class StrifeCutscene
         await _room.ToSignal(tween, Tween.SignalName.Finished);
     }
 
-    public void EmergeEmeralds()
+    private Sprite2D AddGem(ChaosEmeraldColor color)
+    {
+        var sprite = new Sprite2D { Texture = ChaosEmeraldHelper.SoloRelic(color).Icon, Scale = Vector2.Zero };
+        _orbit!.AddChild(sprite);
+        _gems[color] = sprite;
+        return sprite;
+    }
+
+    /// <summary>The Emeralds the local player collected come out of their body and start spinning around them.</summary>
+    public void EmergeEmeralds(IReadOnlyCollection<ChaosEmeraldColor> held)
     {
         if (_orbit == null) return;
-        foreach (var color in ChaosEmeraldHelper.AllColors)
-        {
-            var icon = ChaosEmeraldHelper.SoloRelic(color).Icon;
-            var sprite = new Sprite2D { Texture = icon, Scale = Vector2.Zero };
-            _orbit.AddChild(sprite);
-            _gems[color] = sprite;
-        }
+        foreach (var color in held) AddGem(color);
 
         var target = Vector2.One * GemScale();
         var tween = _orbit.CreateTween().SetParallel();
@@ -102,22 +111,48 @@ public sealed class StrifeCutscene
         spin.TweenMethod(Callable.From<float>(a => { _angle = a; Place(); }), 0f, Mathf.Tau, SpinPeriod);
     }
 
-    private float GemScale()
+    /// <summary>The missing Emeralds fall from above, one after another, into their slots of the orbit.</summary>
+    public async Task DropMissing(IReadOnlyCollection<ChaosEmeraldColor> missing, float stagger)
     {
-        var texture = _gems.Values.FirstOrDefault()?.Texture;
+        if (_orbit == null || !GodotObject.IsInstanceValid(_orbit) || missing.Count == 0) return;
+        var scale = Vector2.One * GemScale(missing.First());
+        foreach (var color in missing)
+        {
+            var sprite = AddGem(color);
+            sprite.Scale = scale;
+            _drop[color] = 0f;
+            var tween = sprite.CreateTween();
+            tween.TweenMethod(Callable.From<float>(t => { _drop[color] = t; Place(); }), 0f, 1f, DropTime)
+                .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Bounce);
+            tween.TweenCallback(Callable.From(() =>
+            {
+                _drop.Remove(color);
+                Pulse(color);
+            }));
+            await Cmd.Wait(stagger);
+        }
+        await Cmd.Wait(DropTime);
+    }
+
+    private float GemScale(ChaosEmeraldColor? color = null)
+    {
+        var texture = color is { } c ? ChaosEmeraldHelper.SoloRelic(c).Icon : _gems.Values.FirstOrDefault()?.Texture;
         return texture == null ? 1f : GemSize / Math.Max(texture.GetWidth(), texture.GetHeight());
     }
 
     private void Place()
     {
-        var i = 0;
-        foreach (var sprite in _gems.Values)
+        // Slots in color order, so a gem falling in takes its place among the others
+        var gems = ChaosEmeraldHelper.AllColors.Where(_gems.ContainsKey).ToList();
+        var radius = Math.Max(_radius, _drop.Count > 0 ? _maxRadius : 0f);
+        for (var i = 0; i < gems.Count; i++)
         {
+            var sprite = _gems[gems[i]];
             if (!GodotObject.IsInstanceValid(sprite)) continue;
-            var a = _angle + Mathf.Tau * i / _gems.Count;
+            var a = _angle + Mathf.Tau * i / gems.Count;
             // Slightly flattened orbit, so it reads as circling around the body
-            sprite.Position = new Vector2(Mathf.Cos(a) * _radius, Mathf.Sin(a) * _radius * 0.55f);
-            i++;
+            var slot = new Vector2(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius * 0.55f);
+            sprite.Position = _drop.TryGetValue(gems[i], out var t) ? slot + new Vector2(0f, -DropHeight * (1f - t)) : slot;
         }
     }
 

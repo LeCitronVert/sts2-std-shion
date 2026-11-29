@@ -20,8 +20,9 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// Hooks Act 4 into the end of the run. RunManager.EnterNextAct runs on every client once every player is done with the
 /// current room, so everything here happens in the same order everywhere:
 /// <list type="bullet">
-/// <item>After the Act 3 Architect, if every player holds a Chaos Telephone: the Chaos Emeralds cutscene, Super Form,
-/// then Act 4 is added to the run and entered. (The missing Chaos Emeralds are won back in the Act 4 Architect fight.)</item>
+/// <item>After the Act 3 Architect, if every player holds a Chaos Telephone: the Chaos Emeralds cutscene, the missing
+/// Chaos Emeralds (since 2026-11-29) and Super Form, then Act 4 is added to the run and entered. The Act 4 Architect takes
+/// all 7 at the start of his fight; they're won back one per boss.</item>
 /// <item>After the Act 4 boss: the ending room (<see cref="StrifeEnding"/>).</item>
 /// <item>After the ending room: the true victory.</item>
 /// </list>
@@ -66,11 +67,23 @@ public static class StrifeTransition
             StrifeMusic.Refresh();
 
             await Cmd.Wait(2f);
-            cutscene?.EmergeEmeralds();
+            // The emeralds the local player collected come out of them
+            var me = LocalContext.GetMe(state.Players);
+            var held = me == null ? [] : ChaosEmeraldHelper.HeldColors(me);
+            cutscene?.EmergeEmeralds(held);
             await Cmd.Wait(1.2f);
 
-            // One by one, the Chaos Emeralds light up. Since 2026-11-28 the missing ones aren't given here anymore: the Act 4
-            // Architect gives each one to a boss, and beating it hands it to every player
+            // The Chaos Telephone flashes and the missing ones come down from above (since 2026-11-29 they're given here
+            // again: everyone enters Act 4 with all 7, and the Architect takes them at the start of his fight)
+            foreach (var player in state.Players)
+            {
+                player.Relics.OfType<ChaosTelephone>().FirstOrDefault()?.Flash();
+            }
+            await Cmd.Wait(0.6f);
+            if (cutscene != null) await cutscene.DropMissing(ChaosEmeraldHelper.AllColors.Except(held).ToList(), 0.25f);
+            await Cmd.Wait(0.4f);
+
+            // One by one, the Chaos Emeralds light up
             foreach (var color in ChaosEmeraldHelper.AllColors)
             {
                 cutscene?.Pulse(color);
@@ -84,6 +97,11 @@ public static class StrifeTransition
 
             foreach (var player in state.Players)
             {
+                var missing = ChaosEmeraldHelper.AllColors.Except(ChaosEmeraldHelper.HeldColors(player)).ToList();
+                foreach (var color in missing)
+                {
+                    await RelicCmd.Obtain(ChaosEmeraldHelper.SoloRelic(color).ToMutable(), player);
+                }
                 await RelicCmd.Obtain(ModelDb.Relic<SuperForm>().ToMutable(), player);
             }
             await Cmd.Wait(2f);

@@ -10,12 +10,19 @@
   "SHIONTHEBRUISER-TEAM_BLAST_GAUGE.title": "Team Blast",
   "SHIONTHEBRUISER-TEAM_BLAST_GAUGE.description": "Players fill this gauge together by dealing damage, blocking damage and taking damage, or when any creature dies (less if it's [gold]Osty[/gold]).\nOnce full, players with a [gold]Team Blast[/gold] card add an [gold]Ethereal[/gold] copy of it into their [gold]Hand[/gold] at the start of each turn (only one per card). Each [gold]Team Blast[/gold] in any player's deck makes the gauge fill 20% faster.\nOnly one [gold]Team Blast[/gold] can be used per combat. The gauge carries over between combats, but empties at [gold]Rest Sites[/gold] and after a combat where a [gold]Team Blast[/gold] was used.{ChargeBonus:cond:>0?\nFilling {ChargeBonus}% faster.|}{Locked:cond:>0?\n[gold]Locked[/gold] for this combat.|}",
   "SHIONTHEBRUISER-EMERALD_WHEEL.title": "Chaos Emeralds",
-  "SHIONTHEBRUISER-EMERALD_WHEEL.description": "Add an [gold]Emerald Power[/gold] to your hand (each one once per fight), or turn your Rings' protection off and on.",
-  "SHIONTHEBRUISER-EMERALD_WHEEL_USED.description": "Already used this fight. Defeating an enemy makes one used [gold]Emerald Power[/gold] available again.",
+  "SHIONTHEBRUISER-EMERALD_WHEEL.description": "Add an [gold]Emerald Power[/gold] to your Hand (each one once per fight). In [gold]Super Form[/gold], they're free, and you can turn your Rings' protection off and on.",
+  "SHIONTHEBRUISER-EMERALD_WHEEL_USED.description": "[color=#9a9a9a]You completely used up this Emerald's energy.[/color]",
   "SHIONTHEBRUISER-EMERALD_WHEEL_MISSING.description": "You don't have this Chaos Emerald.",
   "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.title": "Super Form",
   "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.on": "Your Rings absorb the damage you take.\nSelect to turn it off.",
   "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.off": "Your Rings don't absorb damage.\nSelect to turn it back on.",
   "SHIONTHEBRUISER-REQUEST_FORECAST.title": "Requests",
-  "SHIONTHEBRUISER-REQUEST_FORECAST.description": "Upcoming [gold]Requests[/gold], soonest first: turns left, who requested them, and what they do.\nSelect to show more. Hover a row to see its cards."
+  "SHIONTHEBRUISER-REQUEST_FORECAST.description": "Upcoming [gold]Requests[/gold], soonest first: turns left, who requested them, and what they do.\nSelect to show more. Hover a row to see its cards.",
+  "SHIONTHEBRUISER-EMERALD_WHEEL_STOLEN.description": "[red]The Architect stole this Emerald for one of his creations. Get it back to get its Emerald Power![/red]",
+  "SHIONTHEBRUISER-EMERALD_WHEEL_BACK.description": "[green]You got this Emerald back: you can add its Emerald Power to your Hand during your turn.[/green]",
+  "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.locked": "Requires the [gold]Super Form[/gold] relic.",
+  "SHIONTHEBRUISER-SEEK_WHEEL_HELD.description": "You already have this Chaos Emerald.",
+  "SHIONTHEBRUISER-SEEK_WHEEL_PENDING.description": "An [gold]Emerald Challenge[/gold] in your Deck already seeks this Chaos Emerald.",
+  "SHIONTHEBRUISER-SEEK_WHEEL_CONFIRM.title": "Seek",
+  "SHIONTHEBRUISER-SEEK_WHEEL_CONFIRM.description": "Add one [gold]Emerald Challenge[/gold] with the challenges of every Chaos Emerald you picked. Win it to obtain them all."
 }

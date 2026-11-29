@@ -89,11 +89,14 @@ public static class StrifeConfig
     /// <summary>Every player starts the Architect fight with this many Rings.</summary>
     public const int StartingRings = 10;
 
-    /// <summary>
-    /// Since 2026-11-28: unblocked attack damage is reduced by your Ring count (they aren't spent); when some of it still
-    /// gets through, your Rings are divided by this (rounded down).
-    /// </summary>
-    public const int RingsDivisorOnHit = 10;
+    // Since 2026-11-29 (emerald rework): with at least 1 Ring, an attack hit that would cost HP costs none and you lose
+    // ALL your Rings instead (Sonic-style, see Rings). The old "÷10 on hit" divisor is gone.
+
+    /// <summary>Rings each held Chaos Emerald gives whenever you deal damage to an enemy in an Elite or Boss fight.</summary>
+    public const int RingsPerEmeraldOnEliteDamage = 1;
+
+    /// <summary>Rings each Emerald passive spends whenever it applies (it doesn't apply below this).</summary>
+    public const int RingsPerPassiveUse = 1;
 
     // ── Perfected Design (summoned bosses only, since 2026-11-29) ────────────
 
@@ -195,6 +198,9 @@ public static class StrifeConfig
 
     /// <summary>Number of "BIG_ATTACK_LINE.N" loc entries (he says one before preparing his big attack).</summary>
     public const int BigAttackLineCount = 8;
+
+    /// <summary>Number of "YOINK_LINE.N" loc entries (he says one when he takes the emeralds, at the first turn start).</summary>
+    public const int YoinkLineCount = 5;
 
     // ── Super Form ───────────────────────────────────────────────────────────
 

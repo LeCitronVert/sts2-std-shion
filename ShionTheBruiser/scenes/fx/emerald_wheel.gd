@@ -7,6 +7,8 @@ extends Control
 ## Mouse: hover a section, click to pick it; click outside the ring or right click to close.
 ## Gamepad / keyboard: point the left stick at a section (or step with the D-pad / arrows), accept to pick it,
 ## cancel to close.
+## Seek (rest site) uses it as a multi-pick: setup() also takes which sections are selected (drawn green) and the index of
+## a section drawn as a green checkmark (the confirm button) instead of a texture.
 
 signal hovered(index: int)
 signal chosen(index: int)
@@ -24,18 +26,25 @@ signal closed
 @export var blocked_icon_modulate := Color(0.45, 0.45, 0.45, 1.0)
 @export var inner_line_color := Color(0.85, 0.88, 0.95, 0.6)
 @export var stick_deadzone := 0.5
+@export var selected_color := Color(0.12, 0.55, 0.22, 0.95)
+@export var selected_highlight_color := Color(0.25, 0.8, 0.35, 1.0)
+@export var checkmark_color := Color(0.2, 0.95, 0.35, 1.0)
 
 const ARC_POINTS := 24
 
 var _textures: Array = []
 var _selectable: Array = []
+var _selected: Array = []
+var _checkmark := -1
 var _hovered := -1
 var _appear := 0.0
 
 
-func setup(textures: Array, selectable: Array) -> void:
+func setup(textures: Array, selectable: Array, selected: Array = [], checkmark: int = -1) -> void:
 	_textures = textures
 	_selectable = selectable
+	_selected = selected
+	_checkmark = checkmark
 	queue_redraw()
 
 
@@ -152,9 +161,13 @@ func _draw() -> void:
 		var from_angle := _section_angle(i) - step * 0.5
 		var to_angle := _section_angle(i) + step * 0.5
 		var can_pick: bool = i < _selectable.size() and _selectable[i]
-		var color: Color = ring_color if can_pick else blocked_color
+		var is_selected: bool = i < _selected.size() and _selected[i]
+		var color: Color = (selected_color if is_selected else ring_color) if can_pick else blocked_color
 		if i == _hovered:
-			color = highlight_color if can_pick else blocked_highlight_color
+			if not can_pick:
+				color = blocked_highlight_color
+			else:
+				color = selected_highlight_color if is_selected else highlight_color
 		var outer_arc := _arc(outer, from_angle, to_angle)
 		var inner_arc := _arc(inner, to_angle, from_angle)
 		var polygon := outer_arc + inner_arc
@@ -170,7 +183,16 @@ func _draw() -> void:
 	# Icons
 	var icon_radius := (outer + inner) * 0.5
 	var size_now := icon_size * grow
+	if _checkmark >= 0 and _checkmark < _count():
+		var c := center + Vector2.from_angle(_section_angle(_checkmark)) * icon_radius
+		var s := size_now * 0.42
+		var tint := checkmark_color if _checkmark < _selectable.size() and _selectable[_checkmark] else blocked_icon_modulate
+		var points := PackedVector2Array([c + Vector2(-0.9, 0.0) * s, c + Vector2(-0.3, 0.6) * s, c + Vector2(0.9, -0.6) * s])
+		draw_polyline(points, Color(0, 0, 0, 0.6 * _appear), size_now * 0.2, true)
+		draw_polyline(points, Color(tint, _appear), size_now * 0.13, true)
 	for i in _textures.size():
+		if i == _checkmark:
+			continue
 		var texture: Texture2D = _textures[i]
 		if texture == null:
 			continue

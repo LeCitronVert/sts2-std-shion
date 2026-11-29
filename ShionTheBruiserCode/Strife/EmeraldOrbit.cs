@@ -17,8 +17,11 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <item>Given to a boss (<see cref="StrifeArchitect.EmeraldGiven"/>): the emerald leaves the orbit, flies to the boss
 /// and is absorbed into its center.</item>
 /// <item>Won back (<see cref="StrifeArchitect.EmeraldReturned"/>): it pops back out of the boss, flies to each player and
-/// is absorbed into them.</item>
+/// circles above their head from then on.</item>
 /// </list>
+/// Since 2026-11-29, before he takes them: during his opening lines (<see cref="StrifeArchitectIntro"/>) and at the start
+/// of the fight (<see cref="StrifeArchitect.FightStarted"/>), each player's emeralds circle around them. At the start of
+/// the first turn (<see cref="StrifeArchitect.EmeraldsTaken"/>) they all fly up into his orbit.
 /// The orbit is kept between changes (<see cref="StrifeArchitect.EmeraldsChanged"/>): the remaining emeralds ease into
 /// their new slots instead of jumping.
 /// </summary>
@@ -44,6 +47,13 @@ public static class EmeraldOrbit
     private static bool _subscribed;
     private static Orbit? _orbit;
 
+    /// <summary>Emeralds circling around each player (before he takes them) and above them (won back).</summary>
+    private static readonly Dictionary<Creature, Orbit> Around = [];
+    private static readonly Dictionary<Creature, Orbit> Above = [];
+
+    private const float AboveGap = 50f;
+    private static readonly Vector2 AboveRadius = new(90f, 22f);
+
     /// <summary>Where each boss carrying an emerald was last seen (global), in case its node is gone when it's beaten.</summary>
     private static readonly Dictionary<Creature, Vector2> LastBearerCenter = [];
 
@@ -53,6 +63,8 @@ public static class EmeraldOrbit
         if (_subscribed) return;
         _subscribed = true;
         StrifeArchitect.EmeraldsChanged += architect => Callable.From(() => Sync(architect)).CallDeferred();
+        StrifeArchitect.FightStarted += architect => Callable.From(() => ShowAroundPlayers(architect.CombatState.Players)).CallDeferred();
+        StrifeArchitect.EmeraldsTaken += architect => Callable.From(() => Take(architect)).CallDeferred();
         StrifeArchitect.EmeraldGiven += (architect, color, bearer) =>
             Callable.From(() => Give(architect, color, bearer)).CallDeferred();
         StrifeArchitect.EmeraldReturned += (architect, color, bearer) => Callable.From(() =>
@@ -128,7 +140,11 @@ public static class EmeraldOrbit
         List<ChaosEmeraldColor> colors = architect.Creature.IsDead ? [] : architect.OrbitingEmeralds.ToList();
         var orbit = GetOrbit(colors.Count > 0);
         if (orbit == null) return;
+        SyncEntries(orbit, colors);
+    }
 
+    private static void SyncEntries(Orbit orbit, IReadOnlyCollection<ChaosEmeraldColor> colors)
+    {
         foreach (var entry in orbit.Entries.Where(e => !e.Leaving && !colors.Contains(e.Color)))
         {
             entry.Leaving = true;
@@ -191,6 +207,110 @@ public static class EmeraldOrbit
         }
     }
 
+    // ── Around / above the players ──────────────────────────────────────────
+
+    /// <summary>
+    /// An orbit attached to a player's visuals (it follows them): around their body, or flat above their head. Recreated
+    /// if their node changed (the intro's room and the fight's).
+    /// </summary>
+    private static Orbit? GetPlayerOrbit(Creature creature, bool above, bool create)
+    {
+        var orbits = above ? Above : Around;
+        if (orbits.TryGetValue(creature, out var existing) && GodotObject.IsInstanceValid(existing.Node) && existing.Node.IsInsideTree())
+            return existing;
+        orbits.Remove(creature);
+        if (!create) return null;
+
+        var node = creature.GetCreatureNode();
+        if (node?.Visuals is not { } visuals || !GodotObject.IsInstanceValid(visuals) || !visuals.IsInsideTree()) return null;
+        var bounds = visuals.Bounds;
+        var orbitNode = new Node2D { Name = above ? "EmeraldsAbove" : "EmeraldsAround" };
+        visuals.AddChild(orbitNode);
+        orbitNode.Position = above
+            ? bounds.Position + new Vector2(bounds.Size.X * 0.5f, -AboveGap)
+            : bounds.Position + bounds.Size * 0.5f;
+        var width = Math.Max(bounds.Size.X * 0.75f, 150f);
+        var orbit = new Orbit
+        {
+            Node = orbitNode,
+            Center = Vector2.Zero,
+            Radius = above ? AboveRadius : new Vector2(width, width * 0.4f),
+        };
+        orbits[creature] = orbit;
+
+        var tree = orbitNode.GetTree();
+        void Tick()
+        {
+            if (!GodotObject.IsInstanceValid(orbitNode))
+            {
+                tree.ProcessFrame -= Tick;
+                return;
+            }
+            Step(orbit, orbitNode.GetProcessDeltaTime());
+        }
+        tree.ProcessFrame += Tick;
+        orbitNode.TreeExiting += () => tree.ProcessFrame -= Tick;
+        return orbit;
+    }
+
+    /// <summary>Each player's emeralds circle around them (his opening lines, fight start), until he takes them.</summary>
+    public static void ShowAroundPlayers(IEnumerable<MegaCrit.Sts2.Core.Entities.Players.Player> players)
+    {
+        if (TestMode.IsOn) return;
+        foreach (var player in players)
+        {
+            if (player.Creature.IsDead) continue;
+            var colors = ChaosEmeraldHelper.HeldColors(player);
+            if (GetPlayerOrbit(player.Creature, false, colors.Count > 0) is { } orbit) SyncEntries(orbit, colors);
+        }
+    }
+
+    /// <summary>He takes them: every emerald circling a player flies up into his orbit.</summary>
+    private static void Take(StrifeArchitect architect)
+    {
+        if (TestMode.IsOn) return;
+        var sky = GetOrbit(true);
+        Vector2? SkyCenter() => sky != null && GodotObject.IsInstanceValid(sky.Node) ? sky.Node.GlobalPosition : Center(architect.Creature);
+
+        var any = false;
+        foreach (var (creature, orbit) in Around.ToList())
+        {
+            Around.Remove(creature);
+            if (!GodotObject.IsInstanceValid(orbit.Node)) continue;
+            var i = 0;
+            foreach (var entry in orbit.Entries.Where(e => !e.Leaving && GodotObject.IsInstanceValid(e.Sprite)))
+            {
+                var flyer = SpawnFlyer(entry.Color, entry.Sprite.GlobalPosition, entry.Sprite.GlobalScale);
+                if (flyer == null) continue;
+                any = true;
+                var delay = i++ * 0.06f;
+                flyer.GetTree().CreateTimer(delay).Timeout += () =>
+                {
+                    if (GodotObject.IsInstanceValid(flyer)) Fly(flyer, SkyCenter, FlightTime, () => Absorb(flyer));
+                };
+            }
+            orbit.Node.QueueFree();
+        }
+        // His orbit fills up as they arrive
+        if (!any || sky == null) Sync(architect);
+        else sky.Node.GetTree().CreateTimer(FlightTime).Timeout += () => Sync(architect);
+    }
+
+    /// <summary>A won-back emerald joins the ones circling above that player.</summary>
+    private static void AddAbove(Creature creature, ChaosEmeraldColor color)
+    {
+        if (GetPlayerOrbit(creature, true, true) is not { } orbit) return;
+        var colors = orbit.Entries.Where(e => !e.Leaving).Select(e => e.Color).Append(color).Distinct().ToList();
+        SyncEntries(orbit, colors);
+    }
+
+    /// <summary>Where a won-back emerald flies: the center of the player's "above" orbit (or above their head).</summary>
+    private static Vector2? AboveCenter(Creature creature)
+    {
+        if (GetPlayerOrbit(creature, true, true) is { } orbit && GodotObject.IsInstanceValid(orbit.Node)) return orbit.Node.GlobalPosition;
+        return Center(creature);
+    }
+
     // ── Given to a boss ──────────────────────────────────────────────────────
 
     /// <summary>The emerald leaves his orbit and flies into the boss it was given to.</summary>
@@ -241,7 +361,7 @@ public static class EmeraldOrbit
     // ── Won back ─────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// The emerald pops back out of the beaten boss, then flies into each player. Returns whether one flies to the local
+    /// The emerald pops back out of the beaten boss, then flies to each player and circles above them. Returns whether one flies to the local
     /// player (it flashes the Emerald wheel button when it's absorbed).
     /// </summary>
     private static bool Return(StrifeArchitect architect, ChaosEmeraldColor color, Creature? bearer)
@@ -278,9 +398,11 @@ public static class EmeraldOrbit
                 flyer.GlobalPosition = start + new Vector2(0f, -MathF.Sin(Math.Clamp((time - delay) / (PopTime + HoverTime), 0f, 1f) * MathF.PI) * 18f);
             }, () =>
             {
-                Fly(flyer, () => Center(player.Creature), FlightTime, () =>
+                Fly(flyer, () => AboveCenter(player.Creature), FlightTime, () =>
                 {
-                    Absorb(flyer);
+                    // Circles above them from now on
+                    flyer.QueueFree();
+                    AddAbove(player.Creature, color);
                     if (isMe) EmeraldWheelButtonFlash.Request();
                 });
             });

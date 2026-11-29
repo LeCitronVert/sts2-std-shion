@@ -22,10 +22,12 @@ using ShionTheBruiser.ShionTheBruiserCode.Relics;
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// The Emerald wheel (Super Form, like Sonic Superstars): with <see cref="SuperForm"/>, the Chaos Emeralds don't add their
-/// Emerald Powers to the Draw Pile. A button above the energy counter opens a wheel instead: each held Emerald's power can
-/// be added to your hand once per fight (an enemy's death makes one used power available again, see
-/// <see cref="SuperFormPower"/>). The top section turns the Rings' damage protection off and on.
+/// The Emerald wheel (like Sonic Superstars). Since 2026-11-29 it's shown in every fight while you hold at least one Chaos
+/// Emerald, and it's the only way to get Emerald Powers: each held Emerald's power can be added to your Hand once per
+/// fight (they no longer come back when an enemy dies). They cost their usual energy, except in Super Form
+/// (<see cref="SuperFormPower"/>), where they're free. The top section turns the Rings' damage protection off and on; it's
+/// locked without Super Form (which only the <see cref="SuperForm"/> relic gives).
+/// The pick state lives on each <see cref="ChaosEmeraldRelic"/> (<see cref="ChaosEmeraldRelic.UsedThisCombat"/>).
 /// </summary>
 public static class EmeraldWheel
 {
@@ -45,9 +47,12 @@ public static class EmeraldWheel
     /// <summary>Choice sent for the Super Form toggle (colors are sent as their enum value).</summary>
     public const int ToggleChoice = 15;
 
+    public static ChaosEmeraldRelic? Relic(Player player, ChaosEmeraldColor color) =>
+        player.Relics.OfType<ChaosEmeraldRelic>().FirstOrDefault(r => r.Color == color);
+
     public static bool CanPick(Player player, ChaosEmeraldColor color) =>
-        player.Creature.GetPower<SuperFormPower>() is { } power && !power.IsUsed(color) &&
-        ChaosEmeraldHelper.HeldColors(player).Contains(color) && !StrifeArchitect.IsSeized(player, color);
+        player.Creature.CombatState != null && Relic(player, color) is { UsedThisCombat: false } &&
+        !StrifeArchitect.IsSeized(player, color);
 
     /// <summary>Asks for the choice through the action queue: it runs at the same point on every client.</summary>
     public static void Request(Player player, ChaosEmeraldColor? color) =>
@@ -65,22 +70,22 @@ public sealed class EmeraldWheelAction(Player player, int choice) : GameAction
     protected override async Task ExecuteAction()
     {
         if (!CombatManager.Instance.IsInProgress || player.Creature.IsDead) return;
-        if (player.Creature.GetPower<SuperFormPower>() is not { } power) return;
+        var superForm = player.Creature.GetPower<SuperFormPower>();
 
         if (choice == EmeraldWheel.ToggleChoice)
         {
-            power.ToggleProtection();
+            superForm?.ToggleProtection();
             return;
         }
 
         var color = (ChaosEmeraldColor)choice;
         if (!Enum.IsDefined(color) || !EmeraldWheel.CanPick(player, color)) return;
-        if (player.Creature.CombatState is not { } combatState) return;
+        if (player.Creature.CombatState is not { } combatState || EmeraldWheel.Relic(player, color) is not { } relic) return;
 
-        power.MarkUsed(color);
+        relic.MarkUsed();
         var card = combatState.CreateCard(ChaosEmeraldHelper.EmeraldPowerCard(color), player);
-        // Picked from the wheel: free to play
-        if (card is EmeraldPowerCard emerald) emerald.FromWheel = true;
+        // Picked in Super Form: free to play
+        if (card is EmeraldPowerCard emerald) emerald.FromWheel = superForm != null;
         await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, player);
     }
 
@@ -104,8 +109,8 @@ public struct NetEmeraldWheelAction : INetAction
 }
 
 /// <summary>
-/// The Emerald wheel button (the player's Chaos Emeralds relic) above the draw pile button, shown while the local player is
-/// in Super Form, and the wheel it opens (scenes/fx/emerald_wheel.tscn). Hovering a section shows its card (or Super Form).
+/// The Emerald wheel button (the player's Chaos Emerald icon) above the draw pile button, shown in every fight while the
+/// local player holds a Chaos Emerald, and the wheel it opens (scenes/fx/emerald_wheel.tscn). Hovering a section shows its card (or Super Form).
 /// Controller: the button can be focused and selected; the wheel follows the left stick / D-pad. Visual only: the pick
 /// itself goes through <see cref="EmeraldWheelAction"/>.
 /// </summary>
@@ -191,13 +196,13 @@ public static class EmeraldWheelUi
         string? shownState = null;
 
         bool CanUse() =>
-            CombatManager.Instance.IsInProgress && player.Creature.IsAlive && player.Creature.HasPower<SuperFormPower>();
+            CombatManager.Instance.IsInProgress && player.Creature.IsAlive && ChaosEmeraldHelper.HeldColors(player).Count > 0;
 
         string State()
         {
             var power = player.Creature.GetPower<SuperFormPower>();
             return string.Join(",", EmeraldWheel.Sections.Select(c =>
-                c is { } color ? EmeraldWheel.CanPick(player, color).ToString() : (power?.ProtectionOn ?? false).ToString()));
+                c is { } color ? EmeraldWheel.CanPick(player, color).ToString() : (power?.ProtectionOn.ToString() ?? "none")));
         }
 
         void Fill()
@@ -216,8 +221,9 @@ public static class EmeraldWheelUi
                 }
                 else
                 {
-                    textures.Add(Load(IconPath(power?.ProtectionOn == false ? "super_form_off" : "super_form_on")));
-                    selectable.Add(true);
+                    // Locked without Super Form (only the Super Form relic gives it)
+                    textures.Add(Load(IconPath(power is { ProtectionOn: true } ? "super_form_on" : "super_form_off")));
+                    selectable.Add(power != null);
                 }
             }
             wheel.Call("setup", textures, selectable);
@@ -245,22 +251,28 @@ public static class EmeraldWheelUi
             var tips = new List<IHoverTip>();
             if (EmeraldWheel.Sections[index] is { } color)
             {
-                var held = ChaosEmeraldHelper.HeldColors(player).Contains(color);
-                // On cooldown: only the "already used" text, the card preview hid it
-                if (!held || EmeraldWheel.CanPick(player, color))
-                    tips.Add(HoverTipFactory.FromCard(ChaosEmeraldHelper.EmeraldPowerCard(color)));
-                if (!EmeraldWheel.CanPick(player, color))
-                {
-                    tips.Add(new HoverTip(new LocString("static_hover_tips",
-                        held ? "SHIONTHEBRUISER-EMERALD_WHEEL_USED.description" : "SHIONTHEBRUISER-EMERALD_WHEEL_MISSING.description")));
-                }
+                var relic = EmeraldWheel.Relic(player, color);
+                var used = relic is { UsedThisCombat: true };
+                // Used up: only that text, the card preview hid it
+                if (!used) tips.Add(HoverTipFactory.FromCard(ChaosEmeraldHelper.EmeraldPowerCard(color)));
+                // Same lines as the emerald relic's tooltip in the Act 4 Architect fight (stolen / back / used up)
+                string? key = relic == null ? "SHIONTHEBRUISER-EMERALD_WHEEL_MISSING.description"
+                    : used ? "SHIONTHEBRUISER-EMERALD_WHEEL_USED.description"
+                    : StrifeArchitect.IsSeized(player, color) ? "SHIONTHEBRUISER-EMERALD_WHEEL_STOLEN.description"
+                    : StrifeArchitect.InArchitectFight(player) ? "SHIONTHEBRUISER-EMERALD_WHEEL_BACK.description"
+                    : null;
+                if (key != null) tips.Add(new HoverTip(new LocString("static_hover_tips", key)));
+            }
+            else if (player.Creature.GetPower<SuperFormPower>() is { } superForm)
+            {
+                tips.Add(new HoverTip(new LocString("static_hover_tips", "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.title"),
+                    new LocString("static_hover_tips",
+                        superForm.ProtectionOn ? "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.on" : "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.off")));
             }
             else
             {
-                var on = player.Creature.GetPower<SuperFormPower>()?.ProtectionOn ?? true;
                 tips.Add(new HoverTip(new LocString("static_hover_tips", "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.title"),
-                    new LocString("static_hover_tips",
-                        on ? "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.on" : "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.off")));
+                    new LocString("static_hover_tips", "SHIONTHEBRUISER-EMERALD_WHEEL_TOGGLE.locked")));
             }
 
             var center = wheel.GetGlobalRect().GetCenter();
