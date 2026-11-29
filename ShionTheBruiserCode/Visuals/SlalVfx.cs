@@ -12,6 +12,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Visuals;
 /// <item>Elaborate Flourish: Slal whirls on herself with colorful streaks (scenes/fx/whirl.tscn).</item>
 /// <item>Anvil Gag / Funny Gag: an anvil or a flower pot falls on the target's head (scenes/fx/falling_gag.tscn),
 /// leaving it a bit flatter for the rest of the combat (builds up with every gag, the anvil 3x more).</item>
+/// <item>Forms: Slal spins Paper Mario style, turns white and morphs into the Form's icon, then back, and reforms
+/// (scenes/fx/form_shift.tscn, played by SlalFormShiftSingleton).</item>
 /// </list>
 /// </summary>
 public static class SlalVfx
@@ -23,6 +25,17 @@ public static class SlalVfx
 
     /// <summary>Time Elaborate Flourish's whirl lasts (whirl.gd's duration).</summary>
     public const float WhirlTime = 0.75f;
+
+    /// <summary>Time the Form shapeshift lasts (form_shift.gd's DURATION).</summary>
+    public const float FormShiftTime = 1.3f;
+
+    /// <summary>
+    /// When the Form card resolves during the shapeshift: a bit after he starts turning back into himself
+    /// (form_shift.gd's MORPH_BACK, 0.72).
+    /// </summary>
+    public const float FormShiftResolveTime = 0.8f;
+
+    private static readonly StringName FormShiftMeta = "slal_form_shift";
 
     /// <summary>How far above the top of the screen the gags start.</summary>
     private const float AboveScreen = 150f;
@@ -75,5 +88,30 @@ public static class SlalVfx
         var kind = gag == Gag.Anvil ? "anvil" : "flower_pot";
         Spawn(visuals, "falling_gag").Call("play", kind, head, fallHeight);
         return true;
+    }
+
+    /// <summary>
+    /// Slal plays a Form: he spins and morphs into the Form's <paramref name="icon"/> (just flashes white without one).
+    /// Ends any shapeshift still going on first. Returns false if nothing was shown (then there's nothing to wait for).
+    /// </summary>
+    public static bool PlayFormShift(Creature creature, Texture2D? icon)
+    {
+        if (Locate(creature) is not { } located) return false;
+        var (visuals, bounds) = located;
+        if (FindFormShift(visuals) is { } previous) previous.Call("finish_now");
+        var node = Spawn(visuals, "form_shift");
+        node.Call("play", bounds.GetCenter(), bounds.Size);
+        if (icon != null) node.Call("set_icon", icon);
+        return true;
+    }
+
+    private static Node? FindFormShift(NCreatureVisuals visuals)
+    {
+        Node? found = null;
+        foreach (var child in visuals.GetChildren())
+        {
+            if (child.HasMeta(FormShiftMeta) && !child.IsQueuedForDeletion()) found = child;
+        }
+        return found;
     }
 }
