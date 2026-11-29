@@ -62,6 +62,20 @@ public abstract class ChaosEmeraldRelic : ShionTheBruiserRelic
         HoverTipFactory.FromPower<Rings>(),
     ];
 
+    // ── Counter: in a fight, shows the current Ring cost of this emerald's passive (while it's on) ──
+
+    private bool _inCombat;
+
+    private EmeraldPassive? Passive =>
+        IsMutable && _inCombat && Owner.Creature.CombatState != null ? EmeraldPassive.Get(Owner.Creature, Color) : null;
+
+    public override bool ShowCounter => Passive != null;
+
+    public override int DisplayAmount => Passive?.RingCost ?? 0;
+
+    /// <summary>Called by the passive when it's applied / removed and when its cost goes up.</summary>
+    public void RefreshCounter() => InvokeDisplayAmountChanged();
+
     // ── This fight's state (only changed by hooks and synced actions: the same on every client) ──
 
     /// <summary>Its Emerald Power was already picked from the Emerald wheel this fight.</summary>
@@ -93,8 +107,10 @@ public abstract class ChaosEmeraldRelic : ShionTheBruiserRelic
     public override async Task BeforeCombatStart()
     {
         UsedThisCombat = false;
+        _inCombat = true;
         RefreshFightState();
         await EmeraldPassive.Apply(new ThrowingPlayerChoiceContext(), Owner.Creature, Color);
+        RefreshCounter();
     }
 
     public override Task AfterCombatEnd(CombatRoom room)
@@ -105,6 +121,8 @@ public abstract class ChaosEmeraldRelic : ShionTheBruiserRelic
         DynamicVars[BackKey].BaseValue = 0;
         DynamicVars[SpentKey].BaseValue = 0;
         Status = RelicStatus.Normal;
+        _inCombat = false;
+        RefreshCounter();
         return Task.CompletedTask;
     }
 

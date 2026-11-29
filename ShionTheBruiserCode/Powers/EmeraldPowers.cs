@@ -46,7 +46,11 @@ public abstract class EmeraldPassive : ShionTheBruiserPower
     public const string RingCostKey = "RingCost";
 
     public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
+
+    // Counter only so the icon shows a number (the game hides it for Single): it shows the current Ring cost, not the
+    // amount. The passive never stacks anyway (Apply skips it if already there).
+    public override PowerStackType StackType => PowerStackType.Counter;
+    public override int DisplayAmount => RingCost;
 
     public abstract ChaosEmeraldColor Color { get; }
     protected abstract string IconName { get; }
@@ -75,6 +79,27 @@ public abstract class EmeraldPassive : ShionTheBruiserPower
         IReadOnlyList<Creature> participants, ICombatState combatState)
     {
         if (Ending && participants.Contains(Owner)) await PowerCmd.Remove(this);
+    }
+
+    // The emerald relic's counter shows this passive's cost: refresh it when the passive comes and goes
+    public override Task AfterApplied(Creature? applier, CardModel? cardSource)
+    {
+        RefreshRelicCounter(Owner);
+        return Task.CompletedTask;
+    }
+
+    public override Task AfterRemoved(Creature oldOwner)
+    {
+        RefreshRelicCounter(oldOwner);
+        return Task.CompletedTask;
+    }
+
+    private void RefreshRelicCounter(Creature creature)
+    {
+        foreach (var relic in creature.Player?.Relics.OfType<Relics.ChaosEmeraldRelic>() ?? [])
+        {
+            if (relic.Color == Color) relic.RefreshCounter();
+        }
     }
 
     public static EmeraldPassive? Get(Creature creature, ChaosEmeraldColor color) =>
@@ -110,6 +135,7 @@ public abstract class EmeraldPassive : ShionTheBruiserPower
         AssertMutable();
         DynamicVars[RingCostKey].BaseValue = cost + StrifeConfig.PassiveRingCostIncrease;
         InvokeDisplayAmountChanged();
+        RefreshRelicCounter(Owner);
         return await Rings.Spend(choiceContext, Owner, cost);
     }
 
@@ -285,7 +311,11 @@ public sealed class EmeraldExtra : EmeraldPassive
 public abstract class EmeraldBurst : ShionTheBruiserPower
 {
     public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
+
+    // Counter only so the icon shows a number (the game hides it for Single): it shows the current Ring cost, not the
+    // amount. The passive never stacks anyway (Apply skips it if already there).
+    public override PowerStackType StackType => PowerStackType.Counter;
+    public override int DisplayAmount => RingCost;
 
     protected abstract string IconName { get; }
 

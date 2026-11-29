@@ -2536,3 +2536,15 @@ Setup: re-export the pck in MegaDot. New images to import: `images/valkyrs/*.png
 - Ticks down like Weak (end of the enemy turn, skipping the enemy turn it was applied in), so "1 turn" = your next turn.
 - The "already happened" count is per creature per fight, and counts even if Artifact blocked the lockout.
 - Icon: `images/ui/ring_lockout.png` (grayscale of `ring.png`). Its `.import` file isn't made yet: MegaDot will create it the next time it opens the project.
+
+## Emerald passive cost display (2026-11-29)
+
+- [ ] Each Emerald passive's buff icon shows its current Ring cost as its number (1 at the start of a fight, +1 each time it applies).
+- [ ] Each Chaos Emerald relic shows that same cost as its counter during a fight, while its passive is on.
+- [ ] The relic counter goes up at the same time as the buff icon when the passive spends Rings.
+- [ ] The relic counter disappears when the passive turns off (after its Emerald Power) and outside of fights.
+- [ ] Multiplayer: each player's numbers match on every client.
+
+**Decisions I made**
+- The passives are now Counter powers (the game only draws a number for those). They still never stack.
+- The relic counter stays visible even when you can't afford the passive (its buff icon is hidden then), so you can still see the price.
