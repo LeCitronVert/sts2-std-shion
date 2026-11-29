@@ -33,8 +33,8 @@ public static class EmeraldOrbit
     private const float BobAmplitude = 6f;
     private const float FadeTime = 0.3f;
 
-    /// <summary>Where the ring sits on screen, as a fraction of the visible area (horizontal middle, up in the sky).</summary>
-    private static readonly Vector2 SkyAnchor = new(0.5f, 0.24f);
+    /// <summary>Where the ring sits on screen, as a fraction of the visible area (right of the middle, up in the sky).</summary>
+    private static readonly Vector2 SkyAnchor = new(0.6f, 0.24f);
     /// <summary>Half-width and half-height of the ring (room space, so it scales with the camera like the creatures).</summary>
     private static readonly Vector2 SkyRadius = new(300f, 55f);
 
