@@ -95,11 +95,11 @@ public static class StrifeConfig
     /// </summary>
     public const int RingsDivisorOnHit = 10;
 
-    // ── Perfected Design (every summon) ──────────────────────────────────────
+    // ── Perfected Design (summoned bosses only, since 2026-11-29) ────────────
 
-    /// <summary>His summons deal this much more damage (×) and take this much of the damage (×).</summary>
+    /// <summary>His summoned bosses deal this much more damage (×) and have this much more Max HP (×). Elites don't get it.</summary>
     public const decimal PerfectedDesignDamageDealt = 2m;
-    public const decimal PerfectedDesignDamageTaken = 0.5m;
+    public const decimal PerfectedDesignHpMultiplier = 2m;
 
     // His summons have no Ring Bounty since 2026-11-26: whoever damages the Architect gains that many Rings instead
     // (ArchitectsDesign). The RingBounty power is kept, unused.

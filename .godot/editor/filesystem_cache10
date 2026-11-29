@@ -7,7 +7,7 @@ ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
 ::res://bin/::1781941777
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1795950982
+::res://bin/ExportRelease/net9.0/publish/::1795951609
 ShionTheBruiser.deps.json::JSON::-1::1795948763::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
@@ -1712,7 +1712,7 @@ falling_gag.gd::GDScript::3078717516459617350::1794299424::0::1::::<>Node2D<><>0
 falling_gag.tscn::PackedScene::-1::1794297101::0::1::::<><><>0<>0<><>::res://ShionTheBruiser/scenes/fx/falling_gag.gd
 flame_burst.gd::GDScript::7557967171673263323::1793526927::0::1::::<>Node2D<><>0<>0<><>::
 flame_burst.tscn::PackedScene::-1::1793526859::0::1::::<><><>0<>0<><>::res://ShionTheBruiser/scenes/fx/flame_burst.gd
-form_shift.gd::GDScript::7051362711417016568::1795951175::0::1::::<>Node2D<><>0<>0<><>::
+form_shift.gd::GDScript::7051362711417016568::1795951535::0::1::::<>Node2D<><>0<>0<><>::
 form_shift.tscn::PackedScene::-1::1795947576::0::1::::<><><>0<>0<><>::res://ShionTheBruiser/scenes/fx/form_shift.gd
 grayscale.gdshader::Shader::8444714635132936426::1795165560::0::1::::<><><>0<>0<><>::
 hex_shell.gd::GDScript::4480795947452521039::1794297421::0::1::::<>Node2D<><>0<>0<><>::
@@ -2713,7 +2713,7 @@ MaimSingleton.cs::CSharpScript::7125466764686739455::1794656025::0::1::::<><><>0
 SeelsAnimationSingleton.cs::CSharpScript::6028527110418221755::1794657780::0::1::::<><><>0<>0<><>::
 ShionCritSingleton.cs::CSharpScript::3951621572379558951::1795020717::0::1::::<><><>0<>0<><>::
 SlalApparenceSingleton.cs::CSharpScript::6424703020693251239::1795785639::0::1::::<><><>0<>0<><>::
-SlalFormShiftSingleton.cs::CSharpScript::4099306422316713328::1795950856::0::1::::<><><>0<>0<><>::
+SlalFormShiftSingleton.cs::CSharpScript::4099306422316713328::1795951522::0::1::::<><><>0<>0<><>::
 TeamBlastSingleton.cs::CSharpScript::5790765917409709916::1795020717::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiserCode/Strife/::1795878727
 ArchitectDamageBar.cs::CSharpScript::4986802641182675709::1795875811::0::1::::<><><>0<>0<><>::
@@ -2787,7 +2787,7 @@ RandomBlastIcons.cs::CSharpScript::6316672091646638551::1793721988::0::1::::<><>
 RequestForecast.cs::CSharpScript::8125354919309458818::1795887541::0::1::::<><><>0<>0<><>::
 ShionArchitectEnergyPatch.cs::CSharpScript::3336754002251705411::1794598197::0::1::::<><><>0<>0<><>::
 ShionVfx.cs::CSharpScript::4005563270271299469::1795787503::0::1::::<><><>0<>0<><>::
-SlalVfx.cs::CSharpScript::5160427002322636377::1795950856::0::1::::<><><>0<>0<><>::
+SlalVfx.cs::CSharpScript::5160427002322636377::1795951522::0::1::::<><><>0<>0<><>::
 TeamBlastGaugePatch.cs::CSharpScript::6694855378995654689::1793178610::0::1::::<><><>0<>0<><>::
 TeamBlastIntro.cs::CSharpScript::6865524904665539020::1793722883::0::1::::<><><>0<>0<><>::
 ValkyrVisuals.cs::CSharpScript::375872442123843862::1795876020::0::1::::<><><>0<>0<><>::

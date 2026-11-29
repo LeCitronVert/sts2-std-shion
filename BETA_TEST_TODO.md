@@ -2436,3 +2436,19 @@ Setup: re-export the pck in MegaDot. New images to import: `images/valkyrs/*.png
 - If you already hold your own Emerald, the Challenge still offers the Telephone (no Emerald).
 - Old runs saved holding a plural Emerald relic won't load the relic anymore (removed from the game, as asked). The Special Stage card's saved `GrantsCombo` field keeps its name so cards in old saves still give the Telephone.
 - The `emerald_combo_*` images stay: the Act 4 shrine still uses the grey/white ones.
+
+## 46. Architect: Perfected Design on bosses only, passives kept (2026-11-29)
+
+**Changes**
+- [ ] Summoned bosses have Perfected Design and twice their usual Max HP, starting at full HP. Every creature in the boss's encounter gets it.
+- [ ] Summoned elites don't have Perfected Design. They're still Minions and still share his Strength and Vigor.
+- [ ] Perfected Design: a summoned boss deals double damage and takes normal damage (it used to take half). Its tooltip reads "Has double HP and deals double damage."
+- [ ] Fight start: every emerald you hold applies its passive right away, even though all 7 still circle the Architect.
+- [ ] Their Bursts stay locked while seized: the Emerald wheel sections are greyed out, and no Emerald Power card is added to the Draw Pile.
+- [ ] Beat a boss: its emerald comes back and its Burst can be picked from the wheel. The passive isn't applied twice.
+- [ ] A player who didn't hold that emerald still gets the relic and its passive when it comes back.
+
+**Decisions I made**
+- Creatures a summoned boss spawns later (its own summons) don't get Perfected Design. Only the boss encounter's creatures do when the Architect summons them.
+- The HP doubling uses GainMaxHp once when the boss joins, so a boss that sets its own HP between phases (Test Subject…) may lose the doubling in its later phases. Check it.
+- `PerfectedDesignDamageTaken` was replaced by `PerfectedDesignHpMultiplier` (2) in StrifeConfig.

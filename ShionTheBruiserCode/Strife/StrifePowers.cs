@@ -29,8 +29,9 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <item>Whoever damages him gains that many Rings: the player, or the owner of the pet / Osty that hit him.</item>
 /// <item>Doom that empties a check's health bar is used up; Doom that didn't trigger stays on him between phases.</item>
 /// </list>
-/// His summons have no Ring Bounty. Each one gets <see cref="PerfectedDesign"/> and Minion when it joins (Minions don't
-/// count as kills for Fatal effects such as Feed or Hand of Greed).
+/// His summons have no Ring Bounty. Each one gets Minion when it joins (Minions don't count as kills for Fatal effects
+/// such as Feed or Hand of Greed); the creatures of a boss encounter he summons also get <see cref="PerfectedDesign"/>
+/// (not his elites, nor what those bosses summon later).
 /// </summary>
 public sealed class ArchitectsDesign : ShionTheBruiserPower
 {
@@ -50,7 +51,12 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
         if (creature == Owner || creature.Side != Owner.Side || creature.Monster == null || Owner.IsDead) return;
         var context = new ThrowingPlayerChoiceContext();
 
-        await PowerCmd.Apply<PerfectedDesign>(context, creature, 1m, Owner, null);
+        if (Architect is { SummoningBoss: true })
+        {
+            await PowerCmd.Apply<PerfectedDesign>(context, creature, 1m, Owner, null);
+            var extraHp = creature.MaxHp * (StrifeConfig.PerfectedDesignHpMultiplier - 1m);
+            if (extraHp > 0) await CreatureCmd.GainMaxHp(creature, extraHp);
+        }
         if (!creature.HasPower<MinionPower>()) await PowerCmd.Apply<MinionPower>(context, creature, 1m, Owner, null);
 
         // Only what his own buffs gave him: debuffs on him (Make Your Point, players' Strength down...) aren't shared
@@ -132,8 +138,9 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
 }
 
 /// <summary>
-/// On every enemy the Architect summons: it deals double damage and takes half damage
-/// (<see cref="StrifeConfig.PerfectedDesignDamageDealt"/>, <see cref="StrifeConfig.PerfectedDesignDamageTaken"/>).
+/// On the bosses the Architect summons (not his elites): double HP (given once when it joins, see
+/// <see cref="ArchitectsDesign"/>) and double damage dealt (<see cref="StrifeConfig.PerfectedDesignHpMultiplier"/>,
+/// <see cref="StrifeConfig.PerfectedDesignDamageDealt"/>). Since 2026-11-29 it no longer reduces the damage it takes.
 /// </summary>
 public sealed class PerfectedDesign : ShionTheBruiserPower
 {
@@ -148,9 +155,7 @@ public sealed class PerfectedDesign : ShionTheBruiserPower
         , CardPlay? cardPlay
     )
     {
-        if (dealer == Owner && target != Owner) return StrifeConfig.PerfectedDesignDamageDealt;
-        if (target == Owner && dealer != Owner) return StrifeConfig.PerfectedDesignDamageTaken;
-        return 1m;
+        return dealer == Owner && target != Owner ? StrifeConfig.PerfectedDesignDamageDealt : 1m;
     }
 }
 

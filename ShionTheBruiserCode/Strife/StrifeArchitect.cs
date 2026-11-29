@@ -27,7 +27,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <summary>
 /// The Act 4 Architect (reworked 2026-11-28): the game's Architect sprite with an AI of phases.
 /// <list type="bullet">
-/// <item>The 7 Chaos Emeralds circle around him: the players start the fight without them (<see cref="IsSeized"/>).</item>
+/// <item>The 7 Chaos Emeralds circle around him (<see cref="IsSeized"/>): the players keep their passives, but can't
+/// use their Bursts until they win them back.</item>
 /// <item>Summon phase: he summons the next boss of <see cref="StrifeConfig.BossCycle"/> and gives it an emerald (its
 /// Emerald Challenge is on while it lives, see <see cref="EmeraldBearer"/>). His health bar shows up
 /// (<see cref="StrifeConfig.SummonPhaseHpMultiplier"/> × a DPS check's). Then he alternates a buff and an elite summon,
@@ -131,6 +132,9 @@ public sealed class StrifeArchitect : CustomMonsterModel
     /// <summary>Visual only: a beaten boss's emerald comes back out of it and is absorbed by the players. The bearer may be gone.</summary>
     public static event Action<StrifeArchitect, ChaosEmeraldColor, Creature?>? EmeraldReturned;
 
+    /// <summary>True while a boss encounter's creatures are being added (they get <see cref="PerfectedDesign"/>).</summary>
+    public bool SummoningBoss { get; private set; }
+
     public IReadOnlySet<ChaosEmeraldColor> Seized => _seized ??= [.. ChaosEmeraldHelper.AllColors];
 
     /// <summary>Emeralds still circling around him (seized, and not carried by a boss right now).</summary>
@@ -156,8 +160,8 @@ public sealed class StrifeArchitect : CustomMonsterModel
         creature.IsAlive || creature.Powers.Any(p => p.ShouldStopCombatFromEnding() && !p.ShouldCreatureBeRemovedFromCombatAfterDeath(creature));
 
     /// <summary>
-    /// Whether that emerald is still taken from the players by the Architect of their current fight (its passive and
-    /// Emerald wheel section are off until it's won back).
+    /// Whether that emerald is still taken from the players by the Architect of their current fight. Since 2026-11-29
+    /// its passive still applies; only its Burst (Emerald wheel section / Emerald Power card) is off until it's won back.
     /// </summary>
     public static bool IsSeized(Player player, ChaosEmeraldColor color) =>
         player.Creature.CombatState?.Enemies.Select(e => e.Monster).OfType<StrifeArchitect>().FirstOrDefault() is { } architect
@@ -306,8 +310,11 @@ public sealed class StrifeArchitect : CustomMonsterModel
         // Safety net: always an emerald the players still miss
         if (!Seized.Contains(color) && Seized.Count > 0) color = ChaosEmeraldHelper.AllColors.First(Seized.Contains);
 
-        // Stands back: the elites he summons next step in front of it
-        var group = await SummonEncounter(PickUnfoughtBoss(slot), 0, 2);
+        // Stands back: the elites he summons next step in front of it. Its creatures get Perfected Design (ArchitectsDesign)
+        List<Creature> group;
+        SummoningBoss = true;
+        try { group = await SummonEncounter(PickUnfoughtBoss(slot), 0, 2); }
+        finally { SummoningBoss = false; }
         StartSummonPhase();
 
         if (Seized.Contains(color) && group.Count > 0)
