@@ -2553,7 +2553,7 @@ Setup: re-export the pck in MegaDot. New images to import: `images/valkyrs/*.png
 
 Setup
 - [ ] Open the project in MegaDot once so it imports the new assets (`images/ui/bubble_shield.png`, `audio/sfx/bubble_shield_noise.mp3`, `audio/sfx/bubble_inhale.mp3`; no `.import` files yet), then re-export the pck.
-- [ ] **Build is broken at HEAD (not from this pass):** `EmeraldBurst.DisplayAmount => RingCost` (EmeraldPowers.cs:318, from "display Emerald prices") uses a property only `EmeraldPassive` has. Fix it before testing (I only patched it temporarily to check that the new code compiles on live and beta).
+- [x] ~~Build is broken at HEAD~~: fixed. The Counter/RingCost lines had been pasted into `EmeraldBurst` too, which is back to `Single` (as before "display Emerald prices").
 
 Changes
 - [ ] Extra: copies now play in **reverse order** (last card played first). Card text says so.
@@ -2583,3 +2583,7 @@ Changes
 - Gardeners use the game's Phantasmal Gardener art, alternating tall / short skins, their attack animation as the bite.
 - Avatar: the Burst now stays until the chosen card's last Replay (it used to go after the first play). Gameplay is the same: the play count is set before the first play.
 - Avatar doubles are tinted a little blue so you can tell them from the player.
+
+### Follow-up (2026-11-29)
+- [ ] Extra: the black and white is real now, with no white screen. The shader is built in code, so it doesn't depend on the pck any more.
+- [ ] After re-exporting the pck: Extra's text says "in reverse order", and Water shows its bubbles and plays its sounds (they never got into the old pck).

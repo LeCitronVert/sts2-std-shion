@@ -89,7 +89,24 @@ public static class EmeraldBurstVfx
     // ═════════════════════════════════════════════════════════════════════════
 
     public const float RewindTimeScale = 2f;
-    private static readonly string ScreenGrayscaleShaderPath = Path.Join(MainFile.ResPath, "scenes", "fx", "screen_grayscale.gdshader");
+
+    /// <summary>
+    /// The whole screen in black and white (same tone as grayscale.gdshader). Built in code rather than loaded from the
+    /// pck: a missing shader would leave the full screen ColorRect drawing plain white over everything.
+    /// </summary>
+    private const string ScreenGrayscaleShaderCode = """
+        shader_type canvas_item;
+        uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
+        uniform float amount : hint_range(0.0, 1.0) = 1.0;
+        void fragment() {
+            vec3 c = textureLod(screen_texture, SCREEN_UV, 0.0).rgb;
+            float gray = dot(c, vec3(0.299, 0.587, 0.114));
+            gray = clamp((gray - 0.5) * 1.15 + 0.5, 0.0, 1.0);
+            COLOR = vec4(mix(c, vec3(gray), amount), 1.0);
+        }
+        """;
+
+    private static Shader? _screenGrayscaleShader;
 
     private static int _rewinds;
     private static Control? _rewindOverlay;
@@ -118,7 +135,7 @@ public static class EmeraldBurstVfx
         var root = new Control { Name = "EmeraldRewind", MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>(ScreenGrayscaleShaderPath) };
+        var material = new ShaderMaterial { Shader = _screenGrayscaleShader ??= new Shader { Code = ScreenGrayscaleShaderCode } };
         material.SetShaderParameter("amount", 0f);
         var grayscale = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         grayscale.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
