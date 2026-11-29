@@ -16,8 +16,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Singletons;
 
 /// <summary>
 /// When Slal plays a Form (any Form: his own and the base game's, see <see cref="SlalMechanicsHelper.IsFormPower"/>),
-/// he shapeshifts first (<see cref="SlalVfx.PlayFormShift"/>): he spins faster and faster, turns white and morphs into
-/// the icon of the Form's power, then back into himself as everything winds down.
+/// he shapeshifts first (<see cref="SlalVfx.PlayFormShift"/>): he spins, turns white and morphs into the icon of the
+/// Form's power, which gets its colors back for a moment, then everything plays backwards.
 /// The card only resolves once he's spinning back (<see cref="SlalVfx.FormShiftResolveTime"/>): its power, its extras
 /// (Anglerfish Form's Slippery) and what playing it triggers (Novel's Random) all come after the show.
 /// So the Form's power is found ahead of time, from the card's code (<see cref="FindFormPower"/>).
@@ -37,7 +37,7 @@ public class SlalFormShiftSingleton() : CustomSingletonModel(HookType.Combat)
 
         if (SlalVfx.PlayFormShift(card.Owner.Creature, FindFormPower(card)?.BigIcon))
         {
-            await Cmd.CustomScaledWait(0.45f, SlalVfx.FormShiftResolveTime);
+            await Cmd.CustomScaledWait(0.8f, SlalVfx.FormShiftResolveTime);
         }
     }
 

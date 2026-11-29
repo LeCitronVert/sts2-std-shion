@@ -1,57 +1,55 @@
 extends Node2D
 
 ## Slal plays a Form: he loses his slime shape, spins on himself Paper Mario style (flipped on X) faster and faster
-## while shrinking and turning white. Once fully white, his silhouette morphs into the shape of the new Form's icon
-## (a white icon) at the peak of the spin, then back into him, and the white fades as the spin slows down and stops.
+## while shrinking and turning white, his white silhouette morphs into the shape of the new Form's icon (bigger than
+## him), the spin stops and the icon gets its colors back. He stays like that, still, for a moment, then everything
+## plays backwards: white icon, morph back into him while spinning, white fades, back to idle.
 ## Spawned from C# (SlalVfx.PlayFormShift) in the creature's visuals, then play(center, size) is called.
-## The Form's icon comes right after (set_icon): without one, he doesn't morph. Only its shape is used.
-## The card resolves while he turns back into himself (SlalVfx.FormShiftResolveTime).
+## The Form's icon comes right after (set_icon): without one, he only spins white and back.
+## The card resolves once he spins back (SlalVfx.FormShiftResolveTime).
 ## Visual only: never touches the game state.
 
-const DURATION := 1.3
+## The forward half lasts HALF, he stays the icon for HOLD, then the forward half plays backwards.
+const HALF := 0.78
+const HOLD := 0.35
+const DURATION := HALF * 2.0 + HOLD
+
+## Everything below is timed on the forward half (0 -> HALF).
 
 ## Where the shapeshift frames come from. &"die": he melts (0 = squashed, 1 = slumped, 2 = shapeless goo).
 ## &"cast": he stays whole, with his "!" growing.
 const SHAPE_ANIMATION := &"cast"
-## Frames of SHAPE_ANIMATION shown one after the other at the start...
+## Frames of SHAPE_ANIMATION shown one after the other.
 const MELT_FRAMES := [0, 1, 2]
 const MELT_STEP := 0.07
-## ...and backwards at the end, then back to idle.
-const REFORM_START := 1.12
-const REFORM_STEP := 0.06
 
-## Spin: speeds up from SPIN_START to SPIN_PEAK, slows down until SPIN_END, and stops facing front.
+## Spin: speeds up from SPIN_START to SPIN_PEAK, then slows down to stop facing front at SPIN_STOP.
 const SPIN_START := 0.12
-const SPIN_PEAK := 0.65
-const SPIN_END := 1.25
-const TURNS := 3.0
+const SPIN_PEAK := 0.42
+const SPIN_STOP := 0.7
+const TURNS := 2.0
 ## Never fully flat, so he doesn't vanish mid-turn.
 const MIN_WIDTH := 0.06
 
-## Shrinks down to SHRINK of his size by the peak of the spin, then grows back by GROW_BACK
-## (around his feet: stays on the ground).
+## Shrinks down to SHRINK of his size while spinning (around his feet: stays on the ground).
 const SHRINK := 0.8
-const GROW_BACK := 1.2
 
-## White: fades in until WHITE_FULL, fades out from WHITE_FADE as the spin slows down, gone by WHITE_GONE.
-const WHITE_IN := 0.2
-const WHITE_FULL := 0.38
-const WHITE_FADE := 0.98
-const WHITE_GONE := 1.22
-
-## Morph (white silhouette -> icon): from WHITE_FULL to MORPH_FULL, stays the icon until MORPH_BACK,
-## back into him by WHITE_FADE.
+## White: fades in from WHITE_IN to WHITE_FULL.
+const WHITE_IN := 0.14
+const WHITE_FULL := 0.3
+## Morph (white silhouette -> icon's shape): from WHITE_FULL to MORPH_FULL.
 const MORPH_FULL := 0.6
-const MORPH_BACK := 0.72
 ## How soft the shapes get halfway through the morph (gooey in-between), as a fraction of their size.
 const MORPH_GOO := 0.06
+## The icon gets its colors back from COLOR_IN to HALF.
+const COLOR_IN := 0.62
 
-## Size of the icon's shape, as a fraction of the creature's smallest side.
-const ICON_SIZE := 0.62
+## Size of the icon (once he's become it), as a fraction of the creature's smallest side. It stands on his feet.
+const ICON_SIZE := 0.93
 
-## White silhouette morphing between his current frame and the icon. Drawn as a quad over `area` (in his own space).
-## Both shapes are laid in the same rectangle, sliding from his to the icon's; their (blurred) alphas are blended
-## and cut at half, which morphs one outline into the other like goo.
+## White silhouette morphing between his current frame and the icon, which then gets its colors back.
+## Drawn as a quad over `area` (in his own space). Both shapes are laid in the same rectangle, sliding from his to the
+## icon's; their (blurred) alphas are blended and cut at half, which morphs one outline into the other like goo.
 ## Drawn over him rather than on his own material, which CreatureLook.cs handles (Nap, grayscale...).
 const MORPH_SHADER := """
 shader_type canvas_item;
@@ -64,7 +62,8 @@ uniform sampler2D icon_tex : filter_linear;
 uniform vec4 icon_uv;      // the icon in its texture, UV
 uniform vec4 icon_rect;    // where the icon is drawn, in his space
 uniform vec4 area;         // what this quad covers, in his space
-uniform float morph = 0.0;
+uniform float morph = 0.0; // 0 = his shape, 1 = the icon's
+uniform float tint = 0.0;  // 0 = white, 1 = the icon's own colors
 uniform float amount = 0.0;
 uniform float goo = 0.06;
 
@@ -74,13 +73,13 @@ float shape_alpha(vec2 q) {
 	return texture(shape_tex, shape_uv.xy + f * shape_uv.zw).a;
 }
 
-float icon_alpha(vec2 q) {
-	if (any(lessThan(q, vec2(0.0))) || any(greaterThan(q, vec2(1.0)))) return 0.0;
-	return texture(icon_tex, icon_uv.xy + q * icon_uv.zw).a;
+vec4 icon_color(vec2 q) {
+	if (any(lessThan(q, vec2(0.0))) || any(greaterThan(q, vec2(1.0)))) return vec4(0.0);
+	return texture(icon_tex, icon_uv.xy + q * icon_uv.zw);
 }
 
 float blended(vec2 q, float t) {
-	return mix(shape_alpha(q), icon_alpha(q), t);
+	return mix(shape_alpha(q), icon_color(q).a, t);
 }
 
 void fragment() {
@@ -99,7 +98,8 @@ void fragment() {
 	}
 	// Both ends keep their own antialiased edges; the in-between is cut at half, like goo
 	float cut = mix(a, smoothstep(0.42, 0.58, a), bend);
-	COLOR = vec4(1.0, 1.0, 1.0, cut * amount);
+	vec3 color = mix(vec3(1.0), icon_color(q).rgb, tint);
+	COLOR = vec4(color, cut * amount);
 }
 """
 
@@ -110,6 +110,7 @@ static var _pixel: ImageTexture
 var _center := Vector2.ZERO
 ## His origin (what he spins around and shrinks toward: his feet once pivoted), in our space.
 var _feet := Vector2.ZERO
+var _pivoted := false
 var _size := Vector2(200, 300)
 var _t := 0.0
 var _body: Node2D
@@ -126,7 +127,7 @@ var _white_material: ShaderMaterial
 ## Opaque part of his frames (in his space, with his current offset), by "animation/frame".
 var _opaque_cache := {}
 
-## The Form's icon, whose shape he morphs into.
+## The Form's icon, which he turns into.
 var _icon: Texture2D
 
 
@@ -179,13 +180,13 @@ func play(center: Vector2, size: Vector2) -> void:
 
 
 ## His shape isn't in the middle of its frame: spin around it rather than around the frame's center
-## (or it swings from side to side), shrink toward its bottom, and put the icon right over it.
+## (or it swings from side to side), and shrink toward its bottom.
 ## Its pivot is set through the sprite's offset, with its position moved back to match: nothing moves while unflipped.
 func _pivot_on_goo() -> void:
 	var shape := _opaque_rect(SHAPE_ANIMATION, MELT_FRAMES[-1])
 	if shape.size.x <= 0.0:
 		return
-	# The icon covers his body: the goo itself, or his idle shape for cast (whose "!" would pull it up off him).
+	# The icon is centered on his body: the goo itself, or his idle shape for cast (whose "!" would pull it aside).
 	# Measured before the pivot moves his offset.
 	var body := shape if SHAPE_ANIMATION == &"die" else _opaque_rect(&"idle", 0)
 	_base_offset = _sprite.offset
@@ -195,6 +196,7 @@ func _pivot_on_goo() -> void:
 	_feet = to_local(_sprite.to_global(Vector2.ZERO))
 	if body.size.x > 0.0:
 		_center = to_local(_sprite.to_global(body.get_center() - pivot))
+	_pivoted = true
 	# Measured with the old offset
 	_opaque_cache.clear()
 
@@ -223,7 +225,7 @@ func _frame_origin(frame_size: Vector2) -> Vector2:
 	return _sprite.offset - (frame_size * 0.5 if _sprite.centered else Vector2.ZERO)
 
 
-## The Form's icon, to morph into.
+## The Form's icon, to turn into.
 func set_icon(texture: Texture2D) -> void:
 	_icon = texture
 
@@ -273,45 +275,59 @@ func _process(delta: float) -> void:
 		_finish()
 		return
 
-	var morph := _morph()
+	var t := _timeline(_t)
+	var morph := _morph(t)
 	if _body != null and is_instance_valid(_body):
-		_body.scale = Vector2(_base_scale.x * _flip(), _base_scale.y) * _shrink(_t)
+		_body.scale = Vector2(_base_scale.x * _flip(t), _base_scale.y) * _shrink(t)
 		if _melt and _owns_sprite():
-			_sprite.frame = _melt_frame(_t)
+			_sprite.frame = _melt_frame(t)
 		# Hidden while his white silhouette moves away from his shape (it covers him entirely until then)
 		var hidden := morph > 0.001 and _white != null
 		_body.self_modulate = Color(_base_self_modulate, 0.0 if hidden else _base_self_modulate.a)
-		_update_white(morph)
+		_update_white(t, morph)
+
+
+## Time on the forward half: forward, held at its end, then backwards.
+func _timeline(time: float) -> float:
+	if time <= HALF:
+		return time
+	if time <= HALF + HOLD:
+		return HALF
+	return maxf(DURATION - time, 0.0)
 
 
 ## Width of the spinning body: cos of the spin, never fully flat.
-func _flip() -> float:
-	var flip := cos(_spin_angle(_t))
+func _flip(t: float) -> float:
+	var flip := cos(_spin_angle(t))
 	var x := signf(flip) * maxf(absf(flip), MIN_WIDTH)
 	return x if x != 0.0 else MIN_WIDTH
 
 
-## 1 -> SHRINK as the spin speeds up, back to 1 as it slows down.
 func _shrink(t: float) -> float:
-	return lerpf(1.0, SHRINK, smoothstep(SPIN_START, SPIN_PEAK, t) - smoothstep(SPIN_PEAK, GROW_BACK, t))
+	return lerpf(1.0, SHRINK, smoothstep(SPIN_START, SPIN_STOP, t))
 
 
-func _white_amount() -> float:
-	return smoothstep(WHITE_IN, WHITE_FULL, _t) * (1.0 - smoothstep(WHITE_FADE, WHITE_GONE, _t))
+func _white_amount(t: float) -> float:
+	return smoothstep(WHITE_IN, WHITE_FULL, t)
 
 
 ## 0 = his own shape, 1 = the icon's. Needs the icon.
-func _morph() -> float:
+func _morph(t: float) -> float:
 	if _icon == null:
 		return 0.0
-	return smoothstep(WHITE_FULL, MORPH_FULL, _t) * (1.0 - smoothstep(MORPH_BACK, WHITE_FADE, _t))
+	return smoothstep(WHITE_FULL, MORPH_FULL, t)
 
 
-## His current frame as a white silhouette, morphing into the icon.
-func _update_white(morph: float) -> void:
+## 0 = white, 1 = the icon's colors.
+func _tint(t: float) -> float:
+	return smoothstep(COLOR_IN, HALF, t)
+
+
+## His current frame as a white silhouette, morphing into the icon, which then gets its colors back.
+func _update_white(t: float, morph: float) -> void:
 	if _white == null or not is_instance_valid(_white):
 		return
-	var amount := _white_amount()
+	var amount := _white_amount(t)
 	var texture := _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
 	var shape := _opaque_rect(_sprite.animation, _sprite.frame)
 	_white.visible = amount > 0.001 and texture != null and shape.size.x > 0.0
@@ -342,14 +358,18 @@ func _update_white(morph: float) -> void:
 	_white_material.set_shader_parameter(&"icon_rect", _vec4(icon_rect))
 	_white_material.set_shader_parameter(&"area", _vec4(area))
 	_white_material.set_shader_parameter(&"morph", morph)
+	_white_material.set_shader_parameter(&"tint", _tint(t) if morph > 0.999 else 0.0)
 	_white_material.set_shader_parameter(&"amount", amount)
 
 
-## Where the icon's shape goes, in his space: centered on his body.
+## Where the icon goes, in his space: ICON_SIZE once he's shrunk, standing on his feet, centered on his body.
 func _icon_rect_in_body() -> Rect2:
 	var tex_size := _icon.get_size()
-	var size := tex_size * (ICON_SIZE * minf(_size.x, _size.y) / maxf(tex_size.x, tex_size.y)) / _base_scale.abs()
+	var size := tex_size * (ICON_SIZE * minf(_size.x, _size.y) / maxf(tex_size.x, tex_size.y)) / (_base_scale.abs() * SHRINK)
 	var center := (_center - _feet) / _base_scale
+	# His origin is his feet once pivoted: the icon stands on them
+	if _pivoted:
+		center.y = -size.y * 0.5
 	return Rect2(center - size * 0.5, size)
 
 
@@ -371,20 +391,17 @@ static func _vec4(rect: Rect2) -> Vector4:
 
 func _melt_frame(t: float) -> int:
 	var last: int = MELT_FRAMES.size() - 1
-	if t >= REFORM_START:
-		var back := int((t - REFORM_START) / REFORM_STEP)
-		return MELT_FRAMES[maxi(last - back, 0)]
 	return MELT_FRAMES[mini(int(t / MELT_STEP), last)]
 
 
 ## Angle of the spin at time t. Speed rises as s² up to the peak, then falls as (1 - s)²,
-## so it ends exactly after TURNS full turns (facing front) and smoothly comes to a stop.
+## so it stops exactly after TURNS full turns, facing front.
 func _spin_angle(t: float) -> float:
 	if t <= SPIN_START:
 		return 0.0
 	var up := SPIN_PEAK - SPIN_START
-	var down := SPIN_END - SPIN_PEAK
-	var peak_speed := 3.0 * TURNS * TAU / (SPIN_END - SPIN_START)
+	var down := SPIN_STOP - SPIN_PEAK
+	var peak_speed := 3.0 * TURNS * TAU / (SPIN_STOP - SPIN_START)
 	if t <= SPIN_PEAK:
 		var s := (t - SPIN_START) / up
 		return peak_speed * up * s * s * s / 3.0

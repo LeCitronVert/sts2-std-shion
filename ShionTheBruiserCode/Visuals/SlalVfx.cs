@@ -12,7 +12,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Visuals;
 /// <item>Elaborate Flourish: Slal whirls on herself with colorful streaks (scenes/fx/whirl.tscn).</item>
 /// <item>Anvil Gag / Funny Gag: an anvil or a flower pot falls on the target's head (scenes/fx/falling_gag.tscn),
 /// leaving it a bit flatter for the rest of the combat (builds up with every gag, the anvil 3x more).</item>
-/// <item>Forms: Slal spins Paper Mario style, turns white and morphs into the Form's icon, then back, and reforms
+/// <item>Forms: Slal spins Paper Mario style, turns white and morphs into the Form's icon, holds it in color, then all backwards
 /// (scenes/fx/form_shift.tscn, played by SlalFormShiftSingleton).</item>
 /// </list>
 /// </summary>
@@ -27,13 +27,13 @@ public static class SlalVfx
     public const float WhirlTime = 0.75f;
 
     /// <summary>Time the Form shapeshift lasts (form_shift.gd's DURATION).</summary>
-    public const float FormShiftTime = 1.3f;
+    public const float FormShiftTime = 1.91f;
 
     /// <summary>
-    /// When the Form card resolves during the shapeshift: a bit after he starts turning back into himself
-    /// (form_shift.gd's MORPH_BACK, 0.72).
+    /// When the Form card resolves during the shapeshift: a bit after he starts spinning back
+    /// (form_shift.gd: DURATION - SPIN_STOP, 1.21).
     /// </summary>
-    public const float FormShiftResolveTime = 0.8f;
+    public const float FormShiftResolveTime = 1.3f;
 
     private static readonly StringName FormShiftMeta = "slal_form_shift";
 
@@ -91,7 +91,8 @@ public static class SlalVfx
     }
 
     /// <summary>
-    /// Slal plays a Form: he spins and morphs into the Form's <paramref name="icon"/> (just flashes white without one).
+    /// Slal plays a Form: he spins and turns into the Form's <paramref name="icon"/> for a moment (just spins white
+    /// without one).
     /// Ends any shapeshift still going on first. Returns false if nothing was shown (then there's nothing to wait for).
     /// </summary>
     public static bool PlayFormShift(Creature creature, Texture2D? icon)
