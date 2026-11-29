@@ -7,7 +7,7 @@ ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
 ::res://bin/::1781941777
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1795976197
+::res://bin/ExportRelease/net9.0/publish/::1795976503
 ShionTheBruiser.deps.json::JSON::-1::1795976197::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
@@ -23,7 +23,7 @@ abby_cry.mp3::AudioStreamMP3::5378262688525908553::1783257218::1783257373::1::::
 all_clear.mp3::AudioStreamMP3::7015707255162779391::1794316663::1794317003::1::::<><><>0<>0<>550aee8996115eb5e3dbc8a4b4453f2d<>res://.godot/imported/all_clear.mp3-b8b22b40254f4d25ac48afd4f118e873.mp3str::
 egg_panic.mp3::AudioStreamMP3::8892629269359476523::1794316663::1794317003::1::::<><><>0<>0<>0b3d9ff419d50b34822f52deb69a9ed4<>res://.godot/imported/egg_panic.mp3-3aa5e82413fd9478dd41ae786fca7d50.mp3str::
 egg_reverie.mp3::AudioStreamMP3::2467836808736275944::1794316663::1794317003::1::::<><><>0<>0<>cc53b2c8522fa6cbdeea3b8f0d088ed1<>res://.godot/imported/egg_reverie.mp3-9bf48a853ee0e54aace9e3de250689e8.mp3str::
-::res://ShionTheBruiser/audio/sfx/::1795974980
+::res://ShionTheBruiser/audio/sfx/::1795976201
 bubble_inhale.mp3::AudioStreamMP3::4911614502362221929::1795974980::1795976201::1::::<><><>0<>0<>a7670a95a10590bfd6bc8db06d4827a9<>res://.godot/imported/bubble_inhale.mp3-7b1ec9dd14b01245e37f9448fe33748c.mp3str::
 bubble_shield_noise.mp3::AudioStreamMP3::6764331681270360463::1795974980::1795976201::1::::<><><>0<>0<>56e250babcf8e6c434715679610a354d<>res://.godot/imported/bubble_shield_noise.mp3-5cf29ab9c337d6a12ff8421c74e7c23f.mp3str::
 confusion_bowling.mp3::AudioStreamMP3::4153081571096850742::1793453037::1793464780::1::::<><><>0<>0<>fc97d7249487d300f0fb3d8a02acee51<>res://.godot/imported/confusion_bowling.mp3-2705cab83dae997481d70474804fb493.mp3str::
@@ -1600,7 +1600,7 @@ self_discovery.png::CompressedTexture2D::8346863196723251385::1793360676::179336
 self_discovery_packed.png::CompressedTexture2D::4305416159870960910::1793360681::1793360885::1::::<><><>0<>0<>d311c4c4e217fbe06ac699835080885e<>res://.godot/imported/self_discovery_packed.png-90bfae009a9fa1a3cf294c6b2ad0ba18.ctex::
 the_factory.png::CompressedTexture2D::884245598500633852::1793360676::1793360885::1::::<><><>0<>0<>94502460c48e336b447fe2401b5680f2<>res://.godot/imported/the_factory.png-ec10d2a78dd50bcf6d63576da6c56a15.ctex::
 the_factory_packed.png::CompressedTexture2D::159820803102676294::1793360681::1793360885::1::::<><><>0<>0<>587767b3da494ebf2f5d3cabaff9e354<>res://.godot/imported/the_factory_packed.png-b892b27b53fe80510c53015e6a13eb10.ctex::
-::res://ShionTheBruiser/images/ui/::1795974980
+::res://ShionTheBruiser/images/ui/::1795976201
 bubble_shield.png::CompressedTexture2D::4010292768088875955::1795974980::1795976201::1::::<><><>0<>0<>91e1670e55f9f0e42426bc6ab16f58ac<>res://.godot/imported/bubble_shield.png-dbb15fabdb511ab85255dd5649f1d3b8.ctex::
 ring.png::CompressedTexture2D::5670952114018412662::1794316663::1794317003::1::::<><><>0<>0<>232417d0600f94d4f884bf655701188e<>res://.godot/imported/ring.png-db6af635673e6046e478fa3f151adf52.ctex::
 ring_lockout.png::CompressedTexture2D::4871831438839597206::1795970001::1795970164::1::::<><><>0<>0<>84408e65acbfe5f0468876e540e011a2<>res://.godot/imported/ring_lockout.png-ab6cb7eb576aad9d57dbef99531ff849.ctex::
@@ -2776,7 +2776,7 @@ DamageCapVar.cs::CSharpScript::6621522850874298219::1782151646::0::1::::<><><>0<
 HasTargetVar.cs::CSharpScript::3245866986048990123::1794597728::0::1::::<><><>0<>0<><>::
 InCombatPowerAmountVar.cs::CSharpScript::2379550944823328950::1794597728::0::1::::<><><>0<>0<><>::
 PatchUpVar.cs::CSharpScript::3704163300152184645::1794938589::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Visuals/::1795975470
+::res://ShionTheBruiserCode/Visuals/::1795976201
 AnimationRestartPatch.cs::CSharpScript::4570962197437255581::1794657725::0::1::::<><><>0<>0<><>::
 BloodHealthBarPatch.cs::CSharpScript::7948626422957363071::1794136669::0::1::::<><><>0<>0<><>::
 ChaosEmeraldsScreen.cs::CSharpScript::2715992751403064611::1794316554::0::1::::<><><>0<>0<><>::
