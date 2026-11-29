@@ -253,12 +253,13 @@ public static class EmeraldWheelUi
             {
                 var relic = EmeraldWheel.Relic(player, color);
                 var used = relic is { UsedThisCombat: true };
-                // Used up: only that text, the card preview hid it
-                if (!used) tips.Add(HoverTipFactory.FromCard(ChaosEmeraldHelper.EmeraldPowerCard(color)));
+                var seized = relic != null && !used && StrifeArchitect.IsSeized(player, color);
+                // Used up / stolen: only that text, the card preview hid it
+                if (!used && !seized) tips.Add(HoverTipFactory.FromCard(ChaosEmeraldHelper.EmeraldPowerCard(color)));
                 // Same lines as the emerald relic's tooltip in the Act 4 Architect fight (stolen / back / used up)
                 string? key = relic == null ? "SHIONTHEBRUISER-EMERALD_WHEEL_MISSING.description"
                     : used ? "SHIONTHEBRUISER-EMERALD_WHEEL_USED.description"
-                    : StrifeArchitect.IsSeized(player, color) ? "SHIONTHEBRUISER-EMERALD_WHEEL_STOLEN.description"
+                    : seized ? "SHIONTHEBRUISER-EMERALD_WHEEL_STOLEN.description"
                     : StrifeArchitect.InArchitectFight(player) ? "SHIONTHEBRUISER-EMERALD_WHEEL_BACK.description"
                     : null;
                 if (key != null) tips.Add(new HoverTip(new LocString("static_hover_tips", key)));
