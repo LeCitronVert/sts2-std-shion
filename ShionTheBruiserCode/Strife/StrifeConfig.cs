@@ -95,8 +95,11 @@ public static class StrifeConfig
     /// <summary>Rings each held Chaos Emerald gives whenever you deal damage to an enemy in an Elite or Boss fight.</summary>
     public const int RingsPerEmeraldOnEliteDamage = 1;
 
-    /// <summary>Rings each Emerald passive spends whenever it applies (it doesn't apply below this).</summary>
+    /// <summary>Rings each Emerald passive spends the first time it applies in a fight (it doesn't apply below its cost).</summary>
     public const int RingsPerPassiveUse = 1;
+
+    /// <summary>How much an Emerald passive's Ring cost goes up each time it applies (resets every fight).</summary>
+    public const int PassiveRingCostIncrease = 1;
 
     // ── Perfected Design (summoned bosses only, since 2026-11-29) ────────────
 

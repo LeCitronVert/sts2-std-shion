@@ -2503,3 +2503,20 @@ Setup: re-export the pck in MegaDot. New images to import: `images/valkyrs/*.png
 - The yoink happens at the start of the first player turn (after the fight-start passives). Before that, the Emeralds aren't "stolen" (that only matters for tooltips). The line uses the Architect's MonsterAi RNG, so every client sees the same one.
 - `StrifeConfig`: `RingsDivisorOnHit` removed. Added `RingsPerEmeraldOnEliteDamage` (1), `RingsPerPassiveUse` (1) and `YoinkLineCount` (5).
 - The "used up" grey line and greyed relic apply in every fight, not just the Architect's. Only the stolen / got-it-back lines are Architect-only.
+
+## 2026-11-29: Escalating passive Ring cost, Argue tooltip, Punch Parry check
+
+**Emerald passives**
+- [ ] Each passive costs 1 Ring the first time it applies in a fight, then 1 more each time after (1, 2, 3...). Each passive counts on its own.
+- [ ] With fewer Rings than its current cost, it does nothing (Vision doesn't reduce damage, Ivy doesn't poison, etc.).
+- [ ] The passive's tooltip shows its current cost; out of combat (relic / power descriptions) the rule is explained in words.
+- [ ] A passive's icon hides while you can't afford it and comes back once you have enough Rings (gaining Rings, Slow refunds, etc.). Passives with different costs show / hide separately.
+- [ ] Next fight: every cost is back to 1.
+
+**Argue**
+- [ ] Every card / power whose tooltips list Argue also shows the Bad Faith tooltip right after it (Mana Drain, Talking Is a Free Action, Mismatched Magic...). No duplicate on cards that already list Bad Faith.
+
+**Decisions I made**
+- The cost goes up before the Rings are spent, so the icon refresh after spending already uses the new cost.
+- `StrifeConfig`: added `PassiveRingCostIncrease` (1). `RingsPerPassiveUse` is now the starting cost.
+- Punch Parry: no change. Its only "extra damage" effect is the Strength loss, which only affects Attack damage (powered) and ends with the turn. Hyper-Destructive Bouncing Ball deals Unpowered damage at the start of your turn, so Strength never touched it. Its "if you have not played an Attack" check also only looks at Attack cards played, not damage dealt.

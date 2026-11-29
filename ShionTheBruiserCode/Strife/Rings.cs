@@ -16,7 +16,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// hit that would make you lose HP makes you lose none; you lose ALL your Rings instead, however much damage it was.
 /// Other damage (HP loss, powers, your own) isn't affected. With <see cref="SuperFormPower"/>, that protection can be
 /// turned off and back on from the Emerald wheel; without it, it's always on.
-/// The Emerald passives spend 1 Ring each time they apply (<see cref="Spend"/>), and don't apply without one.
+/// The Emerald passives spend their Ring cost each time they apply (<see cref="Spend"/>), and it goes up by 1 each time.
 /// Rings only last for the fight: whatever is left when a fight is won becomes Gold (<see cref="RingsToGoldSingleton"/>).
 /// Gained from Emerald Powers, the Chaos Emeralds (damage in Elite / Boss fights), Yellow Emerald (Slow), the Architect
 /// fight and the Chaos Emeralds' Act 4 shrine.

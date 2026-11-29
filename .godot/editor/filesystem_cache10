@@ -7,8 +7,8 @@ ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
 ::res://bin/::1781941777
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1795955223
-ShionTheBruiser.deps.json::JSON::-1::1795948763::0::1::::<><><>0<>0<><>::
+::res://bin/ExportRelease/net9.0/publish/::1795965596
+ShionTheBruiser.deps.json::JSON::-1::1795965596::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
 ::res://ci/::1794598486
@@ -2717,11 +2717,12 @@ ShionCritSingleton.cs::CSharpScript::3951621572379558951::1795020717::0::1::::<>
 SlalApparenceSingleton.cs::CSharpScript::6424703020693251239::1795785639::0::1::::<><><>0<>0<><>::
 SlalFormShiftSingleton.cs::CSharpScript::4099306422316713328::1795951997::0::1::::<><><>0<>0<><>::
 TeamBlastSingleton.cs::CSharpScript::5790765917409709916::1795020717::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Strife/::1795955138
+::res://ShionTheBruiserCode/Strife/::1795956203
 ArchitectDamageBar.cs::CSharpScript::4986802641182675709::1795875811::0::1::::<><><>0<>0<><>::
 BodyOrbit.cs::CSharpScript::822191477551430028::1795955138::0::1::::<><><>0<>0<><>::
-EmeraldOrbit.cs::CSharpScript::7767496604608315186::1795955149::0::1::::<><><>0<>0<><>::
-EmeraldWheel.cs::CSharpScript::2068825982268298241::1795954118::0::1::::<><><>0<>0<><>::
+EmeraldOrbit.cs::CSharpScript::7767496604608315186::1795955909::0::1::::<><><>0<>0<><>::
+EmeraldPassiveIconPatch.cs::CSharpScript::8319804096678645735::1795956203::0::1::::<><><>0<>0<><>::
+EmeraldWheel.cs::CSharpScript::2068825982268298241::1795955441::0::1::::<><><>0<>0<><>::
 ImpatienceIndicator.cs::CSharpScript::6579290447853137301::1794321772::0::1::::<><><>0<>0<><>::
 Rings.cs::CSharpScript::7835080170979770365::1795954171::0::1::::<><><>0<>0<><>::
 RingScatter.cs::CSharpScript::8167519024606702439::1795954171::0::1::::<><><>0<>0<><>::

@@ -29,19 +29,21 @@ internal static class EmeraldPowerIcons
 // ═════════════════════════════════════════════════════════════════════════════
 //  Passives: each held Chaos Emerald applies its passive at the start of every fight (ChaosEmeraldRelic).
 //  Playing that emerald's Emerald Power (its Burst) turns the passive off from the start of your next turn.
-//  Since 2026-11-29: a passive only applies while you have at least 1 Ring, and spends 1 Ring each time it does.
+//  Since 2026-11-29: a passive only applies while you have enough Rings for it, and spends them each time it does.
+//  Each passive's cost starts at 1 and goes up by 1 every time it applies (per fight: the passive is re-applied each fight).
 // ═════════════════════════════════════════════════════════════════════════════
 
 /// <summary>
 /// A Chaos Emerald's passive (applied by <see cref="Relics.ChaosEmeraldRelic"/> at the start of each fight). Playing its
 /// Emerald Power (<see cref="EmeraldPowerCard"/>) calls <see cref="TurnOffNextTurn"/>: it stays on for the rest of this
 /// turn, then is removed at the start of the owner's next turn.
-/// Each time it applies, it spends <see cref="StrifeConfig.RingsPerPassiveUse"/> Ring(s) (<see cref="TrySpendRings"/>);
-/// without them, it does nothing.
+/// Each time it applies, it spends <see cref="RingCost"/> Ring(s) (<see cref="TrySpendRings"/>), then that cost goes up by
+/// <see cref="StrifeConfig.PassiveRingCostIncrease"/>; without enough Rings, it does nothing.
 /// </summary>
 public abstract class EmeraldPassive : ShionTheBruiserPower
 {
     public const string EndingKey = "Ending";
+    public const string RingCostKey = "RingCost";
 
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
@@ -53,9 +55,13 @@ public abstract class EmeraldPassive : ShionTheBruiserPower
     public override string CustomPackedIconPath => EmeraldPowerIcons.Path(IconName);
     public override string CustomBigIconPath => EmeraldPowerIcons.Path(IconName);
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar(EndingKey, 0)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [new DynamicVar(EndingKey, 0), new DynamicVar(RingCostKey, StrifeConfig.RingsPerPassiveUse)];
 
     public bool Ending => DynamicVars[EndingKey].BaseValue > 0;
+
+    /// <summary>Rings this passive needs (and spends) the next time it applies.</summary>
+    public int RingCost => (int)DynamicVars[RingCostKey].BaseValue;
 
     public void TurnOffNextTurn()
     {
@@ -91,11 +97,21 @@ public abstract class EmeraldPassive : ShionTheBruiserPower
     }
 
     /// <summary>Whether the owner has enough Rings for this passive to apply (pure: safe in Modify*/preview hooks).</summary>
-    protected bool HasRings => Rings.Get(Owner) >= StrifeConfig.RingsPerPassiveUse;
+    public bool HasRings => Rings.Get(Owner) >= RingCost;
 
-    /// <summary>Spends this passive's Ring(s); false (nothing spent) if there aren't enough. Real game paths only.</summary>
-    protected Task<bool> TrySpendRings(PlayerChoiceContext choiceContext) =>
-        Rings.Spend(choiceContext, Owner, StrifeConfig.RingsPerPassiveUse);
+    /// <summary>
+    /// Spends this passive's Ring(s) and raises its cost; false (nothing spent) if there aren't enough. Real game paths
+    /// only. The cost goes up before the Rings are spent, so the icon refresh that spending triggers sees the new cost.
+    /// </summary>
+    protected async Task<bool> TrySpendRings(PlayerChoiceContext choiceContext)
+    {
+        var cost = RingCost;
+        if (Rings.Get(Owner) < cost) return false;
+        AssertMutable();
+        DynamicVars[RingCostKey].BaseValue = cost + StrifeConfig.PassiveRingCostIncrease;
+        InvokeDisplayAmountChanged();
+        return await Rings.Spend(choiceContext, Owner, cost);
+    }
 
     /// <summary>The Emerald Power cards themselves never trigger "first card / Power you play" passives.</summary>
     protected static bool IsEmeraldPower(CardModel card) => card is EmeraldPowerCard;
