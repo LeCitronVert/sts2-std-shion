@@ -25,8 +25,8 @@ public static class ChaosEmeraldHelper
     public static readonly ChaosEmeraldColor[] AllColors = Enum.GetValues<ChaosEmeraldColor>();
 
     /// <summary>
-    /// Whether the player already used Seek this run. Saved with the run. Since 2026-11-29 it no longer limits Seek
-    /// (see <see cref="CanSeek"/>); kept so saves still load it.
+    /// Whether the player already used Seek this run. Saved with the run. Limits Seek to once per run, unless the player
+    /// has the multi-Seek epoch (see <see cref="CanSeek"/>).
     /// </summary>
     public static readonly SavedSpireField<Player, bool> HasSought = new(() => false, "ChaosEmeraldSought");
 
@@ -97,8 +97,24 @@ public static class ChaosEmeraldHelper
         return AllColors.Where(c => !held.Contains(c) && !pending.Contains(c)).ToList();
     }
 
-    /// <summary>Since 2026-11-29: Seek is offered at every rest site while the player doesn't hold all seven Emeralds.</summary>
-    public static bool CanSeek(Player player) => HeldColors(player).Count < AllColors.Length && SeekableColors(player).Count > 0;
+    /// <summary>
+    /// Whether the player revealed <see cref="Timeline.DreamersTodo1Epoch"/> (beat the Act 4 Architect). Reads the
+    /// player's own unlock state from the run (synced in multiplayer and saved with the run), so every client agrees.
+    /// </summary>
+    public static bool CanSeekMultiple(Player player) =>
+        Timeline.EpochProgress.IsRevealed(player.UnlockState, MegaCrit.Sts2.Core.Timeline.EpochModel.GetId<Timeline.DreamersTodo1Epoch>());
+
+    /// <summary>
+    /// Since 2026-11-30, two modes:
+    /// <list type="bullet">
+    /// <item>Default: once per run, only while the player doesn't hold their own character's Emerald (it's the one sought).</item>
+    /// <item>With <see cref="CanSeekMultiple"/>: the 11-29 Seek wheel, at every rest site while some Emerald can still be
+    /// sought.</item>
+    /// </list>
+    /// </summary>
+    public static bool CanSeek(Player player) => CanSeekMultiple(player)
+        ? SeekableColors(player).Count > 0
+        : !HasSought.Get(player) && SeekableColors(player).Contains(ColorFor(player));
 
     // ── Elite challenges ─────────────────────────────────────────────────────
 

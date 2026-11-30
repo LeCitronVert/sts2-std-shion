@@ -986,7 +986,7 @@
     "SHIONTHEBRUISER-FRY_SACRED_BOW_AND_ARROWS.description": "Your partner [gold]Shoots[/gold] an Arrow for {Damage:diff()} damage X times.",
     "SHIONTHEBRUISER-FRY_SACRED_BOW_AND_ARROWS.partnerDescription": "[gold]Shoot[/gold] an Arrow for {Damage:diff()} damage {Shots:diff()} {Shots:plural:time|times}.",
     "SHIONTHEBRUISER-EMERALD_POWER_SLOW.title": "Slow",
-    "SHIONTHEBRUISER-EMERALD_POWER_SLOW.description": "This turn, gain [gold]Rings[/gold] equal to {Multiplier:cond:>1?twice |}the damage you deal.",
+    "SHIONTHEBRUISER-EMERALD_POWER_SLOW.description": "Apply [gold]Slow[/gold] to ALL enemies this turn. Add [blue]{SlowBonus}%[/blue] to their [gold]Slow[/gold].",
     "SHIONTHEBRUISER-EMERALD_POWER_AVATAR.title": "Avatar",
     "SHIONTHEBRUISER-EMERALD_POWER_AVATAR.description": "Gain {Energy:energyIcons()}.\nChoose a card in your [gold]Hand[/gold]. It becomes an X-cost card with [gold]Replay[/gold] X until you play it.",
     "SHIONTHEBRUISER-EMERALD_POWER_AVATAR.selectionScreenPrompt": "Choose a card to become X-cost with Replay X.",

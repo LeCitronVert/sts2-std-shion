@@ -9,18 +9,17 @@ using ShionTheBruiser.ShionTheBruiserCode.Enums;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Base class of the Chaos Emerald cards (all Powers): each one is its emerald's Burst. The Emerald Power keyword: gain
-/// 10 Rings, and that emerald's passive (<see cref="EmeraldPassive"/>) turns off from the start of your next turn;
-/// always Retained. Since 2026-11-29 they're only picked from the Emerald wheel (<see cref="Strife.EmeraldWheel"/>, shown
-/// in every fight while you hold an emerald), each once per fight, into your Hand. They cost energy, except when picked in
-/// Super Form, which makes that copy free.
+/// Base class of the Chaos Emerald cards (all Powers): each one is its emerald's Burst. The Emerald Power keyword: that
+/// emerald's passive (<see cref="EmeraldPassive"/>) turns off from the start of your next turn; always Retained.
+/// Since 2026-11-30 they give no Rings, and they're shuffled into the Draw Pile at the start of each fight again
+/// (<see cref="Relics.ChaosEmeraldRelic"/>), except in the Act 4 Architect fight, where they're only picked from the
+/// Emerald wheel (<see cref="Strife.EmeraldWheel"/>), each once per fight, into your Hand. They cost energy, except when
+/// picked in Super Form, which makes that copy free.
 /// Water's copies and the "first card / Power you play" passives skip Emerald Powers.
 /// </summary>
 public abstract class EmeraldPowerCard(int cost, TargetType target) :
     ShionTheBruiserCard(cost, CardType.Power, CardRarity.Token, target)
 {
-    public const int RingsGained = 10;
-
     public abstract ChaosEmeraldColor Color { get; }
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [DreamersKeywords.EmeraldPower];
@@ -42,7 +41,6 @@ public abstract class EmeraldPowerCard(int cost, TargetType target) :
     {
         var creature = Owner.Creature;
         EmeraldPassive.Get(creature, Color)?.TurnOffNextTurn();
-        await Rings.Gain(choiceContext, creature, RingsGained);
         await OnEmeraldPlay(choiceContext, play);
     }
 

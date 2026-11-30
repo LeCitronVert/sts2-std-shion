@@ -22,11 +22,11 @@ using ShionTheBruiser.ShionTheBruiserCode.Relics;
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// The Emerald wheel (like Sonic Superstars). Since 2026-11-29 it's shown in every fight while you hold at least one Chaos
-/// Emerald, and it's the only way to get Emerald Powers: each held Emerald's power can be added to your Hand once per
-/// fight (they no longer come back when an enemy dies). They cost their usual energy, except in Super Form
-/// (<see cref="SuperFormPower"/>), where they're free. The top section turns the Rings' damage protection off and on; it's
-/// locked without Super Form (which only the <see cref="SuperForm"/> relic gives).
+/// The Emerald wheel (like Sonic Superstars). Since 2026-11-30 it's only shown in the Act 4 Architect fight (in every
+/// other fight the Emerald Powers are shuffled into the Draw Pile, see <see cref="ChaosEmeraldRelic"/>). There, each held
+/// Emerald's power can be added to your Hand once per fight (they don't come back when an enemy dies). They cost their
+/// usual energy, except in Super Form (<see cref="SuperFormPower"/>), where they're free. The top section turns the Rings'
+/// damage protection off and on; it's locked without Super Form (which only the <see cref="SuperForm"/> relic gives).
 /// The pick state lives on each <see cref="ChaosEmeraldRelic"/> (<see cref="ChaosEmeraldRelic.UsedThisCombat"/>).
 /// </summary>
 public static class EmeraldWheel
@@ -50,8 +50,12 @@ public static class EmeraldWheel
     public static ChaosEmeraldRelic? Relic(Player player, ChaosEmeraldColor color) =>
         player.Relics.OfType<ChaosEmeraldRelic>().FirstOrDefault(r => r.Color == color);
 
+    /// <summary>Since 2026-11-30 the wheel only exists in the Act 4 Architect fight.</summary>
+    public static bool IsAvailable(Player player) =>
+        StrifeArchitect.InArchitectFight(player) && ChaosEmeraldHelper.HeldColors(player).Count > 0;
+
     public static bool CanPick(Player player, ChaosEmeraldColor color) =>
-        player.Creature.CombatState != null && Relic(player, color) is { UsedThisCombat: false } &&
+        IsAvailable(player) && Relic(player, color) is { UsedThisCombat: false } &&
         !StrifeArchitect.IsSeized(player, color);
 
     /// <summary>Asks for the choice through the action queue: it runs at the same point on every client.</summary>
@@ -196,7 +200,7 @@ public static class EmeraldWheelUi
         string? shownState = null;
 
         bool CanUse() =>
-            CombatManager.Instance.IsInProgress && player.Creature.IsAlive && ChaosEmeraldHelper.HeldColors(player).Count > 0;
+            CombatManager.Instance.IsInProgress && player.Creature.IsAlive && EmeraldWheel.IsAvailable(player);
 
         string State()
         {

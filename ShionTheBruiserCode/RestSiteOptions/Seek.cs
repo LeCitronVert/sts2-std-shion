@@ -22,10 +22,13 @@ using ShionTheBruiser.ShionTheBruiserCode.Strife;
 namespace ShionTheBruiser.ShionTheBruiserCode.RestSiteOptions;
 
 /// <summary>
-/// Chaos Emerald sidequest, step 1. Since 2026-11-29: offered at every rest site while the player doesn't hold all
-/// seven Emeralds. Opens the Seek wheel (<see cref="SeekWheelUi"/>): pick one or more Emeralds you don't have, confirm
-/// with the green checkmark, and get ONE Emerald Challenge card holding all of their challenges (and Emeralds).
-/// Closing the wheel cancels (the rest site option isn't used).
+/// Chaos Emerald sidequest, step 1. Since 2026-11-30, two modes (see <see cref="ChaosEmeraldHelper.CanSeek"/>):
+/// <list type="bullet">
+/// <item>Default: once per run, adds an Emerald Challenge for your own character's Emerald (no wheel, legacy mask 0).</item>
+/// <item>With the multi-Seek epoch (<see cref="ChaosEmeraldHelper.CanSeekMultiple"/>): at every rest site, opens the Seek
+/// wheel (<see cref="SeekWheelUi"/>): pick one or more Emeralds you don't have, confirm with the green checkmark, and get
+/// ONE Emerald Challenge card holding all of their challenges (and Emeralds). Closing the wheel cancels.</item>
+/// </list>
 /// </summary>
 public class Seek(Player owner) : CustomRestSiteOption(owner)
 {
@@ -36,9 +39,24 @@ public class Seek(Player owner) : CustomRestSiteOption(owner)
     /// <summary>Bit set in the synced choice when the owner has all seven Emeralds unlocked in their save.</summary>
     private const int AllUnlockedBit = 1 << 7;
 
+    public override LocString Description => ChaosEmeraldHelper.CanSeekMultiple(Owner)
+        ? new LocString("rest_site_ui", $"OPTION_{OptionId}.descriptionMultiple")
+        : base.Description;
+
     public override async Task<bool> OnSelect()
     {
-        var choice = await SyncChoice();
+        var multiple = ChaosEmeraldHelper.CanSeekMultiple(Owner);
+        var choice = await SyncChoice(multiple);
+        if (!multiple)
+        {
+            // Own character's Emerald (mask 0); only the "all unlocked" bit matters
+            var own = Owner.RunState.CreateCard<SpecialStage>(Owner);
+            own.GrantsCombo = (choice & AllUnlockedBit) != 0;
+            ChaosEmeraldHelper.HasSought.Set(Owner, true);
+            CardCmd.PreviewCardPileAdd(await CardPileCmd.Add(own, PileType.Deck));
+            return true;
+        }
+
         var mask = choice & (AllUnlockedBit - 1);
         // Only Emeralds that can still be sought (checked again: the same on every client)
         var colors = SpecialStage.ColorsOf(mask).Intersect(ChaosEmeraldHelper.SeekableColors(Owner)).ToList();
@@ -54,10 +72,11 @@ public class Seek(Player owner) : CustomRestSiteOption(owner)
     }
 
     /// <summary>
-    /// The owner's client opens the wheel and broadcasts the picked Emeralds (bits 0-6, 0 = cancelled) and whether all
-    /// seven are unlocked in their local save (bit 7); every other client waits for that answer (like card choices).
+    /// The owner's client opens the wheel (<paramref name="multiple"/> only) and broadcasts the picked Emeralds (bits 0-6,
+    /// 0 = cancelled) and whether all seven are unlocked in their local save (bit 7); every other client waits for that
+    /// answer (like card choices).
     /// </summary>
-    private async Task<int> SyncChoice()
+    private async Task<int> SyncChoice(bool multiple)
     {
         var synchronizer = RunManager.Instance.PlayerChoiceSynchronizer;
         var choiceId = synchronizer.ReserveChoiceId(Owner);
@@ -67,8 +86,8 @@ public class Seek(Player owner) : CustomRestSiteOption(owner)
         int choice;
         if (LocalContext.IsMe(Owner) && RunManager.Instance.NetService.Type != NetGameType.Replay)
         {
-            var mask = await SeekWheelUi.Pick(Owner);
-            choice = mask | (mask != 0 && ChaosEmeraldHelper.AllUnlocked() ? AllUnlockedBit : 0);
+            var mask = multiple ? await SeekWheelUi.Pick(Owner) : 0;
+            choice = mask | ((mask != 0 || !multiple) && ChaosEmeraldHelper.AllUnlocked() ? AllUnlockedBit : 0);
             synchronizer.SyncLocalChoice(Owner, choiceId, PlayerChoiceResult.FromIndex(choice));
         }
         else

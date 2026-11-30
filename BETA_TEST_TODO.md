@@ -2587,3 +2587,50 @@ Changes
 ### Follow-up (2026-11-29)
 - [ ] Extra: the black and white is real now, with no white screen. The shader is built in code, so it doesn't depend on the pck any more.
 - [ ] After re-exporting the pck: Extra's text says "in reverse order", and Water shows its bubbles and plays its sounds (they never got into the old pck).
+
+## 48. Emeralds: back to the old rules + Architect epoch (2026-11-30)
+
+**Setup**
+- [ ] No new assets. The deleted `Strife/EmeraldPassiveIconPatch.cs` (+ `.uid`) only needs a normal rebuild.
+
+**Seek**
+- [ ] Without the new epoch: Seek shows once per run, only while you don't hold your own character's Emerald. No wheel: it adds an Emerald Challenge for your own Emerald (like before 11-29). Its text says "your Chaos Emerald".
+- [ ] After using it once, Seek is gone for the rest of the run (even if the challenge is still in your deck).
+- [ ] With the epoch: Seek works as on 11-29 (multi-pick wheel, every rest site while an Emerald can still be sought). Its text says "Pick any Chaos Emeralds…".
+- [ ] MP: a player with the epoch and one without each get their own mode, and their teammates see the same thing.
+
+**Epoch "TODO"**
+- [ ] Win a run that went through Act 4 (beat the Architect): the "TODO" epoch is obtained, in the Dreamers column (Invitation7, row 6, above Warm Embrace).
+- [ ] Losing in Act 4 doesn't obtain it. Its unlock info reads "Defeat the Architect in Act 4 to reveal this Epoch".
+- [ ] Next run after revealing it: Seek uses the wheel. (The run where you get it keeps the old mode: the unlock state is fixed at run start.)
+- [ ] Startup log: `[Epochs] Validated … 0 problem(s)` (placeholder portrait, slot not shared).
+
+**Passives**
+- [ ] Each held Emerald's passive always works from the start of each fight, with 0 Rings. No Ring cost, no number on its icon, no counter on the relic.
+- [ ] Playing its Burst still turns it off from your next turn on, for the rest of the fight.
+
+**Emerald Powers**
+- [ ] Outside the Architect fight: each held Emerald shuffles its Emerald Power into the Draw Pile at the start of each fight, normal cost. No Emerald wheel button.
+- [ ] Architect fight: no card in the Draw Pile, the wheel works as before (once per fight, free in Super Form, stolen / back / used lines).
+- [ ] Playing an Emerald Power gives no Rings (keyword text updated).
+
+**Rings**
+- [ ] Hitting enemies in Elite / Boss fights gives no Rings any more.
+- [ ] Rings only come from the Architect fight (starting Rings, damaging him, Act 4 shrine relic).
+- [ ] Unblocked attack damage is reduced by your Ring count. When some still gets through, Rings are divided by 10 (rounded down) and the lost ones scatter (RingScatter).
+- [ ] A hit fully absorbed by Rings costs no Rings.
+- [ ] No Ring Lockout anywhere. Super Form's protection toggle still works.
+
+**Yellow Chaos Emerald**
+- [ ] Passive: your Attack hits on an enemy with 0 Block deal 1 more damage (the card preview shows it too). An enemy with Block doesn't get it.
+- [ ] Burst (Slow, 1 cost): every enemy gets Slow this turn, starting at 30% (upgraded 50%), +10% per card you play as usual.
+- [ ] End of your turn: enemies that had no Slow before lose it. Enemies that already had their own Slow keep it (the bonus goes when their Slow resets at their turn start).
+- [ ] Artifact blocks it (nothing added). Slow visuals still play. MP: no desync.
+
+**Decisions I made**
+- Default Seek = your own character's Emerald, no wheel (your answer). Kill refresh of used Emerald Powers isn't back (your answer).
+- "Final fight" = the Act 4 Architect fight (`StrifeArchitect.InArchitectFight`), not "has Super Form".
+- Ring Lockout's code is kept but never applied (like trashed cards). Its loc entries stay.
+- `StrifeConfig`: `RingsDivisorOnHit` (10) is back. `RingsPerEmeraldOnEliteDamage`, `RingsPerPassiveUse` and `PassiveRingCostIncrease` were removed.
+- Yellow Burst: "add 30%" = 3 cards' worth on the game's Slow counter (10% each). Same target as Bullet (cast on Self, hits all enemies).
+- The epoch's check reads each player's run unlock state (`player.UnlockState`), so it's MP-safe and survives save/load. Name/text/art are placeholders: class `DreamersTodo1Epoch`, title and description "TODO", listed in MISSING_IMAGES.tsv.

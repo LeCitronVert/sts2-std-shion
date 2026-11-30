@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -15,15 +16,14 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// Rings: a buff of their own (not the player's Gold). Since 2026-11-29 (Sonic-style): with at least 1 Ring, an attack
-/// hit that would make you lose HP makes you lose none; you lose ALL your Rings instead, however much damage it was.
-/// Other damage (HP loss, powers, your own) isn't affected. With <see cref="SuperFormPower"/>, that protection can be
-/// turned off and back on from the Emerald wheel; without it, it's always on.
-/// The Emerald passives spend their Ring cost each time they apply (<see cref="Spend"/>), and it goes up by 1 each time.
+/// Rings: a buff of their own (not the player's Gold). Since 2026-11-30 (back to the 11-28 rule): unblocked attack damage
+/// you take is reduced by your Ring count (they aren't spent). When some of it still gets through, your Rings are divided
+/// by <see cref="StrifeConfig.RingsDivisorOnHit"/> (rounded down), with the <see cref="RingScatter"/> visual for the lost
+/// ones. Other damage (HP loss, powers, your own) isn't affected. With <see cref="SuperFormPower"/>, that protection can
+/// be turned off and back on from the Emerald wheel; without it, it's always on.
 /// Rings only last for the fight: whatever is left when a fight is won becomes Gold (<see cref="RingsToGoldSingleton"/>).
-/// Gained from Emerald Powers, the Chaos Emeralds (damage in Elite / Boss fights), Yellow Emerald (Slow), the Architect
-/// fight and the Chaos Emeralds' Act 4 shrine.
-/// Losing them to a hit also gives you <see cref="RingLockout"/> (since 2026-11-29).
+/// Since 2026-11-30 they're only gained in the Act 4 Architect fight: his starting Rings, damaging him, and the Chaos
+/// Emeralds' Act 4 shrine. (Emerald Powers, Elite / Boss hits and the Yellow Emerald no longer give any.)
 /// Shown in the top bar (<see cref="RingTopBar"/>) and on the health bar (<see cref="RingHealthBarPatch"/>).
 /// </summary>
 public sealed class Rings : ShionTheBruiserPower
@@ -35,10 +35,10 @@ public sealed class Rings : ShionTheBruiserPower
     public override string CustomPackedIconPath => RingVisuals.RingIconPath;
     public override string CustomBigIconPath => RingVisuals.RingIconPath;
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<RingLockout>()];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Divisor", StrifeConfig.RingsDivisorOnHit)];
 
-    /// <summary>This hit was absorbed: every Ring is lost once it's resolved.</summary>
-    private bool _pendingLoseAll;
+    /// <summary>Some attack damage got through this hit: the Rings are divided once it's resolved.</summary>
+    private bool _pendingDivide;
 
     public static int Get(Creature? creature) => creature?.GetPowerAmount<Rings>() ?? 0;
 
@@ -48,22 +48,8 @@ public sealed class Rings : ShionTheBruiserPower
 
     public static async Task Gain(PlayerChoiceContext choiceContext, Creature creature, decimal amount)
     {
-        if (amount <= 0 || creature.IsDead || creature.CombatState is null || creature.HasPower<RingLockout>()) return;
+        if (amount <= 0 || creature.IsDead || creature.CombatState is null) return;
         await PowerCmd.Apply<Rings>(choiceContext, creature, amount, creature, null);
-    }
-
-    /// <summary>
-    /// Spends <paramref name="amount"/> Rings if the creature has that many; returns whether it did. Real game paths only
-    /// (never from a Modify*/preview hook).
-    /// </summary>
-    public static async Task<bool> Spend(PlayerChoiceContext choiceContext, Creature creature, int amount)
-    {
-        if (amount <= 0) return true;
-        if (creature.GetPower<Rings>() is not { } rings || rings.Amount < amount) return false;
-        RingScatter.Play(creature, amount);
-        if (rings.Amount == amount) await PowerCmd.Remove(rings);
-        else await PowerCmd.ModifyAmount(choiceContext, rings, -amount, null, null);
-        return true;
     }
 
     // Only called by real damage (not by previews), so tracking the hit here is safe
@@ -71,23 +57,25 @@ public sealed class Rings : ShionTheBruiserPower
     {
         if (target != Owner || amount <= 0 || dealer == Owner || !props.IsPoweredAttack() || !IsProtecting(Owner)) return amount;
 
-        _pendingLoseAll = true;
-        return 0m;
+        var left = Math.Max(0m, amount - Amount);
+        if (left > 0) _pendingDivide = true;
+        return left;
     }
 
     public override async Task AfterModifyingHpLostAfterOsty()
     {
-        if (!_pendingLoseAll) return;
-        _pendingLoseAll = false;
+        if (!_pendingDivide) return;
+        _pendingDivide = false;
         Flash();
-        RingScatter.Play(Owner, Amount);
-        var owner = Owner;
-        await PowerCmd.Remove(this);
-        await RingLockout.ApplyAfterRingLoss(owner);
+        var remaining = Amount / StrifeConfig.RingsDivisorOnHit;
+        RingScatter.Play(Owner, Amount - remaining);
+        if (remaining <= 0) await PowerCmd.Remove(this);
+        else await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), this, remaining - Amount, null, null);
     }
 }
 
 /// <summary>
+/// UNUSED since 2026-11-30 (the user dropped Ring Lockout; kept in case it comes back, nothing applies it any more).
 /// Ring Lockout (since 2026-11-29): a debuff you get when an unblocked hit makes you lose your Rings
 /// (<see cref="Rings.AfterModifyingHpLostAfterOsty"/>). While you have it you can't gain Rings in any way: it zeroes
 /// every Rings application or increase (<see cref="TryModifyPowerAmountReceived"/>), and <see cref="Rings.Gain"/> skips it.
@@ -102,7 +90,6 @@ public sealed class RingLockout : ShionTheBruiserPower
     public override string CustomPackedIconPath => RingVisuals.RingLockoutIconPath;
     public override string CustomBigIconPath => RingVisuals.RingLockoutIconPath;
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<Rings>()];
 
     /// <summary>How many times each creature lost its Rings to a hit, per fight (keyed by the fight's combat state).</summary>
     private static readonly ConditionalWeakTable<ICombatState, Dictionary<Creature, int>> TimesLockedOut = new();

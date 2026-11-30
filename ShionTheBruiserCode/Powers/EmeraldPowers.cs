@@ -29,28 +29,22 @@ internal static class EmeraldPowerIcons
 // ═════════════════════════════════════════════════════════════════════════════
 //  Passives: each held Chaos Emerald applies its passive at the start of every fight (ChaosEmeraldRelic).
 //  Playing that emerald's Emerald Power (its Burst) turns the passive off from the start of your next turn.
-//  Since 2026-11-29: a passive only applies while you have enough Rings for it, and spends them each time it does.
-//  Each passive's cost starts at 1 and goes up by 1 every time it applies (per fight: the passive is re-applied each fight).
+//  Since 2026-11-30 they cost no Rings any more: a passive always applies, until its Burst is played that fight.
 // ═════════════════════════════════════════════════════════════════════════════
 
 /// <summary>
 /// A Chaos Emerald's passive (applied by <see cref="Relics.ChaosEmeraldRelic"/> at the start of each fight). Playing its
 /// Emerald Power (<see cref="EmeraldPowerCard"/>) calls <see cref="TurnOffNextTurn"/>: it stays on for the rest of this
 /// turn, then is removed at the start of the owner's next turn.
-/// Each time it applies, it spends <see cref="RingCost"/> Ring(s) (<see cref="TrySpendRings"/>), then that cost goes up by
-/// <see cref="StrifeConfig.PassiveRingCostIncrease"/>; without enough Rings, it does nothing.
 /// </summary>
 public abstract class EmeraldPassive : ShionTheBruiserPower
 {
     public const string EndingKey = "Ending";
-    public const string RingCostKey = "RingCost";
 
     public override PowerType Type => PowerType.Buff;
 
-    // Counter only so the icon shows a number (the game hides it for Single): it shows the current Ring cost, not the
-    // amount. The passive never stacks anyway (Apply skips it if already there).
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override int DisplayAmount => RingCost;
+    // Never stacks (Apply skips it if already there)
+    public override PowerStackType StackType => PowerStackType.Single;
 
     public abstract ChaosEmeraldColor Color { get; }
     protected abstract string IconName { get; }
@@ -59,47 +53,21 @@ public abstract class EmeraldPassive : ShionTheBruiserPower
     public override string CustomPackedIconPath => EmeraldPowerIcons.Path(IconName);
     public override string CustomBigIconPath => EmeraldPowerIcons.Path(IconName);
 
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DynamicVar(EndingKey, 0), new DynamicVar(RingCostKey, StrifeConfig.RingsPerPassiveUse)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar(EndingKey, 0)];
 
     public bool Ending => DynamicVars[EndingKey].BaseValue > 0;
-
-    /// <summary>Rings this passive needs (and spends) the next time it applies.</summary>
-    public int RingCost => (int)DynamicVars[RingCostKey].BaseValue;
 
     public void TurnOffNextTurn()
     {
         AssertMutable();
         DynamicVars[EndingKey].BaseValue = 1;
         Flash();
-        InvokeDisplayAmountChanged();
     }
 
     public override async Task BeforeSideTurnStart(PlayerChoiceContext choiceContext, CombatSide side,
         IReadOnlyList<Creature> participants, ICombatState combatState)
     {
         if (Ending && participants.Contains(Owner)) await PowerCmd.Remove(this);
-    }
-
-    // The emerald relic's counter shows this passive's cost: refresh it when the passive comes and goes
-    public override Task AfterApplied(Creature? applier, CardModel? cardSource)
-    {
-        RefreshRelicCounter(Owner);
-        return Task.CompletedTask;
-    }
-
-    public override Task AfterRemoved(Creature oldOwner)
-    {
-        RefreshRelicCounter(oldOwner);
-        return Task.CompletedTask;
-    }
-
-    private void RefreshRelicCounter(Creature creature)
-    {
-        foreach (var relic in creature.Player?.Relics.OfType<Relics.ChaosEmeraldRelic>() ?? [])
-        {
-            if (relic.Color == Color) relic.RefreshCounter();
-        }
     }
 
     public static EmeraldPassive? Get(Creature creature, ChaosEmeraldColor color) =>
@@ -119,24 +87,6 @@ public abstract class EmeraldPassive : ShionTheBruiserPower
             case ChaosEmeraldColor.Red: await PowerCmd.Apply<EmeraldBullet>(choiceContext, creature, 1m, creature, null); break;
             default: await PowerCmd.Apply<EmeraldExtra>(choiceContext, creature, 1m, creature, null); break;
         }
-    }
-
-    /// <summary>Whether the owner has enough Rings for this passive to apply (pure: safe in Modify*/preview hooks).</summary>
-    public bool HasRings => Rings.Get(Owner) >= RingCost;
-
-    /// <summary>
-    /// Spends this passive's Ring(s) and raises its cost; false (nothing spent) if there aren't enough. Real game paths
-    /// only. The cost goes up before the Rings are spent, so the icon refresh that spending triggers sees the new cost.
-    /// </summary>
-    protected async Task<bool> TrySpendRings(PlayerChoiceContext choiceContext)
-    {
-        var cost = RingCost;
-        if (Rings.Get(Owner) < cost) return false;
-        AssertMutable();
-        DynamicVars[RingCostKey].BaseValue = cost + StrifeConfig.PassiveRingCostIncrease;
-        InvokeDisplayAmountChanged();
-        RefreshRelicCounter(Owner);
-        return await Rings.Spend(choiceContext, Owner, cost);
     }
 
     /// <summary>The Emerald Power cards themselves never trigger "first card / Power you play" passives.</summary>
@@ -162,7 +112,6 @@ public sealed class EmeraldWater : EmeraldPassive
         if (_usedThisTurn || !cardPlay.IsFirstInSeries || card.Owner.Creature != Owner || card.Type != CardType.Power ||
             IsEmeraldPower(card) || CardAutoPlayTracker.IsBeingAutoPlayed(card)) return;
         if (Owner.IsDead || CombatManager.Instance.IsOverOrEnding || Owner.CombatState is not { } combatState) return;
-        if (!await TrySpendRings(choiceContext)) return;
         _usedThisTurn = true;
         Flash();
         var copy = combatState.CloneCard(card);
@@ -178,8 +127,7 @@ public sealed class EmeraldWater : EmeraldPassive
 }
 
 /// <summary>
-/// Vision passive (Purple): Attack damage you take from enemies is reduced by 3 (before Vulnerable etc.). The reduction
-/// only reads the Ring count (pure hook, also used by previews); the Ring is spent once the hit is resolved.
+/// Vision passive (Purple): Attack damage you take from enemies is reduced by 3 (before Vulnerable etc.).
 /// </summary>
 public sealed class EmeraldVision : EmeraldPassive
 {
@@ -193,15 +141,7 @@ public sealed class EmeraldVision : EmeraldPassive
     )
     {
         if (target != Owner || dealer == null || dealer.Side == Owner.Side || !props.IsPoweredAttack() || amount <= 0) return 0m;
-        if (!HasRings) return 0m;
         return -Math.Min(Reduction, amount);
-    }
-
-    public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result,
-        ValueProp props, Creature? dealer, CardModel? cardSource)
-    {
-        if (target != Owner || dealer == null || dealer.Side == Owner.Side || !props.IsPoweredAttack() || Owner.IsDead) return;
-        if (await TrySpendRings(choiceContext)) Flash();
     }
 }
 
@@ -217,31 +157,31 @@ public sealed class EmeraldIvy : EmeraldPassive
     {
         if (cardPlay.Card.Owner.Creature != Owner || cardPlay.Card.Type != CardType.Skill) return;
         if (Owner.IsDead || CombatManager.Instance.IsOverOrEnding || Owner.CombatState is not { } combatState) return;
-        if (Owner.Player is not { } player || !HasRings) return;
+        if (Owner.Player is not { } player) return;
         var target = player.RunState.Rng.CombatTargets.NextItem(combatState.HittableEnemies);
-        if (target == null || !await TrySpendRings(choiceContext)) return;
+        if (target == null) return;
         Flash();
         await PowerCmd.Apply<PoisonPower>(choiceContext, target, 1m, Owner, null);
     }
 }
 
 /// <summary>
-/// Slow passive (Yellow): whenever you deal unblocked Attack damage, gain Rings equal to half of it (rounded down, per
-/// hit).
+/// Slow passive (Yellow, since 2026-11-30): your Attack damage to enemies without Block is increased by 1 (per hit). Pure
+/// hook: it only reads the target's current Block.
 /// </summary>
 public sealed class EmeraldSlow : EmeraldPassive
 {
+    public const decimal Bonus = 1m;
+
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Yellow;
     protected override string IconName => "slow";
 
-    public override async Task AfterDamageGiven(PlayerChoiceContext choiceContext, Creature? dealer, DamageResult result,
-        ValueProp props, Creature target, CardModel? cardSource)
+    public override decimal ModifyDamageAdditive(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource
+        , CardPlay? cardPlay
+    )
     {
-        if (dealer != Owner || Owner.IsDead || !props.IsPoweredAttack() || target.Side == Owner.Side) return;
-        var rings = result.UnblockedDamage / 2;
-        if (rings <= 0 || !await TrySpendRings(choiceContext)) return;
-        Flash();
-        await Rings.Gain(choiceContext, Owner, rings);
+        if (dealer != Owner || target == null || target.Side == Owner.Side || !props.IsPoweredAttack()) return 0m;
+        return target.Block <= 0 ? Bonus : 0m;
     }
 }
 
@@ -255,7 +195,7 @@ public sealed class EmeraldAvatar : EmeraldPassive
     {
         if (player.Creature != Owner) return;
         var cards = PileType.Hand.GetPile(player).Cards.Count;
-        if (cards <= 0 || !await TrySpendRings(choiceContext)) return;
+        if (cards <= 0) return;
         Flash();
         await PowerCmd.Apply<EnergyNextTurnPower>(choiceContext, Owner, cards, Owner, null);
     }
@@ -274,7 +214,7 @@ public sealed class EmeraldBullet : EmeraldPassive
         if (command.Attacker != Owner || Owner.IsDead) return;
         var vulnerable = command.Results.SelectMany(r => r).Select(r => r.Receiver)
             .Distinct().Count(c => c.Side != Owner.Side && c.HasPower<VulnerablePower>());
-        if (vulnerable <= 0 || !await TrySpendRings(choiceContext)) return;
+        if (vulnerable <= 0) return;
         Flash();
         await CreatureCmd.Heal(Owner, vulnerable);
     }
@@ -293,11 +233,11 @@ public sealed class EmeraldExtra : EmeraldPassive
 
     public override async Task BeforeFlush(PlayerChoiceContext choiceContext, Player player)
     {
-        if (player.Creature != Owner || Owner.IsDead || CombatManager.Instance.IsOverOrEnding || !HasRings) return;
+        if (player.Creature != Owner || Owner.IsDead || CombatManager.Instance.IsOverOrEnding) return;
         var options = PileType.Discard.GetPile(player).Cards.Where(c => c.BaseReplayCount <= 0).ToList();
         if (options.Count == 0) return;
         var card = player.RunState.Rng.CombatCardSelection.NextItem(options);
-        if (card == null || !await TrySpendRings(choiceContext)) return;
+        if (card == null) return;
         Flash();
         card.BaseReplayCount += 1;
     }
@@ -336,18 +276,48 @@ public sealed class EmeraldIvyBurst : EmeraldBurst
     }
 }
 
-/// <summary>Slow Burst: this turn, gain Rings equal to Amount (1, upgraded 2) times the damage you deal (blocked included).</summary>
+/// <summary>
+/// Slow Burst (since 2026-11-30): <see cref="EmeraldPowerSlow"/> gives every enemy Slow for this turn plus a bonus to it.
+/// This power only remembers the Slow it added to enemies that didn't have any, and removes it at the end of your turn
+/// (enemies that already had Slow keep theirs; the bonus goes away when their own Slow resets at their turn start).
+/// </summary>
 public sealed class EmeraldSlowBurst : EmeraldBurst
 {
     protected override string IconName => "slow";
 
-    public override async Task AfterDamageGiven(PlayerChoiceContext choiceContext, Creature? dealer, DamageResult result,
-        ValueProp props, Creature target, CardModel? cardSource)
+    private readonly List<SlowPower> _added = [];
+
+    // Protected on PowerModel: can't be called on another power from here
+    private static readonly Action<PowerModel> RefreshDisplay =
+        AccessTools.MethodDelegate<Action<PowerModel>>(AccessTools.Method(typeof(PowerModel), "InvokeDisplayAmountChanged"));
+
+    private static readonly Action<PowerModel> FlashPower =
+        AccessTools.MethodDelegate<Action<PowerModel>>(AccessTools.Method(typeof(PowerModel), "Flash"));
+
+    /// <summary>Gives the enemy Slow if needed and adds <paramref name="bonus"/> cards' worth (10% each) to it.</summary>
+    public async Task SlowDown(PlayerChoiceContext choiceContext, Creature enemy, int bonus, CardModel? cardSource)
     {
-        if (dealer == null || Owner.IsDead || result.TotalDamage <= 0 || target.Side == Owner.Side) return;
-        if (dealer != Owner && dealer.PetOwner?.Creature != Owner) return;
-        Flash();
-        await Rings.Gain(choiceContext, Owner, result.TotalDamage * Amount);
+        AssertMutable();
+        var hadSlow = enemy.HasPower<SlowPower>();
+        if (!hadSlow) await PowerCmd.Apply<SlowPower>(choiceContext, enemy, 1m, Owner, cardSource);
+        // Artifact can stop it
+        if (enemy.GetPower<SlowPower>() is not { } slow) return;
+        if (!hadSlow) _added.Add(slow);
+        slow.DynamicVars["SlowAmount"].BaseValue += bonus;
+        slow.DynamicVars["DisplayAmount"].BaseValue = slow.DynamicVars["SlowAmount"].BaseValue * 10m;
+        RefreshDisplay(slow);
+        FlashPower(slow);
+    }
+
+    public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
+    {
+        if (!participants.Contains(Owner)) return;
+        foreach (var slow in _added.ToList())
+        {
+            if (slow.Owner is { IsAlive: true } && slow.Owner.Powers.Contains(slow)) await PowerCmd.Remove(slow);
+        }
+        _added.Clear();
+        await PowerCmd.Remove(this);
     }
 }
 
