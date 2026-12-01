@@ -28,6 +28,8 @@ public class PurpleEmeraldChallenge : EmeraldChallengePower
     /// <summary>Parries of the current fight (kept when the holder that counts dies).</summary>
     private sealed class ParryState
     {
+        /// <summary>The round <see cref="ParriedThisTurn"/> and <see cref="Parrying"/> belong to (older ones count as empty).</summary>
+        public int Round = -1;
         public readonly Dictionary<Player, int> ParriedThisTurn = [];
         /// <summary>Cards already parried once this combat.</summary>
         public readonly HashSet<CardModel> Immune = [];
@@ -41,7 +43,8 @@ public class PurpleEmeraldChallenge : EmeraldChallengePower
 
     /// <summary>Whether that card's current play is parried (its OnPlay is skipped). Set in BeforeCardPlayed, so it's the same on every client.</summary>
     public static bool IsParrying(CardModel card) =>
-        card.CombatState is { } combatState && States.TryGetValue(combatState, out var state) && state.Parrying.Contains(card);
+        card.CombatState is { } combatState && States.TryGetValue(combatState, out var state)
+        && state.Round == combatState.RoundNumber && state.Parrying.Contains(card);
 
     /// <summary>
     /// Read-only (visuals): whether playing that card now would get it parried, or its current play is being parried.
@@ -54,8 +57,11 @@ public class PurpleEmeraldChallenge : EmeraldChallengePower
         var holder = combatState.Enemies.FirstOrDefault(e => e.IsAlive && e.HasPower<PurpleEmeraldChallenge>());
         if (holder?.GetPower<PurpleEmeraldChallenge>() is not { } challenge) return false;
         if (!States.TryGetValue(combatState, out var state)) return challenge.Amount > 0;
-        if (state.Parrying.Contains(card)) return true;
-        return !state.Immune.Contains(card) && state.ParriedThisTurn.GetValueOrDefault(player) < challenge.Amount;
+        // A new round: last round's parries don't count (reset for real on the next play)
+        var current = state.Round == combatState.RoundNumber;
+        if (current && state.Parrying.Contains(card)) return true;
+        var parried = current ? state.ParriedThisTurn.GetValueOrDefault(player) : 0;
+        return !state.Immune.Contains(card) && parried < challenge.Amount;
     }
 
     // Enemies summoned mid-fight are bound too. Only the first enemy holding the challenge passes it on.
@@ -72,6 +78,13 @@ public class PurpleEmeraldChallenge : EmeraldChallengePower
         if (!cardPlay.IsFirstInSeries || !IsPrimary || Owner.CombatState is not { } combatState) return Task.CompletedTask;
         var card = cardPlay.Card;
         var state = States.GetOrCreateValue(combatState);
+        // Per round, not on a turn-start hook: the hook's combat state isn't always the instance the parries are kept on
+        if (state.Round != combatState.RoundNumber)
+        {
+            state.Round = combatState.RoundNumber;
+            state.ParriedThisTurn.Clear();
+            state.Parrying.Clear();
+        }
         state.Parrying.Remove(card);
         if (card.Type != CardType.Attack || card.Owner is not { } player || state.Immune.Contains(card)) return Task.CompletedTask;
         if (state.ParriedThisTurn.GetValueOrDefault(player) >= Amount) return Task.CompletedTask;
@@ -80,16 +93,6 @@ public class PurpleEmeraldChallenge : EmeraldChallengePower
         state.Immune.Add(card);
         state.Parrying.Add(card);
         Flash();
-        return Task.CompletedTask;
-    }
-
-    public override Task BeforeSideTurnStart(PlayerChoiceContext choiceContext, CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
-    {
-        if (side == CombatSide.Player && States.TryGetValue(combatState, out var state))
-        {
-            state.ParriedThisTurn.Clear();
-            state.Parrying.Clear();
-        }
         return Task.CompletedTask;
     }
 }
@@ -135,7 +138,10 @@ public static class PurpleParryPatch
 
 /// <summary>
 /// Visual only: a dark veil (<see cref="VeilAlpha"/> black) and a big cross over the Attacks the Purple challenge would
-/// parry (<see cref="PurpleEmeraldChallenge.WillParry"/>), drawn on top of the card. Checked every few frames.
+/// parry (<see cref="PurpleEmeraldChallenge.WillParry"/>), on top of the whole card.
+/// Card nodes are pooled, and the pool disconnects every signal of a card and its children when it takes it back
+/// (NodePool.DisconnectIncomingAndOutgoingSignals). So the overlay uses no signals: it's built from plain nodes (no Draw
+/// callback), and one tree-wide per-frame loop (not connected to the card) updates every card's overlay.
 /// </summary>
 [HarmonyPatch(typeof(NCard), nameof(NCard._Ready))]
 public static class PurpleParryCardOverlayPatch
@@ -145,71 +151,87 @@ public static class PurpleParryCardOverlayPatch
     private const float CrossWidth = 22f;
     /// <summary>How far the cross stays from the card's edges (fraction of its size).</summary>
     private const float CrossInset = 0.14f;
-    private const float CornerRadius = 18f;
-    private const int CheckEveryFrames = 6;
+    private const int CornerRadius = 18;
+    private const int CheckEveryFrames = 4;
+    private const string OverlayName = "PurpleParryOverlay";
+
+    private static readonly List<(WeakReference<NCard> Card, WeakReference<Node2D> Overlay)> Overlays = [];
+    private static SceneTree? _tree;
+    private static int _frame;
 
     [HarmonyPostfix]
     public static void Postfix(NCard __instance)
     {
         if (__instance.Body is not { } body || !GodotObject.IsInstanceValid(body)) return;
-        // On the card node itself, last child: over the whole card (frame, text, affliction overlays)
-        var overlay = new Control { Name = "PurpleParryOverlay", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        if (__instance.GetNodeOrNull(OverlayName) != null) return;
+        var overlay = CreateOverlay(body);
         __instance.AddChild(overlay);
-        overlay.Draw += () => DrawOverlay(overlay, body);
+        Overlays.Add((new WeakReference<NCard>(__instance), new WeakReference<Node2D>(overlay)));
 
-        var frame = 0;
-        void Tick()
+        if (_tree == null && __instance.GetTree() is { } tree)
         {
-            if (!GodotObject.IsInstanceValid(overlay) || !GodotObject.IsInstanceValid(__instance)) return;
-            if (++frame % CheckEveryFrames != 0) return;
-            var show = PurpleEmeraldChallenge.WillParry(__instance.Model);
+            _tree = tree;
+            tree.ProcessFrame += Tick;
+        }
+    }
+
+    private static void Tick()
+    {
+        if (++_frame % CheckEveryFrames != 0) return;
+        for (var i = Overlays.Count - 1; i >= 0; i--)
+        {
+            var (cardRef, overlayRef) = Overlays[i];
+            if (!cardRef.TryGetTarget(out var card) || !overlayRef.TryGetTarget(out var overlay)
+                || !GodotObject.IsInstanceValid(card) || !GodotObject.IsInstanceValid(overlay))
+            {
+                Overlays.RemoveAt(i);
+                continue;
+            }
+            if (!card.IsInsideTree())
+            {
+                overlay.Visible = false;
+                continue;
+            }
+            var show = false;
+            try { show = PurpleEmeraldChallenge.WillParry(card.Model); }
+            catch (Exception) { /* a card mid-transition (no owner / combat yet): no overlay */ }
             if (show != overlay.Visible)
             {
                 overlay.Visible = show;
                 if (show && overlay.GetParent() is { } parent) parent.MoveChild(overlay, parent.GetChildCount() - 1);
             }
-            // Follows the card body's animations (hover, drag)
-            if (show) overlay.QueueRedraw();
+            if (!show || card.Body is not { } body || !GodotObject.IsInstanceValid(body)) continue;
+            // Lined up with the card body, whatever its animation (hover, drag)
+            overlay.Transform = card.GetGlobalTransform().AffineInverse() * body.GetGlobalTransform();
         }
-
-        // Cards are pooled: they leave and re-enter the tree, so the check follows the node in and out
-        SceneTree? subscribed = null;
-        void Subscribe()
-        {
-            if (subscribed != null || overlay.GetTree() is not { } tree) return;
-            subscribed = tree;
-            tree.ProcessFrame += Tick;
-        }
-        void Unsubscribe()
-        {
-            if (subscribed == null) return;
-            subscribed.ProcessFrame -= Tick;
-            subscribed = null;
-        }
-        overlay.TreeEntered += Subscribe;
-        overlay.TreeExiting += Unsubscribe;
-        if (overlay.IsInsideTree()) Subscribe();
     }
 
-    private static void DrawOverlay(Control overlay, Control body)
+    /// <summary>The veil and the cross, in the body's space: the body's rect when it's sized, else the card's default size centered.</summary>
+    private static Node2D CreateOverlay(Control body)
     {
-        if (!GodotObject.IsInstanceValid(body)) return;
-        // The card's rectangle in the body's space (the body when it's sized, else the card's default size centered),
-        // drawn through the body's transform relative to the overlay
         var rect = body.Size.X > 1f && body.Size.Y > 1f
             ? new Rect2(Vector2.Zero, body.Size)
             : new Rect2(-NCard.defaultSize * 0.5f, NCard.defaultSize);
-        overlay.DrawSetTransformMatrix(overlay.GetGlobalTransform().AffineInverse() * body.GetGlobalTransform());
-        overlay.DrawStyleBox(new StyleBoxFlat
+        var overlay = new Node2D { Name = OverlayName, Visible = false };
+
+        var veil = new Panel { MouseFilter = Control.MouseFilterEnum.Ignore, Position = rect.Position, Size = rect.Size };
+        veil.AddThemeStyleboxOverride("panel", new StyleBoxFlat
         {
             BgColor = new Color(0f, 0f, 0f, VeilAlpha),
-            CornerRadiusTopLeft = (int)CornerRadius, CornerRadiusTopRight = (int)CornerRadius,
-            CornerRadiusBottomLeft = (int)CornerRadius, CornerRadiusBottomRight = (int)CornerRadius,
-        }, rect);
+            CornerRadiusTopLeft = CornerRadius, CornerRadiusTopRight = CornerRadius,
+            CornerRadiusBottomLeft = CornerRadius, CornerRadiusBottomRight = CornerRadius,
+        });
+        overlay.AddChild(veil);
+
         var inset = rect.Size * CrossInset;
         var topLeft = rect.Position + inset;
         var bottomRight = rect.End - inset;
-        overlay.DrawLine(topLeft, bottomRight, CrossColor, CrossWidth, true);
-        overlay.DrawLine(new Vector2(bottomRight.X, topLeft.Y), new Vector2(topLeft.X, bottomRight.Y), CrossColor, CrossWidth, true);
+        overlay.AddChild(new Line2D { Points = [topLeft, bottomRight], Width = CrossWidth, DefaultColor = CrossColor, Antialiased = true });
+        overlay.AddChild(new Line2D
+        {
+            Points = [new Vector2(bottomRight.X, topLeft.Y), new Vector2(topLeft.X, bottomRight.Y)],
+            Width = CrossWidth, DefaultColor = CrossColor, Antialiased = true,
+        });
+        return overlay;
     }
 }
