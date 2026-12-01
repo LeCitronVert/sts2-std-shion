@@ -2647,6 +2647,7 @@ Changes
 **Emerald Challenges**
 - [ ] Purple: the first Attack each player plays each turn does nothing (energy spent, goes to the Discard Pile as usual), the power flashes. That same card is never parried again this combat; the next Attack is.
 - [ ] Purple: replays of a parried Attack (Replay, Duplication...) are parried too. Several enemies with Purple still parry only 1 Attack per player per turn.
+- [ ] Purple overlay: Attacks in your Hand that would be parried get a 20% black veil and a big red cross (on top of the card text). It disappears once you've used up your parries this turn, comes back next turn, and never shows on a card that was already parried. Check the veil lines up with the card in the Hand, while dragging/playing, and in MP (only your own parries count).
 - [ ] Purple: the Special Stage card and power texts are the new ones. MP: no desync when an attack is parried.
 - [ ] Emerald Power keyword tooltip: no Super Form / Architect sentence in Acts 1-3, still there in Act 4.
 

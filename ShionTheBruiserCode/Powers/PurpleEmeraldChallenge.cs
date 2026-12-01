@@ -1,6 +1,8 @@
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
+using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -40,6 +42,21 @@ public class PurpleEmeraldChallenge : EmeraldChallengePower
     /// <summary>Whether that card's current play is parried (its OnPlay is skipped). Set in BeforeCardPlayed, so it's the same on every client.</summary>
     public static bool IsParrying(CardModel card) =>
         card.CombatState is { } combatState && States.TryGetValue(combatState, out var state) && state.Parrying.Contains(card);
+
+    /// <summary>
+    /// Read-only (visuals): whether playing that card now would get it parried, or its current play is being parried.
+    /// Only for Attacks in their owner's Hand or Play pile.
+    /// </summary>
+    public static bool WillParry(CardModel? card)
+    {
+        if (card is not { IsMutable: true, Type: CardType.Attack } || card.Pile?.Type is not (PileType.Hand or PileType.Play)) return false;
+        if (card.Owner is not { } player || card.CombatState is not { } combatState || !CombatManager.Instance.IsInProgress) return false;
+        var holder = combatState.Enemies.FirstOrDefault(e => e.IsAlive && e.HasPower<PurpleEmeraldChallenge>());
+        if (holder?.GetPower<PurpleEmeraldChallenge>() is not { } challenge) return false;
+        if (!States.TryGetValue(combatState, out var state)) return challenge.Amount > 0;
+        if (state.Parrying.Contains(card)) return true;
+        return !state.Immune.Contains(card) && state.ParriedThisTurn.GetValueOrDefault(player) < challenge.Amount;
+    }
 
     // Enemies summoned mid-fight are bound too. Only the first enemy holding the challenge passes it on.
     public override async Task AfterCreatureAddedToCombat(Creature creature)
@@ -113,5 +130,70 @@ public static class PurpleParryPatch
             yield return instruction;
         }
         if (!found) MainFile.Logger.Error("PurpleParryPatch: CardModel.OnPlay call not found, parries won't skip effects.");
+    }
+}
+
+/// <summary>
+/// Visual only: a dark veil (<see cref="VeilAlpha"/> black) and a big cross over the Attacks the Purple challenge would
+/// parry (<see cref="PurpleEmeraldChallenge.WillParry"/>), drawn on top of the card. Checked every few frames.
+/// </summary>
+[HarmonyPatch(typeof(NCard), nameof(NCard._Ready))]
+public static class PurpleParryCardOverlayPatch
+{
+    private const float VeilAlpha = 0.2f;
+    private static readonly Color CrossColor = new(0.75f, 0.1f, 0.15f, 0.85f);
+    private const float CrossWidth = 22f;
+    /// <summary>How far the cross stays from the card's edges (fraction of its size).</summary>
+    private const float CrossInset = 0.14f;
+    private const float CornerRadius = 18f;
+    private const int CheckEveryFrames = 6;
+
+    [HarmonyPostfix]
+    public static void Postfix(NCard __instance)
+    {
+        if (__instance.Body is not { } body || !GodotObject.IsInstanceValid(body)) return;
+        var overlay = new Control { Name = "PurpleParryOverlay", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        body.AddChild(overlay);
+        overlay.Draw += () => DrawOverlay(overlay, body);
+
+        var frame = 0;
+        var tree = __instance.GetTree();
+        void Tick()
+        {
+            if (!GodotObject.IsInstanceValid(overlay) || !GodotObject.IsInstanceValid(__instance))
+            {
+                tree.ProcessFrame -= Tick;
+                return;
+            }
+            if (++frame % CheckEveryFrames != 0) return;
+            var show = PurpleEmeraldChallenge.WillParry(__instance.Model);
+            if (show == overlay.Visible) return;
+            overlay.Visible = show;
+            // Drawn over everything else on the card (overlays and glows added later too)
+            if (show) body.MoveChild(overlay, body.GetChildCount() - 1);
+            overlay.QueueRedraw();
+        }
+        tree.ProcessFrame += Tick;
+        overlay.TreeExiting += () => tree.ProcessFrame -= Tick;
+    }
+
+    private static void DrawOverlay(Control overlay, Control body)
+    {
+        // The card's rectangle in the body's space: the body itself when it's sized, else the card's default size centered
+        var rect = body.Size.X > 1f && body.Size.Y > 1f
+            ? new Rect2(Vector2.Zero, body.Size)
+            : new Rect2(-NCard.defaultSize * 0.5f, NCard.defaultSize);
+        overlay.Position = Vector2.Zero;
+        overlay.DrawStyleBox(new StyleBoxFlat
+        {
+            BgColor = new Color(0f, 0f, 0f, VeilAlpha),
+            CornerRadiusTopLeft = (int)CornerRadius, CornerRadiusTopRight = (int)CornerRadius,
+            CornerRadiusBottomLeft = (int)CornerRadius, CornerRadiusBottomRight = (int)CornerRadius,
+        }, rect);
+        var inset = rect.Size * CrossInset;
+        var topLeft = rect.Position + inset;
+        var bottomRight = rect.End - inset;
+        overlay.DrawLine(topLeft, bottomRight, CrossColor, CrossWidth, true);
+        overlay.DrawLine(new Vector2(bottomRight.X, topLeft.Y), new Vector2(topLeft.X, bottomRight.Y), CrossColor, CrossWidth, true);
     }
 }
