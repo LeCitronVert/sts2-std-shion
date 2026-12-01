@@ -111,6 +111,6 @@
   "SHIONTHEBRUISER-WARM_EMBRACE_EPOCH.unlockText": "[green]Cosmo[/green] will sometimes welcome you before you depart.",
   "SHIONTHEBRUISER-DREAMERS_TODO1_EPOCH.title": "TODO",
   "SHIONTHEBRUISER-DREAMERS_TODO1_EPOCH.description": "TODO",
-  "SHIONTHEBRUISER-DREAMERS_TODO1_EPOCH.unlockInfo": "{IsRevealed:Defeated|Defeat} the [red]Architect[/red] in Act 4{IsRevealed:| to reveal this Epoch}.",
+  "SHIONTHEBRUISER-DREAMERS_TODO1_EPOCH.unlockInfo": "{IsRevealed:Survived|Survive} the true final battle.",
   "SHIONTHEBRUISER-DREAMERS_TODO1_EPOCH.unlockText": "You can [gold]Seek[/gold] any Chaos Emeralds, several in a single run."
 }

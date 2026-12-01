@@ -46,7 +46,14 @@ public abstract class StrifeDialogueEvent : EventModel, BaseLib.Abstracts.ICusto
 
     private List<LocString> Lines => _lines ??= BuildLines();
 
-    private Creature? Architect => _combatSynchronizer?.CombatStateForLayout?.Enemies.FirstOrDefault(e => e.Monster is StrifeArchitect);
+    /// <summary>
+    /// The speaker: the intro's <see cref="StrifeArchitect"/>, or the ending's base-game Architect (its encounter is
+    /// <see cref="TheArchitectEventEncounter"/>), so any enemy of the layout — like the base game's TheArchitect event.
+    /// </summary>
+    private Creature? Architect =>
+        _combatSynchronizer?.CombatStateForLayout?.Enemies is { } enemies
+            ? enemies.FirstOrDefault(e => e.Monster is StrifeArchitect) ?? enemies.FirstOrDefault()
+            : null;
 
     protected override void SetInitialEventState(bool isPreFinished) => SetEventState(EmptyLocString, GenerateInitialOptionsWrapper());
 
