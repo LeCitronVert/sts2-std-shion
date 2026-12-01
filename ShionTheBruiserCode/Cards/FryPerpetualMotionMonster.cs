@@ -17,21 +17,21 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 2. Gain 3 (4) energy.
+/// Mana 2. Gain 3 (4) energy.
 /// </summary>
-public class FryPerpetualMotionMonster() : FryCooldownCard(0,
+public class FryPerpetualMotionMonster() : FryManaCard(0,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
     public override int CanonicalStarCost => 2;
 
-    protected override int BaseCooldown => 2;
+    protected override int BaseMana => 2;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [new EnergyVar(3)];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new EnergyVar(3)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.ForEnergy(this)];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
     }

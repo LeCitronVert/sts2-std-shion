@@ -26,15 +26,15 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 /// Our Mages Are Different (Team-Up), on Fry.
 /// Whenever you lose HP, gain Amount Stars.
 /// Whenever a Partner plays an Exhaust card that Blood Bends X, it loses Exhaust (goes to the Discard Pile instead).
-/// If X ≥ 1, it also gets Cooldown X: it returns to their Hand with Retain and is free for X turns; played during those
-/// turns, it's discarded with no effect (OurMagesCooldownPatch).
+/// If X ≥ 1, it also gets Mana X (see <see cref="ManaMechanic"/>): it returns to their Hand with Retain and its Star
+/// cost goes up by X. Played without enough Stars, it does nothing (OurMagesManaPatch), is discarded and loses Mana.
 /// </summary>
 public class OurMagesAreDifferent : TeamUpPower, ISeelsListener
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.Cooldown), HoverTipFactory.FromKeyword(CardKeyword.Exhaust)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.Mana), HoverTipFactory.FromKeyword(CardKeyword.Exhaust)];
 
     private readonly Dictionary<CardModel, int> _pending = [];
 
@@ -48,18 +48,18 @@ public class OurMagesAreDifferent : TeamUpPower, ISeelsListener
 
     public Task AfterBloodBend(PlayerChoiceContext choiceContext, Player player, int x, CardModel? source)
     {
-        if (source is null || x < 0 || !LivingPartners.Contains(player.Creature) || OurMagesCooldown.IsOnCooldown(source)) return Task.CompletedTask;
+        if (source is null || x < 0 || !LivingPartners.Contains(player.Creature) || ManaMechanic.IsFizzling(source)) return Task.CompletedTask;
         _pending[source] = x;
         return Task.CompletedTask;
     }
 
     /// <summary>
-    /// A Partner's Exhaust card played while on Cooldown does nothing and is discarded, not Exhausted.
-    /// The result pile is picked before OnPlay, while the card is still on Cooldown (the patch ends it during OnPlay).
+    /// A Partner's Mana card played without enough Stars does nothing and is discarded, not Exhausted.
+    /// The result pile is picked before OnPlay, while the card is still fizzling (the patch ends it during OnPlay).
     /// </summary>
     public override CardLocation ModifyCardPlayResultLocation(CardModel card, bool isAutoPlay, ResourceInfo resources, CardLocation location)
     {
-        if (location.pileType != PileType.Exhaust || !OurMagesCooldown.IsOnCooldown(card)
+        if (location.pileType != PileType.Exhaust || !OurMagesMana.Has(card) || !ManaMechanic.IsFizzling(card)
             || !card.Keywords.Contains(CardKeyword.Exhaust) || !Partners.Contains(card.Owner.Creature)) return location;
         return location with { pileType = PileType.Discard };
     }
@@ -82,7 +82,7 @@ public class OurMagesAreDifferent : TeamUpPower, ISeelsListener
         Flash();
         if (x > 0)
         {
-            OurMagesCooldown.Start(card, x);
+            OurMagesMana.Add(card, x);
             await CardPileCmd.Add(card, PileType.Hand);
         }
         else
@@ -91,60 +91,52 @@ public class OurMagesAreDifferent : TeamUpPower, ISeelsListener
         }
     }
 
-    public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
+    public override Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
     {
-        modifiedCost = originalCost;
-        if (!OurMagesCooldown.IsOnCooldown(card) || !Partners.Contains(card.Owner.Creature)) return false;
-        modifiedCost = 0;
-        return true;
-    }
+        if (side != CombatSide.Player) return Task.CompletedTask;
 
-    public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
-    {
-        if (!Partners.Contains(player.Creature)) return Task.CompletedTask;
-
-        foreach (var card in player.PlayerCombatState?.AllCards.Where(OurMagesCooldown.IsOnCooldown).ToList() ?? [])
+        foreach (var partner in Partners.Where(participants.Contains))
         {
-            OurMagesCooldown.Tick(card);
+            foreach (var card in partner.Player?.PlayerCombatState?.AllCards.Where(OurMagesMana.Has).ToList() ?? [])
+            {
+                ManaMechanic.Decay(card);
+            }
         }
         return Task.CompletedTask;
     }
 }
 
 /// <summary>
-/// Cooldown given to Seels' Blood Bend cards by Our Mages Are Different.
+/// Mana given to Seels' Blood Bend cards by Our Mages Are Different.
 /// </summary>
-public static class OurMagesCooldown
+public static class OurMagesMana
 {
-    private static readonly SpireField<CardModel, int> TurnsLeft = new(() => 0);
+    private static readonly SpireField<CardModel, bool> Granted = new(() => false);
     private static readonly SpireField<CardModel, bool> AddedRetain = new(() => false);
 
-    public static bool IsOnCooldown(CardModel card) => TurnsLeft.Get(card) > 0;
+    public static bool Has(CardModel card) => Granted.Get(card);
 
-    public static int TurnsLeftOf(CardModel card) => Math.Max(TurnsLeft.Get(card), 0);
-
-    public static void Start(CardModel card, int turns)
+    /// <summary>Gives the card Mana (if it doesn't have it yet) and adds X to its Star cost.</summary>
+    public static void Add(CardModel card, int x)
     {
-        TurnsLeft.Set(card, turns);
-        if (!card.Keywords.Contains(FryCardKeywords.Cooldown)) card.AddKeyword(FryCardKeywords.Cooldown);
-        if (!card.Keywords.Contains(CardKeyword.Retain))
+        if (!Granted.Get(card))
         {
-            card.AddKeyword(CardKeyword.Retain);
-            AddedRetain.Set(card, true);
+            Granted.Set(card, true);
+            if (!card.Keywords.Contains(FryCardKeywords.Mana)) card.AddKeyword(FryCardKeywords.Mana);
+            if (!card.Keywords.Contains(CardKeyword.Retain))
+            {
+                card.AddKeyword(CardKeyword.Retain);
+                AddedRetain.Set(card, true);
+            }
         }
-    }
-
-    public static void Tick(CardModel card)
-    {
-        var left = TurnsLeft.Get(card) - 1;
-        if (left > 0) TurnsLeft.Set(card, left);
-        else End(card);
+        ManaMechanic.AddCost(card, x);
     }
 
     public static void End(CardModel card)
     {
-        TurnsLeft.Set(card, 0);
-        card.RemoveKeyword(FryCardKeywords.Cooldown);
+        Granted.Set(card, false);
+        ManaMechanic.Clear(card);
+        card.RemoveKeyword(FryCardKeywords.Mana);
         if (AddedRetain.Get(card))
         {
             card.RemoveKeyword(CardKeyword.Retain);
@@ -154,11 +146,12 @@ public static class OurMagesCooldown
 }
 
 /// <summary>
-/// Our Mages Are Different: a Seels card played while on its Cooldown does nothing (it's discarded as usual).
+/// Our Mages Are Different: a Seels Mana card played without enough Stars does nothing but give 1 Star, is discarded and
+/// loses its Mana.
 /// Patches every Seels card's own OnPlay.
 /// </summary>
 [HarmonyPatch]
-public static class OurMagesCooldownPatch
+public static class OurMagesManaPatch
 {
     public static IEnumerable<MethodBase> TargetMethods()
     {
@@ -172,10 +165,15 @@ public static class OurMagesCooldownPatch
     [HarmonyPrefix]
     public static bool Prefix(CardModel __instance, ref Task __result)
     {
-        if (!OurMagesCooldown.IsOnCooldown(__instance)) return true;
+        if (!OurMagesMana.Has(__instance) || !ManaMechanic.IsFizzling(__instance)) return true;
 
-        OurMagesCooldown.End(__instance);
-        __result = Task.CompletedTask;
+        __result = Fizzle(__instance);
         return false;
+    }
+
+    private static async Task Fizzle(CardModel card)
+    {
+        await ManaMechanic.TryFizzle(card);
+        OurMagesMana.End(card);
     }
 }

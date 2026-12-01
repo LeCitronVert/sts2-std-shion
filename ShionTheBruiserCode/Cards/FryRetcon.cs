@@ -22,24 +22,24 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 3. Gain 3 (5) Command. Remove ALL your Damage Debt.
+/// Mana 3. Gain 3 (5) Command. Remove ALL your Damage Debt.
 /// </summary>
-public class FryRetcon() : FryCooldownCard(0,
+public class FryRetcon() : FryManaCard(0,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
     public override int CanonicalStarCost => 2;
 
-    protected override int BaseCooldown => 3;
+    protected override int BaseMana => 3;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [new PowerVar<Command>(3M)];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new PowerVar<Command>(3M)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromPower<Command>(),
         HoverTipFactory.FromPower<DamageDebt>(),
     ];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await FryMechanicsHelper.GainCommand(choiceContext, Owner.Creature, DynamicVars["Command"].BaseValue, this);
         await FryMechanicsHelper.RemoveDamageDebt(choiceContext, Owner.Creature, this);

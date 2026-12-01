@@ -17,17 +17,17 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 3. Double your Strength.
+/// Mana 3. Double your Strength.
 /// </summary>
-public class FryMidSeasonUpgrade() : FryCooldownCard(0,
+public class FryMidSeasonUpgrade() : FryManaCard(0,
     CardType.Skill, CardRarity.Rare,
     TargetType.Self)
 {
     public override int CanonicalStarCost => 2;
 
-    protected override int BaseCooldown => 3;
+    protected override int BaseMana => 3;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [
+    protected override IEnumerable<DynamicVar> ManaCardVars => [
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
         new CalculatedVar("StrengthAmount").WithMultiplier((card, _) => card.Owner.Creature.GetPowerAmount<StrengthPower>()),
@@ -35,7 +35,7 @@ public class FryMidSeasonUpgrade() : FryCooldownCard(0,
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var strength = Owner.Creature.GetPowerAmount<StrengthPower>();
         if (strength == 0) return;
@@ -44,6 +44,6 @@ public class FryMidSeasonUpgrade() : FryCooldownCard(0,
 
     protected override void OnUpgrade()
     {
-        DynamicVars[CooldownKey].UpgradeValueBy(-1M); //todo : upgrade not specified
+        DynamicVars[ManaKey].UpgradeValueBy(-1M); //todo : upgrade not specified
     }
 }

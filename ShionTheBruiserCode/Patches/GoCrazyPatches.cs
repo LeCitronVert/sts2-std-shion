@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Patches;
@@ -45,7 +46,7 @@ public static class GoCrazySpendResourcesPatch
     public static void Prefix(CardModel __instance)
     {
         var state = __instance.Owner?.PlayerCombatState;
-        if (state is null || __instance.CombatState is null) return;
+        if (state is null || __instance.CombatState is null || ManaMechanic.IsFizzling(__instance)) return;
 
         var missing = __instance.EnergyCost.GetAmountToSpend() - state.Energy;
         if (missing <= 0 || Hook.ShouldPayExcessEnergyCostWithStars(__instance.CombatState, __instance.Owner)) return;

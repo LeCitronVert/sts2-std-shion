@@ -17,7 +17,7 @@ How to use it: tick a box once the item behaves as described. If it doesn't, wri
 - [ ] Every new card, power, relic and potion shows the fallback art (`card.png` / `power.png` / `relic.png`). Real art can go in with the usual file names (e.g. `card_portraits/seels_blood_cage.png`, `powers/blood.png`, `relics/thorn_bracelet.png`).
 - [ ] The Architect fight starts without missing-dialogue errors (the lines are placeholder `TODO` text).
 - [ ] Fry's character-select description reads "todo: Write Character-select description".
-- [ ] Hover tips work for the new keywords: Wounding, Erratic, Blood Bend X, Gamble X, Cooldown X, Request X, Refuse X, The Valkyrs.
+- [ ] Hover tips work for the new keywords: Wounding, Erratic, Blood Bend X, Gamble X, Mana X, Request X, Refuse X, The Valkyrs.
 - [ ] Card rewards and shops only offer each character's own non-Token cards. Multiplayer-only cards don't appear in single player.
 - [ ] Ancient cards (Blood Prison, Gambling Addiction, Apocalypse Stroll, A Wizard Did It) are offered the same way as Shion's and Slal's.
 - [ ] Neow's "upgrade starter relic" option (Touch of Orobas) turns Thorn Bracelet into Thorn Bracers and Fry's starter relic (TODO) into its upgraded version.
@@ -362,11 +362,7 @@ Starting deck: 4 Strike, 4 Defend, Refuge in Audacity, Ruin Walk. Starter relic:
 - [ ] While Refuse is active, the end-of-turn Damage Debt payment is skipped and the debt keeps growing.
 - [ ] Refuse ticks down by 1 at the end of each of your turns (so "Refuse 1" played this turn skips only this turn's payment).
 
-**Cooldown X** (all Cooldown cards also have Retain)
-- [ ] Played normally: the effect happens, you pay energy/Stars, and the card **returns to your Hand**.
-- [ ] During the next X turns it costs 0 energy and 0 Stars. Playing it then sends it to the Discard Pile with **no effect**, and clears the cooldown.
-- [ ] The cooldown goes down by 1 at the start of each of your turns. The card text shows "On cooldown for N more turns".
-- [ ] TODO (`FryTodo10`) can discard Cooldown cards.
+**Mana X** (all Mana cards also have Retain) — replaced Cooldown X on 2026-12-01, see "Cooldown → Mana" at the bottom.
 
 **Request X / Requested**
 - [ ] Playing a Request card creates its own **Requested** counter (counters never merge). The hover shows the source card.
@@ -2681,3 +2677,31 @@ Changes
 - Growing Impatience damage is blockable, not reduced by Rings (not an attack); dealt by the Architect (Balance in All Things counts it). The Limit no longer drops (the buff cycle is gone).
 - Removed from StrifeConfig: the buff cycle (Strength/Block/Vigor/Heal/Intensify/Impatience buffs, tiers, Plating), DPS-check damage/HP formulas, Summon-phase ×10 bar, Impatience Strength/Vigor. Summons no longer copy his Strength/Vigor. Old BIG_ATTACK_LINE loc entries are now unused.
 - Purple parry skips the card's own effect only (OnPlay); its enchantment/affliction effects and "on play" hooks still happen.
+
+## 50. Cooldown → Mana (playtest, may be rolled back) (2026-12-01)
+
+Mana X: Retain. When played, the Star cost goes up by X and the card returns to your Hand. At the end of your turn, the Star cost goes down by 1, down to the printed cost. If you play it without enough Stars, it is discarded instead and you gain 1 Star.
+
+- [ ] Hover tip "Mana X" on every former Cooldown card, Unbelievably Impatient and Our Mages Are Different.
+- [ ] Ruin Walk (2★, Mana 2): play with 2★ → deals damage, back in Hand at 4★. End turn → 3★. Next end of turn → 2★, and it stays at 2★.
+- [ ] A card with no printed Star cost (e.g. BFS, Mana 3): after a play, a star orb appears showing 3. It counts down 2, 1, then the orb disappears.
+- [ ] Not enough Stars: the card stays playable (no red cost), playing it spends no energy and no Stars, does nothing, goes to the Discard Pile, +1 Star. Its extra cost keeps counting down in the Discard Pile.
+- [ ] Enough Stars but not enough energy: unplayable as usual.
+- [ ] In Hand, a Mana card you lack the Stars for glows red with black-and-white art. It goes back to normal as soon as you have enough Stars (gain Stars mid-turn to check it updates), and when its cost decays at end of turn.
+- [ ] Autoplayed Mana cards (e.g. by Mayhem) always resolve normally and still add X.
+- [ ] Magic Missile Storm: once it's free, Mana never makes it cost Stars or fizzle (until it's discarded).
+- [ ] Mana 4 (3) upgrades (Diagonal Speed Boost, I Can Do Better, Mid-Season Upgrade) add 1 less.
+- [ ] Mid-Season Upgrade's "(Gain N Strength)" preview always shows in combat (the cooldown-only hiding is gone).
+- [ ] Go Crazy + a fizzling Mana card: no HP loss.
+- [ ] Our Mages Are Different: an Exhaust Blood Bend card with Blood X ≥ 1 isn't Exhausted. It returns to Hand with Retain + Mana, its Star cost up by X. Every later play adds that play's Blood. X = 0 → Discard Pile.
+- [ ] Our Mages: played by the partner without enough Stars → does nothing, +1 Star to the partner, Discard Pile (not Exhaust). It loses Mana, Retain and the extra cost.
+- [ ] Our Mages: the partner's cards' extra cost goes down by 1 at the end of the turn.
+- [ ] MP: playing a fizzling Mana card causes no desync.
+
+**Decisions I made**
+- "Less than X Stars" = fewer Stars than the card's current Star cost (your answer). The floor is the printed Star cost (your answer). Our Mages gives Mana X too (your answer).
+- A fizzling play costs nothing, energy included, and can be played even when you're also short on energy. Only manual plays can fizzle: autoplays skip resource payment.
+- The extra cost decays wherever the card is (Hand, Draw, Discard), and is combat-only.
+- Our Mages' X is the Blood Bent by each play, so the cost goes up by that amount each time. A fizzle removes the card's Mana (it's a normal Exhaust card again).
+- Removed the Cooldown visuals (`Visuals/CooldownLookPatch.cs`, `scenes/fx/cooldown_clock.*`). `Visuals/ManaLookPatch.cs` adds the red glow and gray art to Mana cards in Hand you lack the Stars for (your request). Not in other piles. No clock.
+- Rolling back = revert this change set: everything is in the Mana diff (FryCooldownCard renamed to FryManaCard, keyword `COOLDOWN` → `MANA`).

@@ -26,27 +26,27 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 4 (3). The next card you play this turn is played an additional time. (Fry)
+/// Mana 4 (3). The next card you play this turn is played an additional time. (Fry)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryICanDoBetter() : FryCooldownCard(1,
+public class FryICanDoBetter() : FryManaCard(1,
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseCooldown => 4;
+    protected override int BaseMana => 4;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<DuplicationPower>()];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await PowerCmd.Apply<DuplicationPower>(choiceContext, Owner.Creature, 1M, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars[CooldownKey].UpgradeValueBy(-1M);
+        DynamicVars[ManaKey].UpgradeValueBy(-1M);
     }
 }

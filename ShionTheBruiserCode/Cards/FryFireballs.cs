@@ -18,22 +18,22 @@ using MegaCrit.Sts2.Core.Nodes.Vfx;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 1. Deal 14 (17) damage. Deal 3 (6) damage to ALL other enemies.
+/// Mana 1. Deal 14 (17) damage. Deal 3 (6) damage to ALL other enemies.
 /// </summary>
-public class FryFireballs() : FryCooldownCard(0,
+public class FryFireballs() : FryManaCard(0,
     CardType.Attack, CardRarity.Rare,
     TargetType.AnyEnemy)
 {
     public override int CanonicalStarCost => 1;
 
-    protected override int BaseCooldown => 1;
+    protected override int BaseMana => 1;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [
+    protected override IEnumerable<DynamicVar> ManaCardVars => [
         new DamageVar(14M, ValueProp.Move),
         new DynamicVar("OtherDamage", 3M),
     ];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         if (CombatState is null) return;

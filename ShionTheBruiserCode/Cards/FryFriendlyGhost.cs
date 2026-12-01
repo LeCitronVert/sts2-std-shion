@@ -26,21 +26,21 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 3. Summon 14 (18). (Necrobinder)
+/// Mana 3. Summon 14 (18). (Necrobinder)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryFriendlyGhost() : FryCooldownCard(1,
+public class FryFriendlyGhost() : FryManaCard(1,
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseCooldown => 3;
+    protected override int BaseMana => 3;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [new SummonVar(14M)];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new SummonVar(14M)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await OstyCmd.Summon(choiceContext, Owner, DynamicVars.Summon.BaseValue, this);
     }

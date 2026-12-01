@@ -26,21 +26,21 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 2. Argue 7 (9). (Default option)
+/// Mana 2. Argue 7 (9). (Default option)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryTheMunchausen() : FryCooldownCard(1,
+public class FryTheMunchausen() : FryManaCard(1,
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseCooldown => 2;
+    protected override int BaseMana => 2;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [new DynamicVar("Argue", 7M)];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new DynamicVar("Argue", 7M)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.Argue)];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await FryMechanicsHelper.Argue(choiceContext, Owner.Creature, DynamicVars["Argue"].BaseValue, this);
     }

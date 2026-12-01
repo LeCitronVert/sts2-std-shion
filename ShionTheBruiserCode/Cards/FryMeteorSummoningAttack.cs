@@ -18,19 +18,19 @@ using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 3. Deal 32 (42) damage.
+/// Mana 3. Deal 32 (42) damage.
 /// </summary>
-public class FryMeteorSummoningAttack() : FryCooldownCard(0,
+public class FryMeteorSummoningAttack() : FryManaCard(0,
     CardType.Attack, CardRarity.Uncommon,
     TargetType.AnyEnemy)
 {
     public override int CanonicalStarCost => 3;
 
-    protected override int BaseCooldown => 3;
+    protected override int BaseMana => 3;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [new DamageVar(32M, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new DamageVar(32M, ValueProp.Move)];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         // Meteor Strike: a large magic missile crashes on the target, then the hit

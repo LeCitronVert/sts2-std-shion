@@ -27,17 +27,17 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 3. Patch Up 2 (3) for each card in your Hand. Discard your Hand. (Shion)
+/// Mana 3. Patch Up 2 (3) for each card in your Hand. Discard your Hand. (Shion)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryHealThyself() : FryCooldownCard(1,
+public class FryHealThyself() : FryManaCard(1,
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseCooldown => 3;
+    protected override int BaseMana => 3;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [
+    protected override IEnumerable<DynamicVar> ManaCardVars => [
         new PatchUpVar(2),
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
@@ -47,7 +47,7 @@ public class FryHealThyself() : FryCooldownCard(1,
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var hand = PileType.Hand.GetPile(Owner).Cards.ToList();
         if (hand.Count == 0) return;

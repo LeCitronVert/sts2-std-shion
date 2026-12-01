@@ -26,17 +26,17 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 4 (3). Gain 1 Dexterity for each type of card you played this turn (Attack, Skill, Power, Status, Curse). (Silent)
+/// Mana 4 (3). Gain 1 Dexterity for each type of card you played this turn (Attack, Skill, Power, Status, Curse). (Silent)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryDiagonalSpeedBoost() : FryCooldownCard(1,
+public class FryDiagonalSpeedBoost() : FryManaCard(1,
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseCooldown => 4;
+    protected override int BaseMana => 4;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [
+    protected override IEnumerable<DynamicVar> ManaCardVars => [
         new PowerVar<DexterityPower>(1M),
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
@@ -59,7 +59,7 @@ public class FryDiagonalSpeedBoost() : FryCooldownCard(1,
         return Types.Count(played.Contains);
     }
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var types = TypesPlayedThisTurn(this);
         if (types <= 0) return;
@@ -68,6 +68,6 @@ public class FryDiagonalSpeedBoost() : FryCooldownCard(1,
 
     protected override void OnUpgrade()
     {
-        DynamicVars[CooldownKey].UpgradeValueBy(-1M);
+        DynamicVars[ManaKey].UpgradeValueBy(-1M);
     }
 }

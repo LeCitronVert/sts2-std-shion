@@ -22,7 +22,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 4 (6) Block. Discard any number of cards with Cooldown or Retain. Draw that many cards.
+/// Gain 4 (6) Block. Discard any number of cards with Mana or Retain. Draw that many cards.
 /// </summary>
 public class FryUnbelievablyImpatient() : FryTheCommanderCard(0,
     CardType.Skill, CardRarity.Common,
@@ -32,10 +32,10 @@ public class FryUnbelievablyImpatient() : FryTheCommanderCard(0,
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(4M, ValueProp.Move)];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.Cooldown)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.Mana)];
 
     private static bool CanDiscard(CardModel card) =>
-        card.Keywords.Contains(FryCardKeywords.Cooldown) || card.Keywords.Contains(CardKeyword.Retain);
+        card.Keywords.Contains(FryCardKeywords.Mana) || card.Keywords.Contains(CardKeyword.Retain);
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {

@@ -18,21 +18,21 @@ using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 1. Deal 8 damage. After being played, this card is free to play until it is discarded.
+/// Mana 1. Deal 8 damage. After being played, this card is free to play until it is discarded.
 /// </summary>
-public class FryMagicMissileStorm() : FryCooldownCard(1,
+public class FryMagicMissileStorm() : FryManaCard(1,
     CardType.Attack, CardRarity.Rare,
     TargetType.AnyEnemy)
 {
     public override int CanonicalStarCost => 2;
 
-    protected override int BaseCooldown => 1;
+    protected override int BaseMana => 1;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [new DamageVar(8M, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new DamageVar(8M, ValueProp.Move)];
 
     private bool _isFree;
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         // Comet: cast, a small magic missile falls on the target, then the hit

@@ -26,17 +26,17 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 1. Lose 3 HP. Gain 1 Strength. Deal damage equal to the HP you lost this combat twice (3 times). (Ironclad)
+/// Mana 1. Lose 3 HP. Gain 1 Strength. Deal damage equal to the HP you lost this combat twice (3 times). (Ironclad)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryComebackMechanic() : FryCooldownCard(1,
+public class FryComebackMechanic() : FryManaCard(1,
     CardType.Attack, CardRarity.Token,
     TargetType.AnyEnemy)
 {
-    protected override int BaseCooldown => 1;
+    protected override int BaseMana => 1;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [
+    protected override IEnumerable<DynamicVar> ManaCardVars => [
         new HpLossVar(3),
         new PowerVar<StrengthPower>(1M),
         new RepeatVar(2),
@@ -56,7 +56,7 @@ public class FryComebackMechanic() : FryCooldownCard(1,
             .Sum(e => e.Result.UnblockedDamage);
     }
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         var creature = Owner.Creature;

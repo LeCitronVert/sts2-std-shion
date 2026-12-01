@@ -18,19 +18,19 @@ using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 1. Deal 20 damage to ALL enemies.
+/// Mana 1. Deal 20 damage to ALL enemies.
 /// </summary>
-public class FryYouNukeEm() : FryCooldownCard(0,
+public class FryYouNukeEm() : FryManaCard(0,
     CardType.Attack, CardRarity.Rare,
     TargetType.AllEnemies)
 {
     public override int CanonicalStarCost => 3;
 
-    protected override int BaseCooldown => 1;
+    protected override int BaseMana => 1;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [new DamageVar(30M, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new DamageVar(30M, ValueProp.Move)];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is null) return;
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)

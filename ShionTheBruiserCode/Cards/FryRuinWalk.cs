@@ -17,19 +17,19 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 2. Deal 12 damage to ALL enemies.
+/// Mana 2. Deal 12 damage to ALL enemies.
 /// </summary>
-public class FryRuinWalk() : FryCooldownCard(0,
+public class FryRuinWalk() : FryManaCard(0,
     CardType.Attack, CardRarity.Basic,
     TargetType.AllEnemies)
 {
     public override int CanonicalStarCost => 2;
 
-    protected override int BaseCooldown => 2;
+    protected override int BaseMana => 2;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [new DamageVar(12M, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new DamageVar(12M, ValueProp.Move)];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is null) return;
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)

@@ -26,21 +26,21 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 1. Gloat 2 (3). (Seels)
+/// Mana 1. Gloat 2 (3). (Seels)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FrySignatureLaugh() : FryCooldownCard(1,
+public class FrySignatureLaugh() : FryManaCard(1,
     CardType.Attack, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseCooldown => 1;
+    protected override int BaseMana => 1;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [new PowerVar<Gloat>(2M)];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new PowerVar<Gloat>(2M)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<Gloat>()];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await SeelsMechanicsHelper.Gloat(choiceContext, Owner.Creature, DynamicVars["Gloat"].BaseValue, this);
     }

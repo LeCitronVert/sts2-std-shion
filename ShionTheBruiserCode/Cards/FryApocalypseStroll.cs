@@ -17,22 +17,22 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 1. Deal 20 damage. Deal 12 damage to ALL enemies.
+/// Mana 1. Deal 20 damage. Deal 12 damage to ALL enemies.
 /// </summary>
-public class FryApocalypseStroll() : FryCooldownCard(0,
+public class FryApocalypseStroll() : FryManaCard(0,
     CardType.Attack, CardRarity.Ancient,
     TargetType.AnyEnemy)
 {
     public override int CanonicalStarCost => 1;
 
-    protected override int BaseCooldown => 1;
+    protected override int BaseMana => 1;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [
+    protected override IEnumerable<DynamicVar> ManaCardVars => [
         new DamageVar(20M, ValueProp.Move),
         new DynamicVar("AllDamage", 12M),
     ];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         if (CombatState is null) return;

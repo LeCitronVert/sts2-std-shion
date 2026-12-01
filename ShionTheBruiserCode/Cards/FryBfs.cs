@@ -26,21 +26,21 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cooldown 3. Forge 15 (20). Put Sovereign Blade from ANYWHERE into your Hand. (Regent)
+/// Mana 3. Forge 15 (20). Put Sovereign Blade from ANYWHERE into your Hand. (Regent)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryBfs() : FryCooldownCard(1,
+public class FryBfs() : FryManaCard(1,
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseCooldown => 3;
+    protected override int BaseMana => 3;
 
-    protected override IEnumerable<DynamicVar> CooldownCardVars => [new ForgeVar(15)];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new ForgeVar(15)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<SovereignBlade>()];
 
-    protected override async Task OnCooldownCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await ForgeCmd.Forge(DynamicVars.Forge.BaseValue, Owner, this);
         var blade = SeelsMechanicsHelper.GetAllCombatCards(Owner)

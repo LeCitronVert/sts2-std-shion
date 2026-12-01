@@ -7,7 +7,7 @@ public static class FryCardKeywords
 {
     // Hover tip only keywords: their amount is written in the card text.
     [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
-    public static CardKeyword Cooldown;
+    public static CardKeyword Mana;
 
     [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
     public static CardKeyword Request;
