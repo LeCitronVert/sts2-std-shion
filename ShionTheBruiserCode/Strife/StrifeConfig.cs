@@ -3,21 +3,23 @@ using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.Encounters;
 using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Rooms;
+using ShionTheBruiser.ShionTheBruiserCode.Enums;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// Everything about the Act 4 (Strife) Architect fight that is meant to be tweaked: the summon cycle,
-/// the buff cycle, Growing Impatience and the Super Form numbers.
+/// Everything about the Act 4 (Strife) Architect fight that is meant to be tweaked: the round cycle, health bars,
+/// angry phase, Growing Impatience and Rings.
 /// </summary>
 public static class StrifeConfig
 {
-    // ── Summon cycle (since 2026-11-28) ─────────────────────────────────────
+    // ── Fight cycle (since 2026-12-01) ──────────────────────────────────────
+    // 3 rounds: he summons a boss carrying emeralds and defends (summon bar). Boss beaten or bar emptied → the boss
+    // vanishes and drops its emeralds; he powers up (Strength) and attacks with more hits every turn (angry bar).
+    // Angry bar emptied → stunned, he loses that Strength and blasts every player's Rings away; then the next boss.
+    // The 3rd angry bar emptied: he's defeated.
 
-    /// <summary>
-    /// The 7 unfought bosses he summons, one per phase, in this order: 2 of the visited Act 1, 2 of the other Act 1,
-    /// 2 of Act 2, 1 of Act 3. Each one carries a random Chaos Emerald (all 7 colors, shuffled at the start of the fight).
-    /// </summary>
+    /// <summary>The boss he summons each round: an unfought boss of Act 1 (the visited variant first), then Act 2, then Act 3.</summary>
     public enum BossSlot
     {
         /// <summary>The Act 1 variant the party went through (Overgrowth or Underdocks).</summary>
@@ -28,18 +30,21 @@ public static class StrifeConfig
         Act3,
     }
 
-    public static readonly IReadOnlyList<BossSlot> BossCycle =
-    [
-        BossSlot.VisitedAct1, BossSlot.VisitedAct1,
-        BossSlot.OtherAct1, BossSlot.OtherAct1,
-        BossSlot.Act2, BossSlot.Act2,
-        BossSlot.Act3,
-    ];
+    public static readonly IReadOnlyList<BossSlot> BossCycle = [BossSlot.VisitedAct1, BossSlot.Act2, BossSlot.Act3];
+
+    /// <summary>How many emeralds (and Emerald Challenges) each boss of <see cref="BossCycle"/> carries (random colors).</summary>
+    public static readonly IReadOnlyList<int> EmeraldsPerBoss = [1, 2, 3];
+
+    /// <summary>The emerald the Architect keeps on his staff (its challenge is on him) until his first angry bar is emptied.</summary>
+    public const ChaosEmeraldColor ArchitectEmerald = ChaosEmeraldColor.Red;
 
     /// <summary>
-    /// Between boss summons, he alternates a buff (<see cref="BuffCycle"/>) and summoning the next elite of this list
-    /// (it loops). He gains <see cref="SelfBlockPerMove"/> Block with each of these moves.
+    /// From this round on (0-based), every <see cref="EliteEveryTurns"/>th turn of a summon phase he summons the next elite
+    /// of this list (it loops) instead of defending. Round 0 (Act 1 boss): he only defends.
     /// </summary>
+    public const int ElitesFromRound = 1;
+    public const int EliteEveryTurns = 2;
+
     public static readonly IReadOnlyList<Func<EncounterModel>> EliteCycle =
     [
         ModelDb.Encounter<BygoneEffigyElite>, ModelDb.Encounter<ByrdonisElite>,
@@ -51,19 +56,36 @@ public static class StrifeConfig
     ];
 
     /// <summary>
-    /// He buffs instead of summoning an elite while this many summoned groups (boss included) are still fighting.
+    /// He defends instead of summoning an elite while this many summoned groups (boss included) are still fighting.
     /// 2 = the boss and one elite: the layout has one spot behind (the boss) and one in front (the elite).
     /// </summary>
     public const int MaxGroupsAlive = 2; //todo : choose value
 
-    /// <summary>Block he gains with each buff / elite summon (× players).</summary>
+    /// <summary>Block he gains when he summons a boss and when he defends (× players).</summary>
     public const int SelfBlockPerMove = 30; //todo : choose value
-
-    /// <summary>His health bar during a summon phase is the DPS-check bar × this.</summary>
-    public const int SummonPhaseHpMultiplier = 10;
 
     /// <summary>Damage he takes (and Rings it gives) while anything he summoned is still fighting.</summary>
     public const decimal DamageTakenWhileSummons = 0.25m;
+
+    // ── Health bars (× players × (1 + PerExtraPlayer × extra players): ×1 solo, ×3 duo, ×6 for 3, ×10 for 4) ──
+
+    /// <summary>His health bar while a boss he summoned is fighting (no bar on the turn he summons it).</summary>
+    public const int SummonBarHp = 450;
+
+    /// <summary>His health bar when he's angry, per round.</summary>
+    public static readonly IReadOnlyList<int> AngryBarHp = [2000, 3000 /*todo : choose value*/, 4000];
+
+    public const decimal BarHpPerExtraPlayer = 0.5m;
+
+    // ── Angry phase ──────────────────────────────────────────────────────────
+
+    /// <summary>Strength he gains when he powers up, per round. He loses it when his angry bar is emptied.</summary>
+    public static readonly IReadOnlyList<int> AngryStrength = [50, 100, 200];
+
+    /// <summary>His angry attack: this many hits of this damage (before Strength), one more hit each turn.</summary>
+    public const int AngryHitDamage = 20;
+    public const int AngryStartingHits = 3;
+    public const int AngryExtraHitsPerTurn = 1;
 
     /// <summary>The Act 1 variants (the visited one is the run's first act).</summary>
     public static IReadOnlyList<ActModel> Act1Variants => [ModelDb.Act<Overgrowth>(), ModelDb.Act<Underdocks>()];
@@ -104,97 +126,27 @@ public static class StrifeConfig
     // His summons have no Ring Bounty since 2026-11-26: whoever damages the Architect gains that many Rings instead
     // (ArchitectsDesign). The RingBounty power is kept, unused.
 
-    // ── Buff cycle (while summons are alive) ─────────────────────────────────
-
-    public enum BuffKind
-    {
-        Strength,
-        Block,
-        Vigor,
-        HealPercent,
-        /// <summary>Every following buff gets stronger (one more tier).</summary>
-        Intensify,
-        /// <summary>Growing Impatience: one less card per turn.</summary>
-        Impatience,
-    }
-
-    /// <summary>Since 2026-11-27 (harder Architect): three Intensify per 10 buffs instead of one, the first on his second buff.</summary>
-    public static readonly IReadOnlyList<BuffKind> BuffCycle =
-    [
-        BuffKind.Strength, BuffKind.Intensify, BuffKind.Block, BuffKind.Vigor, BuffKind.Intensify,
-        BuffKind.Strength, BuffKind.HealPercent, BuffKind.Intensify, BuffKind.Vigor, BuffKind.Impatience,
-    ];
-
-    /// <summary>Tier his buffs start at (each tier doubles them, see <see cref="BuffValue"/>). 1 = his first buffs are already doubled.</summary>
-    public const int StartingTier = 1;
-
-    /// <summary>Value of a buff at tier 0 (before any Intensify). Each Intensify doubles it.</summary>
-    public static int BuffBaseValue(BuffKind kind) => kind switch
-    {
-        BuffKind.Strength => 2,
-        BuffKind.Block => 20,
-        BuffKind.Vigor => 7,
-        BuffKind.HealPercent => 5,
-        _ => 0,
-    };
-
-    /// <summary>The Block buff doesn't double: each Intensify adds this much Plating to it instead.</summary>
-    public const int PlatingPerTier = 10;
-
-    /// <summary>The heal buff never heals more than this % of Max HP.</summary>
-    public const int MaxHealPercent = 50;
-
-    public static int BuffValue(BuffKind kind, int tier) => kind switch
-    {
-        BuffKind.Block => BuffBaseValue(kind),
-        BuffKind.HealPercent => Math.Min(MaxHealPercent, BuffBaseValue(kind) << Math.Min(tier, 16)),
-        _ => BuffBaseValue(kind) << Math.Min(tier, 16),
-    };
-
-    public static int PlatingValue(int tier) => PlatingPerTier * tier;
-
-    // ── Make Your Point (DPS checks) ─────────────────────────────────────────
-    // When his summon-phase bar is emptied, his summons vanish and he's stunned; his bar comes back (CheckHp below) and
-    // he attacks every turn until it's emptied again. Then he summons the next boss.
-
-    /// <summary>Damage of his attack (total, split between the hits). Ascension 9 (Deadly Enemies) uses the second one.</summary>
-    public const int CheckAttackDamage = 150;
-    public const int CheckAttackDamageAscension = 225;
-
-    /// <summary>Each consecutive turn he attacks in the same check, the damage is multiplied by (1 + this).</summary>
-    public const decimal ConsecutiveAttackBoost = 0.5m;
-
-    /// <summary>Each attack he made makes the later checks deal (this) more damage (additive) and one more hit.</summary>
-    public const decimal AttackCycleDamageBoost = 0.2m;
-    public const int AttackCycleExtraHits = 1;
-
-    /// <summary>
-    /// Health bar of a check: HpBase × players (dead ones too) × (1 + PerExtraPlayer × (players − 1)) × (1 + PerAttack × attacks
-    /// he made). Ascension 8 (Tough Enemies) uses the second base. With 0.5 per extra player: ×1 solo, ×3 for 2 players,
-    /// ×6 for 3, ×10 for 4.
-    /// </summary>
-    public const int CheckHpBase = 450;
-    public const int CheckHpBaseAscension = 600;
-    public const decimal CheckHpPerExtraPlayer = 0.5m;
-    public const decimal CheckHpPerAttack = 0.2m;
-
     // ── Growing Impatience ───────────────────────────────────────────────────
 
     /// <summary>
-    /// Growing Impatience (since 2026-11-28): every (Limit) cards a player plays in a turn, every enemy gains
-    /// <see cref="ImpatienceStrength"/> Strength and <see cref="ImpatienceVigor"/> Vigor. The <see cref="ImpatienceProcsToEndTurn"/>th
-    /// time in a turn, that player's turn ends.
+    /// Growing Impatience (since 2026-12-01): every (Limit) cards a player plays in a turn, the Architect strikes that
+    /// player with lightning for <see cref="ImpatienceDamage"/> (the 1st, 2nd, 3rd time in that turn). The 3rd time, that
+    /// player's turn also ends.
     /// </summary>
     public const int StartingCardLimit = 10;
-    public const int MinimumCardLimit = 1;
-    public const int ImpatienceStrength = 10;
-    public const int ImpatienceVigor = 20;
-    public const int ImpatienceProcsToEndTurn = 3;
+    public static readonly IReadOnlyList<int> ImpatienceDamage = [40, 60, 80];
+    public static int ImpatienceProcsToEndTurn => ImpatienceDamage.Count;
 
     // ── Architect lines ──────────────────────────────────────────────────────
 
-    /// <summary>Number of "BIG_ATTACK_LINE.N" loc entries (he says one before preparing his big attack).</summary>
-    public const int BigAttackLineCount = 8;
+    /// <summary>Number of "BOSS_BEATEN_LINE.N" loc entries (he says one when a boss he summoned is beaten or vanishes).</summary>
+    public const int BossBeatenLineCount = 4;
+
+    /// <summary>Number of "POWER_UP_LINE.N" loc entries (he says one when he powers up).</summary>
+    public const int PowerUpLineCount = 4;
+
+    /// <summary>Number of "EMERALD_LOST_LINE.N" loc entries (he says one when the players take the emerald on his staff).</summary>
+    public const int EmeraldLostLineCount = 4;
 
     /// <summary>Number of "YOINK_LINE.N" loc entries (he says one when he takes the emeralds, at the first turn start).</summary>
     public const int YoinkLineCount = 5;

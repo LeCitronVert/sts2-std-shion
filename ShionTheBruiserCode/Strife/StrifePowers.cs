@@ -6,6 +6,9 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -19,9 +22,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// Hidden power on the Act 4 Architect. Like Obscura and Parafright, his buffs are shared with ALL the enemies he summons:
-/// his Strength / Vigor buffs go on him and every living summon (<see cref="StrifeArchitect"/>'s buff move), and a summon
-/// that joins later gets the Strength his buffs gave him and his current Vigor. Debuffs on him are never shared. Also:
+/// Hidden power on the Act 4 Architect (since 2026-12-01 his Strength is no longer shared with his summons):
 /// <list type="bullet">
 /// <item>He can't die until he's "defeated", and a hit never takes him below 1 HP. His HP is his current health bar
 /// (summon phase or DPS check, see <see cref="StrifeArchitect"/>), infinite behind the scenes between phases.
@@ -59,11 +60,6 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
         }
         if (!creature.HasPower<MinionPower>()) await PowerCmd.Apply<MinionPower>(context, creature, 1m, Owner, null);
 
-        // Only what his own buffs gave him: debuffs on him (Make Your Point, players' Strength down...) aren't shared
-        var strength = Architect?.SharedStrength ?? 0;
-        if (strength > 0) await PowerCmd.Apply<StrengthPower>(context, creature, strength, Owner, null);
-        var vigor = Owner.GetPowerAmount<VigorPower>();
-        if (vigor > 0) await PowerCmd.Apply<VigorPower>(context, creature, vigor, Owner, null);
     }
 
     /// <summary>Damage of the current hit before it was capped (see <see cref="ModifyHpLostAfterOstyLate"/>).</summary>
@@ -207,9 +203,9 @@ public sealed class FieldExperiment : ShionTheBruiserPower
 }
 
 /// <summary>
-/// DPS check. When his summon-phase health bar is emptied, his summons vanish and he's stunned; his bar comes back and he
-/// attacks every turn (50% more each consecutive turn) until it's emptied again. Then he summons his next boss. Each of his attacks makes the next checks deal 20% more damage, with one
-/// more hit, and gives them 20% more health. Information only: the logic is in <see cref="StrifeArchitect"/>.
+/// Angry phase (since 2026-12-01). When the boss he summoned is beaten (or his bar emptied), he powers up and attacks every
+/// turn, one more hit each time, until his health bar is emptied. Then he's stunned, loses that Strength and blasts away
+/// every player's Rings. Information only: the logic is in <see cref="StrifeArchitect"/>.
 /// </summary>
 public sealed class MakeYourPoint : ShionTheBruiserPower
 {
@@ -221,11 +217,10 @@ public sealed class MakeYourPoint : ShionTheBruiserPower
 }
 
 /// <summary>
-/// Since 2026-11-28: every (Limit) cards a player plays in a turn, every enemy gains
-/// <see cref="StrifeConfig.ImpatienceStrength"/> Strength and <see cref="StrifeConfig.ImpatienceVigor"/> Vigor. The
-/// <see cref="StrifeConfig.ImpatienceProcsToEndTurn"/>th time in a turn, that player's turn ends and they can't play any more.
-/// Each player is counted separately; a card replayed several times in a row counts once.
-/// Its number is the Limit; the Architect lowers it during his buff cycle.
+/// Since 2026-12-01: every (Limit) cards a player plays in a turn, the Architect strikes that player with lightning (the
+/// Act 3 event's kill effect) for <see cref="StrifeConfig.ImpatienceDamage"/> (40, then 60, then 80 in the same turn). The
+/// last time, that player's turn also ends and they can't play any more. Each player is counted separately; a card
+/// replayed several times in a row counts once. Its number is the Limit.
 /// </summary>
 public sealed class GrowingImpatience : ShionTheBruiserPower
 {
@@ -234,13 +229,10 @@ public sealed class GrowingImpatience : ShionTheBruiserPower
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("Strength", StrifeConfig.ImpatienceStrength),
-        new DynamicVar("Vigor", StrifeConfig.ImpatienceVigor),
-        new DynamicVar("Procs", StrifeConfig.ImpatienceProcsToEndTurn),
+        new DynamicVar("Damage1", StrifeConfig.ImpatienceDamage[0]),
+        new DynamicVar("Damage2", StrifeConfig.ImpatienceDamage[1]),
+        new DynamicVar("Damage3", StrifeConfig.ImpatienceDamage[2]),
     ];
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
-        [HoverTipFactory.FromPower<StrengthPower>(), HoverTipFactory.FromPower<VigorPower>()];
 
     // Created on first use: a field initializer would be shared with the canonical model by MutableClone
     private Dictionary<Player, int>? _playedThisTurn;
@@ -258,8 +250,8 @@ public sealed class GrowingImpatience : ShionTheBruiserPower
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var player = cardPlay.Card.Owner;
-        if (player.Creature.IsDead || CombatManager.Instance.IsOverOrEnding) return;
-        if (Owner.CombatState is not { CurrentSide: CombatSide.Player } combatState) return;
+        if (player.Creature.IsDead || CombatManager.Instance.IsOverOrEnding || Owner.IsDead) return;
+        if (Owner.CombatState is not { CurrentSide: CombatSide.Player }) return;
         // A card replayed several times in a row counts once
         if (!cardPlay.IsFirstInSeries || IsDone(player)) return;
 
@@ -275,14 +267,22 @@ public sealed class GrowingImpatience : ShionTheBruiserPower
         _procsThisTurn[player] = procs;
         Flash();
 
-        var enemies = combatState.Enemies.Where(e => e.IsAlive).ToList();
-        await PowerCmd.Apply<StrengthPower>(choiceContext, enemies, StrifeConfig.ImpatienceStrength, Owner, null);
-        await PowerCmd.Apply<VigorPower>(choiceContext, enemies, StrifeConfig.ImpatienceVigor, Owner, null);
+        await Strike(choiceContext, player.Creature, StrifeConfig.ImpatienceDamage[Math.Min(procs, StrifeConfig.ImpatienceDamage.Count) - 1]);
 
-        if (procs < StrifeConfig.ImpatienceProcsToEndTurn) return;
+        if (procs < StrifeConfig.ImpatienceProcsToEndTurn || player.Creature.IsDead) return;
         // Like Void Form: every client ends that player's turn at the same point. In multiplayer that only marks them
         // as done (the turn ends once everyone is), so ShouldPlay also stops them from playing anything else.
         PlayerCmd.EndTurn(player, false);
+    }
+
+    /// <summary>The Act 3 Architect event's kill effect (his attack, lightning and a fire burst on the target), then the damage.</summary>
+    private async Task Strike(PlayerChoiceContext choiceContext, Creature target, int damage)
+    {
+        await CreatureCmd.TriggerAnim(Owner, "Attack", 0.5f);
+        VfxCmd.PlayOnCreature(target, "vfx/vfx_attack_lightning");
+        NCombatRoom.Instance?.CombatVfxContainer.AddChildSafely(NFireBurstVfx.Create(target, 1f));
+        await Cmd.Wait(0.5f);
+        await CreatureCmd.Damage(choiceContext, target, damage, ValueProp.Unpowered, Owner);
     }
 
     /// <summary>Once a player's turn was ended by it, they can't play any more this turn (autoplays included).</summary>
@@ -304,30 +304,40 @@ public sealed class GrowingImpatience : ShionTheBruiserPower
 }
 
 /// <summary>
-/// On the boss the Architect gave an emerald to: beat it (and the rest of its encounter) to win that emerald back. Its
-/// emerald's Special Stage challenge is on while it fights. The icon is its emerald.
+/// On the boss the Architect gave emeralds to (or on him, for the one on his staff): beat it (and the rest of its
+/// encounter) to win them back. Their Emerald Challenges are on while it fights. The icon is its first emerald.
 /// </summary>
 public sealed class EmeraldBearer : ShionTheBruiserPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new StringVar("Emerald")];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [new StringVar("Emerald"), new DynamicVar("Count", 1), new DynamicVar("OnArchitect", 0)];
 
-    private ChaosEmeraldColor _color = ChaosEmeraldColor.Grey;
+    private List<ChaosEmeraldColor> _colors = [ChaosEmeraldColor.Grey];
 
-    private string EmeraldImage => $"emeralds/emerald_solo_{ChaosEmeraldHelper.ColorKey(_color)}.png".RelicImagePath();
+    public IReadOnlyList<ChaosEmeraldColor> Colors => _colors;
+
+    private string EmeraldImage => $"emeralds/emerald_solo_{ChaosEmeraldHelper.ColorKey(_colors[0])}.png".RelicImagePath();
 
     public override string CustomPackedIconPath => EmeraldImage;
     public override string CustomBigIconPath => EmeraldImage;
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => HoverTipFactory.FromRelic(ChaosEmeraldHelper.SoloRelic(_color));
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        _colors.SelectMany(c => HoverTipFactory.FromRelic(ChaosEmeraldHelper.SoloRelic(c)));
 
-    public void SetColor(ChaosEmeraldColor color)
+    public void SetColors(IReadOnlyList<ChaosEmeraldColor> colors, bool onArchitect)
     {
         AssertMutable();
-        _color = color;
-        ((StringVar)DynamicVars["Emerald"]).StringValue = ChaosEmeraldHelper.SoloRelic(color).Title.GetFormattedText();
+        if (colors.Count == 0) return;
+        _colors = [.. colors];
+        var names = _colors.Select(c => ChaosEmeraldHelper.SoloRelic(c).Title.GetFormattedText()).ToList();
+        ((StringVar)DynamicVars["Emerald"]).StringValue = names.Count == 1
+            ? names[0]
+            : string.Join(", ", names.Take(names.Count - 1)) + " & " + names[^1];
+        DynamicVars["Count"].BaseValue = names.Count;
+        DynamicVars["OnArchitect"].BaseValue = onArchitect ? 1 : 0;
         InvokeDisplayAmountChanged();
     }
 }

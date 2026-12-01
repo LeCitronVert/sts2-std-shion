@@ -14,7 +14,9 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
@@ -25,20 +27,22 @@ using static ShionTheBruiser.ShionTheBruiserCode.Strife.StrifeConfig;
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// The Act 4 Architect (reworked 2026-11-28): the game's Architect sprite with an AI of phases.
+/// The Act 4 Architect (reworked 2026-11-28, sped up 2026-12-01): the game's Architect sprite with an AI of 3 rounds.
 /// <list type="bullet">
 /// <item>The fight starts with every player's emeralds circling around them. Once the first turn starts (their passives
-/// applied), he takes all 7 (a random "Yoink" line, <see cref="StrifeConfig.YoinkLineCount"/>) and they circle above him
-/// (<see cref="IsSeized"/>): the players keep their passives, but can't use their Bursts until they win them back. Won
-/// back, an emerald circles above its players.</item>
-/// <item>Summon phase: he summons the next boss of <see cref="StrifeConfig.BossCycle"/> and gives it an emerald (its
-/// Emerald Challenge is on while it lives, see <see cref="EmeraldBearer"/>). His health bar shows up
-/// (<see cref="StrifeConfig.SummonPhaseHpMultiplier"/> × a DPS check's). Then he alternates a buff and an elite summon,
-/// gaining Block each time. He takes <see cref="StrifeConfig.DamageTakenWhileSummons"/> damage while his summons are
-/// still fighting (<see cref="FieldExperiment"/>). Beating the boss gives its emerald back to every player.</item>
-/// <item>Emptying that bar: his summons vanish (an emerald still carried is given back), he's stunned, and his bar comes
-/// back as a DPS check (<see cref="MakeYourPoint"/>): he attacks hard every turn until it's emptied again.</item>
-/// <item>Then the next boss (he clears his debuffs first). After the last boss's DPS check, he's "defeated".</item>
+/// applied), he takes all 7 (a random "Yoink" line): the players keep their passives, but can't use their Bursts until
+/// they win them back (<see cref="IsSeized"/>). The <see cref="StrifeConfig.ArchitectEmerald"/> goes on his staff (its
+/// challenge is on him), the others circle around him.</item>
+/// <item>Summon phase: he summons the round's boss (<see cref="StrifeConfig.BossCycle"/>) and gives it
+/// <see cref="StrifeConfig.EmeraldsPerBoss"/> emeralds (their challenges are on while it fights, see <see cref="EmeraldBearer"/>);
+/// they're shown in the middle of the room. Then he defends every turn (from the 2nd round, every other turn he summons an
+/// elite instead). His health bar shows up from the turn after the summon (<see cref="StrifeConfig.SummonBarHp"/>); he
+/// takes <see cref="StrifeConfig.DamageTakenWhileSummons"/> damage while his summons fight (<see cref="FieldExperiment"/>).</item>
+/// <item>The boss beaten or that bar emptied: his summons vanish, the boss's emeralds go back to the players, his bar
+/// disappears and he powers up next (<see cref="StrifeConfig.AngryStrength"/>), with his angry bar
+/// (<see cref="StrifeConfig.AngryBarHp"/>). Then he attacks every turn with one more hit each time.</item>
+/// <item>Angry bar emptied: he's stunned and loses that Strength (the first time, the players also take the emerald on his
+/// staff). His stunned turn blasts away every player's Rings; then the next round. After the 3rd round, he's defeated.</item>
 /// </list>
 /// </summary>
 public sealed class StrifeArchitect : CustomMonsterModel
@@ -58,60 +62,52 @@ public sealed class StrifeArchitect : CustomMonsterModel
 
     public enum FightPhase
     {
-        /// <summary>His next move summons the next boss (fight start, or after a DPS check).</summary>
+        /// <summary>His next move summons the next boss (fight start, or after his stunned turn).</summary>
         NeedBoss,
-        /// <summary>A boss was summoned: buffs and elites until his health bar is emptied.</summary>
+        /// <summary>A boss was summoned: he defends (and summons elites) until it's beaten or his bar is emptied.</summary>
         Summons,
-        /// <summary>DPS check: he attacks every turn until his health bar is emptied.</summary>
-        Check,
-        /// <summary>Every boss went through: he's "defeated" on his next move.</summary>
+        /// <summary>The boss is gone: his next move powers him up.</summary>
+        PowerUp,
+        /// <summary>He attacks every turn until his angry bar is emptied.</summary>
+        Angry,
+        /// <summary>Every round went through: he's "defeated" on his next move.</summary>
         Done,
     }
 
     public FightPhase Phase { get; private set; } = FightPhase.NeedBoss;
 
-    /// <summary>Next boss of <see cref="StrifeConfig.BossCycle"/>.</summary>
+    /// <summary>Next boss of <see cref="StrifeConfig.BossCycle"/> (the current round is the one before).</summary>
     public int NextBossIndex { get; private set; }
+
+    /// <summary>The current round (0-based): the index of the last boss he summoned.</summary>
+    public int Round => Math.Max(0, NextBossIndex - 1);
 
     /// <summary>Next elite of <see cref="StrifeConfig.EliteCycle"/>.</summary>
     public int NextEliteIndex { get; private set; }
 
-    /// <summary>During a summon phase: true when his next move is an elite summon (it alternates with buffs).</summary>
-    private bool _eliteNext;
+    /// <summary>Moves he made in the current summon phase after summoning the boss (defends and elite summons).</summary>
+    private int _summonTurns;
 
-    public int BuffIndex { get; private set; }
+    /// <summary>Hits of his next angry attack.</summary>
+    public int AngryHits { get; private set; } = AngryStartingHits;
 
-    /// <summary>His buffs' tier: <see cref="StrifeConfig.StartingTier"/> + how many Intensify buffs he did.</summary>
-    public int Tier { get; private set; } = StartingTier;
+    /// <summary>Strength his current power-up gave him (he loses it when his angry bar is emptied).</summary>
+    private int _angryStrength;
 
-    /// <summary>Strength his own buffs gave him (shared with summons that join later; debuffs don't count).</summary>
-    public int SharedStrength { get; private set; }
-
-    /// <summary>Attack turns he made this fight (every check after that is stronger: more damage, more hits, more HP).</summary>
-    public int AttackTurns { get; private set; }
-
-    /// <summary>A DPS check is running: he attacks every turn until his bar is emptied.</summary>
-    public bool InCheck => Phase == FightPhase.Check;
-
-    /// <summary>His health bar is shown (summon phase or DPS check).</summary>
-    public bool ShowsBar => Phase is FightPhase.Summons or FightPhase.Check;
+    /// <summary>His health bar is shown (summon phase or angry phase).</summary>
+    public bool ShowsBar => Phase is FightPhase.Summons or FightPhase.Angry;
 
     /// <summary>What's left of his current health bar.</summary>
     public int BarHp { get; private set; }
-
-    /// <summary><see cref="AttackTurns"/> when the current check started (the check's scaling).</summary>
-    private int _attacksBeforeCheck;
-
-    /// <summary>Attacks made in the current check (each one boosts the next).</summary>
-    private int _consecutiveAttacks;
 
     /// <summary>Damage taken this fight (his score).</summary>
     public long TotalDamage { get; private set; }
 
     private List<ModelId>? _summonedBosses;
 
-    /// <summary>Emerald of each boss of the cycle (shuffled on his first summon).</summary>
-    private List<ChaosEmeraldColor>? _bossColors;
+    /// <summary>The order the emeralds are handed to his bosses (shuffled on his first summon; not the one on his staff).</summary>
+    private List<ChaosEmeraldColor>? _colorOrder;
+    private int _nextColor;
 
     /// <summary>Emeralds the players don't have back yet. Created on first use (see GrowingImpatience).</summary>
     private HashSet<ChaosEmeraldColor>? _seized;
@@ -119,9 +115,9 @@ public sealed class StrifeArchitect : CustomMonsterModel
     /// <summary>He took the emeralds (start of the first player turn). Before that, they still circle the players.</summary>
     public bool HasTakenEmeralds { get; private set; }
 
-    /// <summary>The boss carrying an emerald right now (all of its encounter's creatures) and that emerald.</summary>
+    /// <summary>The boss of the current round (all of its encounter's creatures) and the emeralds it carries.</summary>
     private List<Creature>? _bossGroup;
-    private ChaosEmeraldColor? _bossColor;
+    private List<ChaosEmeraldColor>? _bossColors;
 
     /// <summary>Summoned groups (one per encounter) that are still in the fight.</summary>
     private List<List<Creature>>? _groups;
@@ -137,10 +133,13 @@ public sealed class StrifeArchitect : CustomMonsterModel
     /// <summary>Visual only: an emerald left his orbit (given to a boss) or came back to the players.</summary>
     public static event Action<StrifeArchitect>? EmeraldsChanged;
 
-    /// <summary>Visual only: an emerald leaves his orbit and is absorbed by the boss it's given to (see <see cref="EmeraldOrbit"/>).</summary>
+    /// <summary>Visual only: an emerald leaves his orbit for the middle of the room, given to that boss (see <see cref="EmeraldOrbit"/>).</summary>
     public static event Action<StrifeArchitect, ChaosEmeraldColor, Creature>? EmeraldGiven;
 
-    /// <summary>Visual only: a beaten boss's emerald comes back out of it and is absorbed by the players. The bearer may be gone.</summary>
+    /// <summary>
+    /// Visual only: an emerald won back flies to the players, from the middle of the room (a boss's) or from his staff
+    /// (<paramref name="from"/> is him then).
+    /// </summary>
     public static event Action<StrifeArchitect, ChaosEmeraldColor, Creature?>? EmeraldReturned;
 
     /// <summary>True while a boss encounter's creatures are being added (they get <see cref="PerfectedDesign"/>).</summary>
@@ -148,8 +147,16 @@ public sealed class StrifeArchitect : CustomMonsterModel
 
     public IReadOnlySet<ChaosEmeraldColor> Seized => _seized ??= [.. ChaosEmeraldHelper.AllColors];
 
-    /// <summary>Emeralds still circling around him (taken, seized, and not carried by a boss right now).</summary>
-    public IEnumerable<ChaosEmeraldColor> OrbitingEmeralds => HasTakenEmeralds ? Seized.Where(c => c != _bossColor) : [];
+    /// <summary>The emerald on his staff, while he still holds it.</summary>
+    public ChaosEmeraldColor? StaffEmerald => HasTakenEmeralds && Seized.Contains(ArchitectEmerald) ? ArchitectEmerald : null;
+
+    /// <summary>The emeralds the current boss carries (shown in the middle of the room).</summary>
+    public IEnumerable<ChaosEmeraldColor> CenterEmeralds => HasTakenEmeralds && _bossColors != null ? _bossColors.Where(Seized.Contains) : [];
+
+    /// <summary>Emeralds still circling around him (taken, seized, not on his staff nor carried by a boss right now).</summary>
+    public IEnumerable<ChaosEmeraldColor> OrbitingEmeralds => HasTakenEmeralds
+        ? Seized.Where(c => c != StaffEmerald && !(_bossColors?.Contains(c) ?? false))
+        : [];
 
     public void AddDamage(int amount)
     {
@@ -186,14 +193,6 @@ public sealed class StrifeArchitect : CustomMonsterModel
 
     private int GroupsAlive => _groups?.Count(g => g.Any(IsStillFighting)) ?? 0;
 
-    private static bool HasAscension(AscensionLevel level)
-    {
-        // The canonical model (Bestiary, previews outside of a run) has no run
-        try { return AscensionHelper.HasAscension(level); }
-        catch (InvalidOperationException) { return false; }
-        catch (NullReferenceException) { return false; }
-    }
-
     private int PlayerCount
     {
         get
@@ -204,60 +203,37 @@ public sealed class StrifeArchitect : CustomMonsterModel
         }
     }
 
-    /// <summary>Hits of the current check's attacks: one more for every attack he made before it.</summary>
-    public int CheckHits => 1 + AttackCycleExtraHits * _attacksBeforeCheck;
-
-    /// <summary>Total damage of his next attack (split between <see cref="CheckHits"/>), before Strength and Vigor.</summary>
-    public int CheckTotalDamage
+    /// <summary>A health bar for this many players (dead ones too): × players × (1 + 0.5 × extra players).</summary>
+    private int ScaledBar(int hp)
     {
-        get
-        {
-            decimal damage = HasAscension(AscensionLevel.DeadlyEnemies) ? CheckAttackDamageAscension : CheckAttackDamage;
-            damage *= 1m + AttackCycleDamageBoost * _attacksBeforeCheck;
-            for (var i = 0; i < _consecutiveAttacks; i++) damage *= 1m + ConsecutiveAttackBoost;
-            return (int)Math.Ceiling(damage);
-        }
+        var players = PlayerCount;
+        return (int)Math.Ceiling(hp * players * (1m + BarHpPerExtraPlayer * (players - 1)));
     }
 
-    private int CheckHitDamage => (int)Math.Ceiling(CheckTotalDamage / (decimal)CheckHits);
-
-    /// <summary>HpBase × players (dead ones too) × (1 + 0.5 × extra players) × (1 + 0.2 × attack turns he made).</summary>
-    private int NewCheckMaxHp
-    {
-        get
-        {
-            decimal hpBase = HasAscension(AscensionLevel.ToughEnemies) ? CheckHpBaseAscension : CheckHpBase;
-            var players = PlayerCount;
-            return (int)Math.Ceiling(hpBase * players * (1m + CheckHpPerExtraPlayer * (players - 1)) * (1m + CheckHpPerAttack * AttackTurns));
-        }
-    }
+    private static T ForRound<T>(IReadOnlyList<T> values, int round) => values[Math.Clamp(round, 0, values.Count - 1)];
 
     // ── Moves ────────────────────────────────────────────────────────────────
 
+    private const string DecideId = "DECIDE";
+
     private MoveState _summonBoss = null!;
+    private MoveState _defend = null!;
     private MoveState _summonElite = null!;
-    private MoveState _bigAttack = null!;
+    private MoveState _powerUp = null!;
+    private MoveState _angryAttack = null!;
     private MoveState _defeated = null!;
-    private Dictionary<BuffKind, MoveState> _buffs = null!;
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        _summonBoss = new MoveState("SUMMON", SummonBossMove, new SummonIntent());
-        _summonElite = new MoveState("SUMMON_ELITE", SummonEliteMove, new SummonIntent(), new DefendIntent());
-        _bigAttack = new MoveState("BIG_ATTACK", BigAttackMove, new ArchitectAttackIntent(() => CheckHitDamage, () => CheckHits));
+        _summonBoss = new MoveState("SUMMON", SummonBossMove, new SummonIntent(), new DefendIntent());
+        _defend = new MoveState("DEFEND", DefendMove, new DefendIntent());
+        _summonElite = new MoveState("SUMMON_ELITE", SummonEliteMove, new SummonIntent());
+        _powerUp = new MoveState("POWER_UP", PowerUpMove, new BuffIntent());
+        _angryAttack = new MoveState("ANGRY_ATTACK", AngryAttackMove, new ArchitectAttackIntent(() => AngryHitDamage, () => AngryHits));
         _defeated = new MoveState("DEFEATED", DefeatedMove, new UnknownIntent());
-        _buffs = new Dictionary<BuffKind, MoveState>
-        {
-            [BuffKind.Strength] = new("BUFF_STRENGTH", _ => BuffMove(BuffKind.Strength), new BuffIntent(), new DefendIntent()),
-            [BuffKind.Block] = new("BUFF_BLOCK", _ => BuffMove(BuffKind.Block), new DefendIntent()),
-            [BuffKind.Vigor] = new("BUFF_VIGOR", _ => BuffMove(BuffKind.Vigor), new BuffIntent(), new DefendIntent()),
-            [BuffKind.HealPercent] = new("BUFF_HEAL", _ => BuffMove(BuffKind.HealPercent), new HealIntent(), new DefendIntent()),
-            [BuffKind.Intensify] = new("BUFF_INTENSIFY", _ => BuffMove(BuffKind.Intensify), new BuffIntent(), new DefendIntent()),
-            [BuffKind.Impatience] = new("BUFF_IMPATIENCE", _ => BuffMove(BuffKind.Impatience), new DebuffIntent(), new DefendIntent()),
-        };
 
-        var decide = new ConditionalBranchState("DECIDE");
-        List<MonsterState> states = [_summonBoss, _summonElite, _bigAttack, _defeated, .. _buffs.Values, decide];
+        var decide = new ConditionalBranchState(DecideId);
+        List<MonsterState> states = [_summonBoss, _defend, _summonElite, _powerUp, _angryAttack, _defeated, decide];
         foreach (var move in states.OfType<MoveState>())
         {
             var captured = move;
@@ -272,10 +248,15 @@ public sealed class StrifeArchitect : CustomMonsterModel
     private MoveState Decide() => Phase switch
     {
         FightPhase.Done => _defeated,
-        FightPhase.Check => _bigAttack,
         FightPhase.NeedBoss => NextBossIndex < BossCycle.Count ? _summonBoss : _defeated,
-        _ => _eliteNext && GroupsAlive < MaxGroupsAlive ? _summonElite : _buffs[BuffCycle[BuffIndex % BuffCycle.Count]],
+        FightPhase.PowerUp => _powerUp,
+        FightPhase.Angry => _angryAttack,
+        _ => EliteTurn ? _summonElite : _defend,
     };
+
+    /// <summary>From <see cref="StrifeConfig.ElitesFromRound"/>, every other turn of a summon phase is an elite summon.</summary>
+    private bool EliteTurn => Round >= ElitesFromRound && EliteCycle.Count > 0
+                              && (_summonTurns + 1) % EliteEveryTurns == 0 && GroupsAlive < MaxGroupsAlive;
 
     public override async Task AfterAddedToRoom()
     {
@@ -303,7 +284,8 @@ public sealed class StrifeArchitect : CustomMonsterModel
     }
 
     /// <summary>
-    /// Start of the first player turn (after the fight-start passives): he takes every emerald, with a random line.
+    /// Start of the first player turn (after the fight-start passives): he takes every emerald, with a random line. The
+    /// one on his staff puts its challenge on him.
     /// </summary>
     public override async Task AfterSideTurnStartLate(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
@@ -314,10 +296,24 @@ public sealed class StrifeArchitect : CustomMonsterModel
         TalkCmd.Play(new LocString("monsters", $"{LocPrefix}.YOINK_LINE.{line}"), Creature, VfxColor.DarkGray, VfxDuration.Long);
         await CreatureCmd.TriggerAnim(Creature, "Attack", 0.3f);
 
+        await ApplyStaffChallenge();
+
         Relics.ChaosEmeraldRelic.RefreshAll(combatState.Players);
-        // Visual only: the emeralds fly from the players to his orbit (which then fills up), the Emerald wheel button flashes
+        // Visual only: the emeralds fly from the players to him (orbit and staff), the Emerald wheel button flashes
         EmeraldsTaken?.Invoke(this);
         EmeraldWheelButtonFlash.Request();
+    }
+
+    /// <summary>The emerald on his staff: its challenge is on him (Red: Ritual), with the Emerald Bearer marker.</summary>
+    private async Task ApplyStaffChallenge()
+    {
+        if (StaffEmerald is not { } color) return;
+        var context = new ThrowingPlayerChoiceContext();
+        var marker = (EmeraldBearer)ModelDb.Power<EmeraldBearer>().ToMutable();
+        marker.SetColors([color], onArchitect: true);
+        await PowerCmd.Apply(context, marker, Creature, 1m, Creature, null);
+        if (color == ChaosEmeraldColor.Red) await PowerCmd.Apply<RitualPower>(context, Creature, 1m, Creature, null);
+        else if (CombatState.Players.FirstOrDefault() is { } source) await ChaosEmeraldHelper.ApplyChallenge(color, CombatState, source, context);
     }
 
     // ── Summons ──────────────────────────────────────────────────────────────
@@ -329,20 +325,19 @@ public sealed class StrifeArchitect : CustomMonsterModel
             Phase = FightPhase.Done;
             return;
         }
-        var slot = BossCycle[NextBossIndex];
+        var round = NextBossIndex;
+        var slot = BossCycle[round];
         NextBossIndex++;
 
         // A clean slate for each boss
         var debuffs = Creature.Powers.Where(p => p.Type == PowerType.Debuff).ToList();
         foreach (var debuff in debuffs) await PowerCmd.Remove(debuff);
 
+        await GainSelfBlock();
         await CreatureCmd.TriggerAnim(Creature, "Attack", 0.3f);
         if (!CombatState.IsLiveCombat()) return;
 
-        _bossColors ??= ShuffledColors();
-        var color = _bossColors[(NextBossIndex - 1) % _bossColors.Count];
-        // Safety net: always an emerald the players still miss
-        if (!Seized.Contains(color) && Seized.Count > 0) color = ChaosEmeraldHelper.AllColors.First(Seized.Contains);
+        var colors = TakeBossColors(round);
 
         // Stands back: the elites he summons next step in front of it. Its creatures get Perfected Design (ArchitectsDesign)
         List<Creature> group;
@@ -351,29 +346,56 @@ public sealed class StrifeArchitect : CustomMonsterModel
         finally { SummoningBoss = false; }
         StartSummonPhase();
 
-        if (Seized.Contains(color) && group.Count > 0)
+        _bossGroup = group;
+        if (colors.Count == 0 || group.Count == 0) return;
+        _bossColors = colors;
+        var context = new ThrowingPlayerChoiceContext();
+        // The main boss of its encounter (The Kin's priest, not a follower): the one with the most HP
+        var bearer = group.Where(c => c.IsAlive).MaxBy(c => c.MaxHp) ?? group[0];
+        // Colored before it's applied: its icon is picked when it shows up
+        var marker = (EmeraldBearer)ModelDb.Power<EmeraldBearer>().ToMutable();
+        marker.SetColors(colors, onArchitect: false);
+        await PowerCmd.Apply(context, marker, bearer, 1m, Creature, null);
+        foreach (var color in colors)
         {
-            _bossGroup = group;
-            _bossColor = color;
-            var context = new ThrowingPlayerChoiceContext();
-            var bearer = group[0];
-            // Colored before it's applied: its icon is picked when it shows up
-            var marker = (EmeraldBearer)ModelDb.Power<EmeraldBearer>().ToMutable();
-            marker.SetColor(color);
-            await PowerCmd.Apply(context, marker, bearer, 1m, Creature, null);
             if (CombatState.Players.FirstOrDefault() is { } source)
             {
                 await ChaosEmeraldHelper.ApplyChallenge(color, CombatState, source, context);
             }
             EmeraldGiven?.Invoke(this, color, bearer);
-            EmeraldsChanged?.Invoke(this);
         }
+        EmeraldsChanged?.Invoke(this);
+    }
+
+    /// <summary>The next emeralds of the shuffled order the players still miss (never the one on his staff).</summary>
+    private List<ChaosEmeraldColor> TakeBossColors(int round)
+    {
+        _colorOrder ??= Shuffled(ChaosEmeraldHelper.AllColors.Where(c => c != ArchitectEmerald));
+        var count = round < EmeraldsPerBoss.Count ? EmeraldsPerBoss[round] : 0;
+        var colors = new List<ChaosEmeraldColor>();
+        while (colors.Count < count && _nextColor < _colorOrder.Count)
+        {
+            var color = _colorOrder[_nextColor++];
+            if (Seized.Contains(color)) colors.Add(color);
+        }
+        // Safety net: any other emerald the players still miss
+        foreach (var color in ChaosEmeraldHelper.AllColors)
+        {
+            if (colors.Count >= count) break;
+            if (color != ArchitectEmerald && Seized.Contains(color) && !colors.Contains(color)) colors.Add(color);
+        }
+        return colors;
+    }
+
+    private async Task DefendMove(IReadOnlyList<Creature> _)
+    {
+        _summonTurns++;
+        await GainSelfBlock();
     }
 
     private async Task SummonEliteMove(IReadOnlyList<Creature> _)
     {
-        _eliteNext = false;
-        await GainSelfBlock();
+        _summonTurns++;
         await CreatureCmd.TriggerAnim(Creature, "Attack", 0.3f);
         if (!CombatState.IsLiveCombat() || EliteCycle.Count == 0) return;
         var encounter = EliteCycle[NextEliteIndex % EliteCycle.Count]();
@@ -403,9 +425,9 @@ public sealed class StrifeArchitect : CustomMonsterModel
         return added;
     }
 
-    private List<ChaosEmeraldColor> ShuffledColors()
+    private List<ChaosEmeraldColor> Shuffled(IEnumerable<ChaosEmeraldColor> source)
     {
-        var colors = ChaosEmeraldHelper.AllColors.ToList();
+        var colors = source.ToList();
         for (var i = colors.Count - 1; i > 0; i--)
         {
             var j = RunRng.MonsterAi.NextInt(i + 1);
@@ -467,35 +489,40 @@ public sealed class StrifeArchitect : CustomMonsterModel
         }
     }
 
-    /// <summary>Called when one of his summons dies: the boss's emerald goes back to the players once its group is beaten.</summary>
+    /// <summary>Called when one of his summons dies: the summon phase ends once the boss's group is beaten.</summary>
     public async Task OnSummonDied()
     {
-        if (_bossGroup != null && !_bossGroup.Any(IsStillFighting)) await GiveBackBossEmerald();
+        if (Phase == FightPhase.Summons && _bossGroup != null && !_bossGroup.Any(IsStillFighting)) await EndSummonPhase();
     }
 
-    private async Task GiveBackBossEmerald()
+    /// <summary>The current boss's emeralds go back to the players (its challenges end with it).</summary>
+    private async Task GiveBackBossEmeralds()
     {
-        if (_bossColor is not { } color) return;
-        var bearer = _bossGroup?.FirstOrDefault();
-        _bossColor = null;
-        _bossGroup = null;
-        _seized?.Remove(color);
+        var colors = _bossColors?.Where(Seized.Contains).ToList() ?? [];
+        var bearer = _bossGroup?.Where(c => c.HasPower<EmeraldBearer>()).FirstOrDefault() ?? _bossGroup?.FirstOrDefault();
+        _bossColors = null;
+        foreach (var color in colors) await GiveEmeraldBack(color, bearer);
+    }
+
+    /// <summary>Gives that emerald back to every player: its challenges end, they get its relic and passive.</summary>
+    private async Task GiveEmeraldBack(ChaosEmeraldColor color, Creature? from)
+    {
+        if (!(_seized?.Remove(color) ?? false)) return;
         // Visual only: right away, so it flies to the players while the rest resolves
-        EmeraldReturned?.Invoke(this, color, bearer);
+        EmeraldReturned?.Invoke(this, color, from);
         var context = new ThrowingPlayerChoiceContext();
 
-        // The boss's Emerald Challenge ends with it
         foreach (var creature in CombatState.Creatures.ToList())
         {
             foreach (var challenge in creature.Powers.OfType<EmeraldChallengePower>().Where(c => c.Color == color).ToList())
             {
                 await PowerCmd.Remove(challenge);
             }
-            if (color == ChaosEmeraldColor.Red && creature.Side == CombatSide.Enemy && creature.GetPower<RitualPower>() is { } ritual)
-            {
-                if (ritual.Amount <= 1) await PowerCmd.Remove(ritual);
-                else await PowerCmd.ModifyAmount(context, ritual, -1, null, null, silent: true);
-            }
+        }
+        if (color == ChaosEmeraldColor.Red && Creature.GetPower<RitualPower>() is { } ritual)
+        {
+            if (ritual.Amount <= 1) await PowerCmd.Remove(ritual);
+            else await PowerCmd.ModifyAmount(context, ritual, -1, null, null, silent: true);
         }
 
         foreach (var player in CombatState.Players)
@@ -511,59 +538,14 @@ public sealed class StrifeArchitect : CustomMonsterModel
         EmeraldsChanged?.Invoke(this);
     }
 
-    // ── Buffs ────────────────────────────────────────────────────────────────
-
     private async Task GainSelfBlock()
     {
         await CreatureCmd.GainBlock(Creature, SelfBlockPerMove * PlayerCount, ValueProp.Move, null);
     }
 
-    private async Task BuffMove(BuffKind kind)
-    {
-        BuffIndex++;
-        _eliteNext = true;
-        var context = new ThrowingPlayerChoiceContext();
-        var value = BuffValue(kind, Tier);
-        var summons = CombatState.GetTeammatesOf(Creature).Where(c => c != Creature && c.IsAlive).ToList();
-        await CreatureCmd.TriggerAnim(Creature, "Attack", 0.3f);
-        if (kind != BuffKind.Block) await GainSelfBlock();
-
-        switch (kind)
-        {
-            case BuffKind.Strength:
-                // On him and every summon; later summons get SharedStrength when they join
-                SharedStrength += value;
-                await PowerCmd.Apply<StrengthPower>(context, Creature, value, Creature, null);
-                foreach (var summon in summons) await PowerCmd.Apply<StrengthPower>(context, summon, value, Creature, null);
-                break;
-            case BuffKind.Vigor:
-                await PowerCmd.Apply<VigorPower>(context, Creature, value, Creature, null);
-                foreach (var summon in summons) await PowerCmd.Apply<VigorPower>(context, summon, value, Creature, null);
-                break;
-            case BuffKind.Block:
-                // He gets his Block too, the buff's own on top of it
-                await GainSelfBlock();
-                var plating = PlatingValue(Tier);
-                foreach (var summon in summons)
-                {
-                    await CreatureCmd.GainBlock(summon, value, ValueProp.Move, null);
-                    if (plating > 0) await PowerCmd.Apply<PlatingPower>(context, summon, plating, Creature, null);
-                }
-                break;
-            case BuffKind.HealPercent:
-                foreach (var summon in summons) await CreatureCmd.Heal(summon, Math.Ceiling(summon.MaxHp * value / 100m));
-                break;
-            case BuffKind.Intensify:
-                Tier++;
-                break;
-            case BuffKind.Impatience:
-                if (Creature.GetPower<GrowingImpatience>() is { } impatience && impatience.Amount > MinimumCardLimit)
-                {
-                    await PowerCmd.ModifyAmount(context, impatience, -1, Creature, null);
-                }
-                break;
-        }
-    }
+    private void Say(string key, int count) =>
+        TalkCmd.Play(new LocString("monsters", $"{LocPrefix}.{key}.{RunRng.MonsterAi.NextInt(count)}"), Creature,
+            VfxColor.DarkGray, VfxDuration.Long);
 
     // ── Health bar ───────────────────────────────────────────────────────────
 
@@ -589,18 +571,8 @@ public sealed class StrifeArchitect : CustomMonsterModel
     private void StartSummonPhase()
     {
         Phase = FightPhase.Summons;
-        _eliteNext = false;
-        SetBar(NewCheckMaxHp * SummonPhaseHpMultiplier);
-    }
-
-    /// <summary>Make Your Point: his bar comes back, the players must empty it before he stops attacking.</summary>
-    private void StartCheck()
-    {
-        Phase = FightPhase.Check;
-        _attacksBeforeCheck = AttackTurns;
-        _consecutiveAttacks = 0;
-        Creature.GetPower<MakeYourPoint>()?.Trigger();
-        SetBar(NewCheckMaxHp);
+        _summonTurns = 0;
+        SetBar(ScaledBar(SummonBarHp));
     }
 
     /// <summary>Unblocked damage he took (real damage only, already reduced by Field Experiment).</summary>
@@ -621,38 +593,102 @@ public sealed class StrifeArchitect : CustomMonsterModel
             return;
         }
 
-        if (Phase == FightPhase.Summons)
-        {
-            await BreakSummonPhase();
-            return;
-        }
-
-        // DPS check broken: the next boss (or his defeat) right away
-        Creature.GetPower<MakeYourPoint>()?.Trigger();
-        Phase = NextBossIndex < BossCycle.Count ? FightPhase.NeedBoss : FightPhase.Done;
-        HideBar();
-        SetMoveImmediate(Decide());
+        if (Phase == FightPhase.Summons) await EndSummonPhase();
+        else await BreakAngryPhase();
     }
 
-    /// <summary>Summon bar emptied: his summons vanish, he's stunned, then attacks until his bar is emptied again.</summary>
-    private async Task BreakSummonPhase()
+    /// <summary>The boss is beaten or his summon bar emptied: his summons vanish and drop their emeralds, he'll power up.</summary>
+    private async Task EndSummonPhase()
     {
-        // The emerald a boss still carries goes back to the players
-        if (_bossColor != null) await GiveBackBossEmerald();
+        if (Phase != FightPhase.Summons) return;
+        Phase = FightPhase.PowerUp;
+        HideBar();
 
+        await GiveBackBossEmeralds();
         var summons = CombatState.GetTeammatesOf(Creature).Where(c => c != Creature && c.Side == Creature.Side).ToList();
         foreach (var summon in summons)
         {
             if (summon.IsAlive) await CreatureCmd.Escape(summon);
         }
         _groups?.Clear();
+        _bossGroup = null;
 
-        var line = RunRng.MonsterAi.NextInt(BigAttackLineCount);
-        TalkCmd.Play(new LocString("monsters", $"{LocPrefix}.BIG_ATTACK_LINE.{line}"), Creature, VfxColor.DarkGray, VfxDuration.Long);
-
-        StartCheck();
+        Say("BOSS_BEATEN_LINE", BossBeatenLineCount);
         StrifeLayout.ArrangeDeferred();
-        await CreatureCmd.Stun(Creature, "DECIDE");
+        SetMoveImmediate(_powerUp);
+    }
+
+    /// <summary>He's very angry: Strength, his angry bar, and attacks from his next turn on.</summary>
+    private async Task PowerUpMove(IReadOnlyList<Creature> _)
+    {
+        if (Phase != FightPhase.PowerUp) return;
+        Say("POWER_UP_LINE", PowerUpLineCount);
+        await CreatureCmd.TriggerAnim(Creature, "Attack", 0.3f);
+
+        _angryStrength = ForRound(AngryStrength, Round);
+        await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(), Creature, _angryStrength, Creature, null);
+
+        Phase = FightPhase.Angry;
+        AngryHits = AngryStartingHits;
+        Creature.GetPower<MakeYourPoint>()?.Trigger();
+        SetBar(ScaledBar(ForRound(AngryBarHp, Round)));
+    }
+
+    /// <summary>Angry bar emptied: stunned, he loses his power-up's Strength (and the emerald on his staff the first time).</summary>
+    private async Task BreakAngryPhase()
+    {
+        if (Phase != FightPhase.Angry) return;
+        Phase = NextBossIndex < BossCycle.Count ? FightPhase.NeedBoss : FightPhase.Done;
+        Creature.GetPower<MakeYourPoint>()?.Trigger();
+        HideBar();
+
+        var context = new ThrowingPlayerChoiceContext();
+        if (_angryStrength > 0)
+        {
+            await PowerCmd.Apply<StrengthPower>(context, Creature, -_angryStrength, Creature, null);
+            _angryStrength = 0;
+        }
+
+        if (StaffEmerald is { } staff)
+        {
+            if (Creature.GetPower<EmeraldBearer>() is { } marker) await PowerCmd.Remove(marker);
+            await GiveEmeraldBack(staff, Creature);
+            Say("EMERALD_LOST_LINE", EmeraldLostLineCount);
+        }
+
+        if (Phase == FightPhase.Done)
+        {
+            // Stunned one last time: he opens a portal and sends the players home
+            await CreatureCmd.Stun(Creature, DefeatedMove, DecideId);
+            return;
+        }
+
+        // Stunned, but his stunned turn still blasts away the players' Rings (CreatureCmd.Stun with a debuff intent too)
+        var stunned = new MoveState("STUNNED", StunnedBlastMove, new StunIntent(), new DebuffIntent())
+        {
+            FollowUpStateId = DecideId,
+            MustPerformOnceBeforeTransitioning = true,
+        };
+        SetMoveImmediate(stunned);
+    }
+
+    /// <summary>His stunned turn after an angry bar: every player loses all their Rings.</summary>
+    private async Task StunnedBlastMove(IReadOnlyList<Creature> _)
+    {
+        // Visual only: the game's stun stars (as in CreatureCmd.Stun)
+        if (NStunnedVfx.Create(Creature) is { } vfx && Creature.GetVfxContainer() is Godot.Node container)
+        {
+            Godot.Callable.From(() => container.AddChildSafely(vfx)).CallDeferred();
+        }
+        await CreatureCmd.TriggerAnim(Creature, "Attack", 0.3f);
+        NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Normal);
+        foreach (var player in CombatState.Players)
+        {
+            if (player.Creature.GetPower<Rings>() is not { } rings) continue;
+            RingScatter.Play(player.Creature, rings.Amount);
+            await PowerCmd.Remove(rings);
+        }
+        await Cmd.Wait(0.4f);
     }
 
     /// <summary>Instakills (Doom, executes) empty what's left of his bar.</summary>
@@ -668,14 +704,12 @@ public sealed class StrifeArchitect : CustomMonsterModel
 
     // ── Attacks ──────────────────────────────────────────────────────────────
 
-    private async Task BigAttackMove(IReadOnlyList<Creature> _)
+    private async Task AngryAttackMove(IReadOnlyList<Creature> _)
     {
-        if (!InCheck) return;
-        var hits = CheckHits;
-        var damage = CheckHitDamage;
-        AttackTurns++;
-        _consecutiveAttacks++;
-        await DamageCmd.Attack(damage).WithHitCount(hits).FromMonster(this)
+        if (Phase != FightPhase.Angry) return;
+        var hits = AngryHits;
+        AngryHits += AngryExtraHitsPerTurn;
+        await DamageCmd.Attack(AngryHitDamage).WithHitCount(hits).FromMonster(this)
             .WithAttackerAnim("Attack", 0.5f)
             .WithHitFx("vfx/vfx_attack_lightning")
             .Execute(null);
@@ -683,6 +717,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
 
     private async Task DefeatedMove(IReadOnlyList<Creature> _)
     {
+        if (Design is { AllowDeath: true }) return;
         // Silence from here to the end of the run (the FMOD act music stays off too)
         StrifeMusic.Silenced = true;
         StrifeMusic.Refresh();
@@ -741,6 +776,9 @@ public sealed class StrifeArchitectEncounter() : CustomEncounterModel(RoomType.B
         [(ModelDb.Monster<StrifeArchitect>().ToMutable(), ArchitectSlot)];
 
     public override string? CustomScenePath => Path.Join(MainFile.ResPath, "scenes", "encounters", "strife_architect.tscn");
+
+    /// <summary>Zoomed out (since 2026-12-01): room for him behind and to the right of his summons.</summary>
+    public override float GetCameraScaling() => 0.75f; //todo : choose value
 
     /// <summary>
     /// The slots of the encounters he summoned, then the Architect (summons look for free slots in this list). Enemies act

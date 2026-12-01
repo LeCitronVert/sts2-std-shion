@@ -11,13 +11,14 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// The Chaos Emeralds the Act 4 Architect still holds, circling in the sky above the middle of the room
-/// (a flat ellipse: the ones at the back are smaller and darker). Visual only.
+/// The Chaos Emeralds the Act 4 Architect still holds. Visual only. Since 2026-12-01:
 /// <list type="bullet">
-/// <item>Given to a boss (<see cref="StrifeArchitect.EmeraldGiven"/>): the emerald leaves the orbit, flies to the boss
-/// and is absorbed into its center.</item>
-/// <item>Won back (<see cref="StrifeArchitect.EmeraldReturned"/>): it pops back out of the boss, flies to each player and
-/// circles above their head from then on.</item>
+/// <item>They circle around him (a flat ellipse, the far half behind his body), except the one on his staff
+/// (<see cref="StrifeArchitect.StaffEmerald"/>), which sits at <see cref="StaffAnchor"/>.</item>
+/// <item>Given to a boss (<see cref="StrifeArchitect.EmeraldGiven"/>): the emerald leaves the orbit and flies to the middle
+/// of the room, where it shines brightly until it's won back.</item>
+/// <item>Won back (<see cref="StrifeArchitect.EmeraldReturned"/>): it pops out of the middle of the room (or his staff),
+/// flies to each player and circles above their head from then on.</item>
 /// </list>
 /// Since 2026-11-29, before he takes them: during his opening lines (<see cref="StrifeArchitectIntro"/>) and at the start
 /// of the fight (<see cref="StrifeArchitect.FightStarted"/>), each player's emeralds circle around them. At the start of
@@ -33,10 +34,17 @@ public static class EmeraldOrbit
     private const float BobAmplitude = 6f;
     private const float FadeTime = 0.3f;
 
-    /// <summary>Where the ring sits on screen, as a fraction of the visible area (right of the middle, up in the sky).</summary>
-    private static readonly Vector2 SkyAnchor = new(0.6f, 0.24f);
-    /// <summary>Half-width and half-height of the ring (room space, so it scales with the camera like the creatures).</summary>
-    private static readonly Vector2 SkyRadius = new(300f, 55f);
+    /// <summary>Smallest half-width of his ring (its half-height is <see cref="RingFlatness"/> of it).</summary>
+    private const float MinRingRadius = 220f;
+    private const float RingFlatness = 0.3f;
+
+    /// <summary>Where his staff's emerald sits, as a fraction of his body's rectangle (from its top left).</summary>
+    private static readonly Vector2 StaffAnchor = new(0.2f, 0.12f); //todo : place on the staff
+
+    /// <summary>Where a boss's emeralds shine, as a fraction of the visible area, and the gap between them.</summary>
+    private static readonly Vector2 CenterAnchor = new(0.5f, 0.3f);
+    private const float CenterGap = 70f;
+    private const float CenterScale = 1.4f;
 
     private const float FlightTime = 0.75f;
     private const float AbsorbTime = 0.3f;
@@ -46,6 +54,13 @@ public static class EmeraldOrbit
 
     private static bool _subscribed;
     private static Orbit? _orbit;
+
+    /// <summary>The emerald on his staff, and the ones shining in the middle of the room (by color).</summary>
+    private static Sprite2D? _staff;
+    private static Node2D? _center;
+    private static readonly Dictionary<ChaosEmeraldColor, Sprite2D> CenterSprites = [];
+    /// <summary>Emeralds flying to the middle of the room (they show up there once they arrive).</summary>
+    private static readonly HashSet<ChaosEmeraldColor> Incoming = [];
 
     /// <summary>Emeralds circling around each player (before he takes them) and above them (won back).</summary>
     private static readonly Dictionary<Creature, Orbit> Around = [];
@@ -98,24 +113,25 @@ public static class EmeraldOrbit
         public double Time;
     }
 
-    private static Orbit? GetOrbit(bool create)
+    private static Orbit? GetOrbit(StrifeArchitect architect, bool create)
     {
         if (_orbit != null && GodotObject.IsInstanceValid(_orbit.Node) && _orbit.Node.IsInsideTree()) return _orbit;
         _orbit = null;
         if (!create) return null;
 
-        // Behind the creatures (they never overlap up there anyway), centered in the sky of the room
-        if (NCombatRoom.Instance?.BackCombatVfxContainer is not { } container || !GodotObject.IsInstanceValid(container)
-            || !container.IsInsideTree()) return null;
-        var orbitNode = new Node2D { Name = NodeName };
-        container.AddChild(orbitNode);
-        var visible = orbitNode.GetViewport().GetVisibleRect();
-        orbitNode.GlobalPosition = visible.Position + visible.Size * SkyAnchor;
+        // Around his body: the far half of the ring passes behind him
+        var node = architect.Creature.GetCreatureNode();
+        if (node?.Visuals is not { } visuals || !GodotObject.IsInstanceValid(visuals) || !visuals.IsInsideTree()) return null;
+        var body = BodyOrbit.BodyRect(visuals);
+        var orbitNode = BodyOrbit.CreateLayers(visuals, NodeName, body.GetCenter(), out var back);
+        orbitNode.ZIndex = 0;
+        var width = Math.Max(Math.Max(visuals.Bounds.Size.X, body.Size.X) * 0.75f, MinRingRadius);
         var orbit = new Orbit
         {
             Node = orbitNode,
+            Back = back,
             Center = Vector2.Zero,
-            Radius = SkyRadius,
+            Radius = new Vector2(width, width * RingFlatness),
         };
         _orbit = orbit;
         LastBearerCenter.Clear();
@@ -140,9 +156,120 @@ public static class EmeraldOrbit
     {
         if (TestMode.IsOn) return;
         List<ChaosEmeraldColor> colors = architect.Creature.IsDead ? [] : architect.OrbitingEmeralds.ToList();
-        var orbit = GetOrbit(colors.Count > 0);
-        if (orbit == null) return;
-        SyncEntries(orbit, colors);
+        if (GetOrbit(architect, colors.Count > 0) is { } orbit) SyncEntries(orbit, colors);
+        SyncStaff(architect);
+        SyncCenter(architect);
+    }
+
+    // ── His staff ────────────────────────────────────────────────────────────
+
+    private static bool IsValid(Node? node) => node != null && GodotObject.IsInstanceValid(node) && node.IsInsideTree();
+
+    private static void SyncStaff(StrifeArchitect architect)
+    {
+        var color = architect.Creature.IsDead ? null : architect.StaffEmerald;
+        if (color == null)
+        {
+            if (IsValid(_staff)) _staff!.QueueFree();
+            _staff = null;
+            return;
+        }
+        if (IsValid(_staff) && _staff!.HasMeta("emerald_color") && _staff.GetMeta("emerald_color").AsInt32() == (int)color) return;
+        if (IsValid(_staff)) _staff!.QueueFree();
+        _staff = null;
+
+        var node = architect.Creature.GetCreatureNode();
+        if (node?.Visuals is not { } visuals || !IsValid(visuals)) return;
+        var sprite = CreateEmerald(color.Value, out var baseScale);
+        if (sprite == null) return;
+        var body = BodyOrbit.BodyRect(visuals);
+        sprite.Name = "StrifeStaffEmerald";
+        sprite.SetMeta("emerald_color", (int)color.Value);
+        sprite.Position = body.Position + body.Size * StaffAnchor;
+        visuals.AddChild(sprite);
+        _staff = sprite;
+        Pulse(sprite, baseScale, 0.25f);
+    }
+
+    // ── The middle of the room ───────────────────────────────────────────────
+
+    private static Node2D? GetCenter(bool create)
+    {
+        if (IsValid(_center)) return _center;
+        _center = null;
+        CenterSprites.Clear();
+        if (!create || NCombatRoom.Instance?.CombatVfxContainer is not { } container || !IsValid(container)) return null;
+        var node = new Node2D { Name = "StrifeEmeraldCenter" };
+        container.AddChild(node);
+        var visible = node.GetViewport().GetVisibleRect();
+        node.GlobalPosition = visible.Position + visible.Size * CenterAnchor;
+        _center = node;
+        return node;
+    }
+
+    /// <summary>Where that emerald shines among the boss's ones (global).</summary>
+    private static Vector2? CenterSlot(StrifeArchitect architect, ChaosEmeraldColor color)
+    {
+        if (GetCenter(true) is not { } center) return null;
+        var colors = architect.CenterEmeralds.ToList();
+        var index = Math.Max(0, colors.IndexOf(color));
+        var count = Math.Max(1, colors.Count);
+        return center.GlobalPosition + new Vector2((index - (count - 1) * 0.5f) * CenterGap, 0f);
+    }
+
+    private static void SyncCenter(StrifeArchitect architect)
+    {
+        var colors = architect.Creature.IsDead ? [] : architect.CenterEmeralds.Where(c => !Incoming.Contains(c)).ToList();
+        var center = GetCenter(colors.Count > 0);
+        if (center == null) return;
+        foreach (var (color, sprite) in CenterSprites.ToList())
+        {
+            if (colors.Contains(color)) continue;
+            CenterSprites.Remove(color);
+            if (GodotObject.IsInstanceValid(sprite)) sprite.QueueFree();
+        }
+        foreach (var color in colors)
+        {
+            if (!CenterSprites.ContainsKey(color))
+            {
+                var sprite = CreateEmerald(color, out var baseScale);
+                if (sprite == null) continue;
+                sprite.SetMeta("emerald_color", (int)color);
+                center.AddChild(sprite);
+                CenterSprites[color] = sprite;
+                Pulse(sprite, baseScale * CenterScale, 1f);
+            }
+            if (CenterSlot(architect, color) is { } slot) CenterSprites[color].GlobalPosition = slot;
+        }
+    }
+
+    /// <summary>An additive glow that keeps pulsing (<paramref name="strength"/> 1 = very bright).</summary>
+    private static void Pulse(Sprite2D sprite, Vector2 baseScale, float strength)
+    {
+        sprite.Scale = baseScale;
+        var glow = new Sprite2D
+        {
+            Texture = sprite.Texture,
+            Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
+            ShowBehindParent = false,
+        };
+        sprite.AddChild(glow);
+        var tree = sprite.GetTree();
+        var time = 0d;
+        void Tick()
+        {
+            if (!GodotObject.IsInstanceValid(sprite) || !GodotObject.IsInstanceValid(glow))
+            {
+                tree.ProcessFrame -= Tick;
+                return;
+            }
+            time += sprite.GetProcessDeltaTime();
+            var wave = (MathF.Sin((float)time * 3f) + 1f) * 0.5f;
+            glow.Scale = Vector2.One * (1.15f + 0.45f * wave * strength);
+            glow.Modulate = new Color(1f, 1f, 1f, (0.25f + 0.5f * wave) * strength);
+        }
+        tree.ProcessFrame += Tick;
+        sprite.TreeExiting += () => tree.ProcessFrame -= Tick;
     }
 
     private static void SyncEntries(Orbit orbit, IReadOnlyCollection<ChaosEmeraldColor> colors)
@@ -287,7 +414,7 @@ public static class EmeraldOrbit
     private static void Take(StrifeArchitect architect)
     {
         if (TestMode.IsOn) return;
-        var sky = GetOrbit(true);
+        var sky = GetOrbit(architect, true);
         Vector2? SkyCenter() => sky != null && GodotObject.IsInstanceValid(sky.Node) ? sky.Node.GlobalPosition : Center(architect.Creature);
 
         var any = false;
@@ -331,7 +458,7 @@ public static class EmeraldOrbit
 
     // ── Given to a boss ──────────────────────────────────────────────────────
 
-    /// <summary>The emerald leaves his orbit and flies into the boss it was given to.</summary>
+    /// <summary>The emerald leaves his orbit and flies to the middle of the room, where it shines until it's won back.</summary>
     private static void Give(StrifeArchitect architect, ChaosEmeraldColor color, Creature bearer)
     {
         if (TestMode.IsOn) return;
@@ -339,7 +466,7 @@ public static class EmeraldOrbit
 
         Vector2 from;
         Vector2 scale;
-        var orbit = GetOrbit(false);
+        var orbit = GetOrbit(architect, false);
         var entry = orbit?.Entries.FirstOrDefault(e => e.Color == color && !e.Leaving);
         if (orbit != null && entry != null)
         {
@@ -358,7 +485,14 @@ public static class EmeraldOrbit
 
         var flyer = SpawnFlyer(color, from, scale);
         if (flyer == null) return;
-        Fly(flyer, () => BearerCenter(bearer), FlightTime, () => Absorb(flyer));
+        Incoming.Add(color);
+        Fly(flyer, () => CenterSlot(architect, color), FlightTime, () =>
+        {
+            Incoming.Remove(color);
+            Burst(color, flyer.GlobalPosition, flyer.Scale);
+            flyer.QueueFree();
+            SyncCenter(architect);
+        });
     }
 
     private static void RememberBearer(Creature bearer)
@@ -385,7 +519,21 @@ public static class EmeraldOrbit
     private static bool Return(StrifeArchitect architect, ChaosEmeraldColor color, Creature? bearer)
     {
         if (TestMode.IsOn) return false;
-        var from = (bearer != null ? BearerCenter(bearer) : null) ?? Center(architect.Creature);
+        Vector2? from = null;
+        // From his staff, or from the middle of the room (the boss's emeralds), else from the boss itself
+        if (bearer == architect.Creature && IsValid(_staff) && _staff!.GetMeta("emerald_color").AsInt32() == (int)color)
+        {
+            from = _staff.GlobalPosition;
+            _staff.QueueFree();
+            _staff = null;
+        }
+        else if (CenterSprites.Remove(color, out var centered) && GodotObject.IsInstanceValid(centered))
+        {
+            from = centered.GlobalPosition;
+            centered.QueueFree();
+        }
+        Incoming.Remove(color);
+        from ??= (bearer != null ? BearerCenter(bearer) : null) ?? Center(architect.Creature);
         if (bearer != null) LastBearerCenter.Remove(bearer);
         if (from is not { } start) return false;
 

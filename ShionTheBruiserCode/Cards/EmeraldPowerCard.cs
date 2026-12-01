@@ -2,6 +2,9 @@ using ShionTheBruiser.ShionTheBruiserCode.Strife;
 using ShionTheBruiser.ShionTheBruiserCode.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
@@ -55,5 +58,25 @@ public static class EmeraldPowerRetainPatch
     public static void Postfix(CardModel __instance, ref bool __result)
     {
         if (__instance is EmeraldPowerCard) __result = true;
+    }
+}
+
+/// <summary>
+/// The Emerald Power keyword's tooltip only mentions the Architect / Super Form in Act 4 (since 2026-12-01): its
+/// "descriptionStrife" text there, its plain description before. The game caches keyword tooltips, so this one is built
+/// each time instead.
+/// </summary>
+[HarmonyPatch(typeof(HoverTipFactory), nameof(HoverTipFactory.FromKeyword))]
+public static class EmeraldPowerKeywordTipPatch
+{
+    [HarmonyPrefix]
+    public static bool Prefix(CardKeyword keyword, ref IHoverTip __result)
+    {
+        if (keyword != DreamersKeywords.EmeraldPower) return true;
+        var prefix = StringHelper.Slugify(keyword.ToString());
+        var inStrife = StrifeAct.IsStrife(StrifeRun.State);
+        __result = new HoverTip(new LocString("card_keywords", prefix + ".title"),
+            new LocString("card_keywords", prefix + (inStrife ? ".descriptionStrife" : ".description")));
+        return false;
     }
 }

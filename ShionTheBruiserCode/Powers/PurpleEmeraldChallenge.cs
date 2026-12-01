@@ -1,57 +1,45 @@
+using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
-using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Purple challenge (on each enemy): can't take more than 12 damage from a single card play, -1 per extra stack.
+/// Purple challenge (on each enemy, since 2026-12-01): parry the first (stacks) Attack each player plays each turn. A
+/// parried Attack is still played (energy spent, played hooks, result pile) but its own effect is skipped
+/// (<see cref="PurpleParryPatch"/>), and that card can't be parried again this combat.
+/// The parry is shared by the whole enemy side: only the first living enemy holding the challenge counts (its stacks), so
+/// several holders don't parry several attacks.
 /// </summary>
 public class PurpleEmeraldChallenge : EmeraldChallengePower
 {
-    public const int BaseCap = 12;
-
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Purple;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("DamageCap", BaseCap)];
-
-    private readonly Dictionary<CardModel, decimal> _damageTakenFromCard = [];
-
-    private int Cap => Math.Max(1, BaseCap - (Amount - 1));
-
-    /// <summary>
-    /// Display the damage cap rather than the stack count.
-    /// </summary>
-    public override int DisplayAmount => Cap;
-
-    public override Task AfterApplied(Creature? applier, CardModel? cardSource)
+    /// <summary>Parries of the current fight (kept when the holder that counts dies).</summary>
+    private sealed class ParryState
     {
-        DynamicVars["DamageCap"].BaseValue = Cap;
-        InvokeDisplayAmountChanged();
-        return Task.CompletedTask;
+        public readonly Dictionary<Player, int> ParriedThisTurn = [];
+        /// <summary>Cards already parried once this combat.</summary>
+        public readonly HashSet<CardModel> Immune = [];
+        /// <summary>Cards whose current play (and its replays) is being parried.</summary>
+        public readonly HashSet<CardModel> Parrying = [];
     }
 
-    public override Task AfterPowerAmountChanged(PlayerChoiceContext choiceContext, PowerModel power, decimal amount,
-        Creature? applier, CardModel? cardSource)
-    {
-        if (power != this) return Task.CompletedTask;
-        DynamicVars["DamageCap"].BaseValue = Cap;
-        InvokeDisplayAmountChanged();
-        return Task.CompletedTask;
-    }
+    private static readonly ConditionalWeakTable<ICombatState, ParryState> States = new();
 
-    public override decimal ModifyDamageCap(Creature? target, ValueProp props, Creature? dealer, CardModel? cardSource
-        , CardPlay? cardPlay
-    )
-    {
-        if (target != Owner || cardSource is null) return decimal.MaxValue;
-        return Math.Max(0, Cap - _damageTakenFromCard.GetValueOrDefault(cardSource));
-    }
+    private bool IsPrimary => Owner.CombatState?.Enemies.FirstOrDefault(e => e.IsAlive && e.HasPower<PurpleEmeraldChallenge>()) == Owner;
+
+    /// <summary>Whether that card's current play is parried (its OnPlay is skipped). Set in BeforeCardPlayed, so it's the same on every client.</summary>
+    public static bool IsParrying(CardModel card) =>
+        card.CombatState is { } combatState && States.TryGetValue(combatState, out var state) && state.Parrying.Contains(card);
 
     // Enemies summoned mid-fight are bound too. Only the first enemy holding the challenge passes it on.
     public override async Task AfterCreatureAddedToCombat(Creature creature)
@@ -61,25 +49,69 @@ public class PurpleEmeraldChallenge : EmeraldChallengePower
         await PowerCmd.Apply<PurpleEmeraldChallenge>(new BlockingPlayerChoiceContext(), creature, Amount, null, null);
     }
 
-    public override Task AfterModifyingDamageAmount(CardModel? cardSource)
+    public override Task BeforeCardPlayed(CardPlay cardPlay)
     {
+        // Replays of the same series keep the first play's verdict
+        if (!cardPlay.IsFirstInSeries || !IsPrimary || Owner.CombatState is not { } combatState) return Task.CompletedTask;
+        var card = cardPlay.Card;
+        var state = States.GetOrCreateValue(combatState);
+        state.Parrying.Remove(card);
+        if (card.Type != CardType.Attack || card.Owner is not { } player || state.Immune.Contains(card)) return Task.CompletedTask;
+        if (state.ParriedThisTurn.GetValueOrDefault(player) >= Amount) return Task.CompletedTask;
+
+        state.ParriedThisTurn[player] = state.ParriedThisTurn.GetValueOrDefault(player) + 1;
+        state.Immune.Add(card);
+        state.Parrying.Add(card);
         Flash();
         return Task.CompletedTask;
     }
 
-    public override Task BeforeCardPlayed(CardPlay cardPlay)
+    public override Task BeforeSideTurnStart(PlayerChoiceContext choiceContext, CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        _damageTakenFromCard.Remove(cardPlay.Card);
-        return Task.CompletedTask;
-    }
-
-    public override Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result,
-        ValueProp props, Creature? dealer, CardModel? cardSource)
-    {
-        if (target == Owner && cardSource is not null)
+        if (side == CombatSide.Player && States.TryGetValue(combatState, out var state))
         {
-            _damageTakenFromCard[cardSource] = _damageTakenFromCard.GetValueOrDefault(cardSource) + result.TotalDamage;
+            state.ParriedThisTurn.Clear();
+            state.Parrying.Clear();
         }
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Skips a parried card's own effect (<see cref="PurpleEmeraldChallenge"/>): in CardModel.OnPlayWrapper, the call to
+/// OnPlay goes through <see cref="PlayOrParry"/> instead. Everything else of the play (energy, hooks, result pile) is kept.
+/// </summary>
+[HarmonyPatch]
+public static class PurpleParryPatch
+{
+    private static readonly System.Reflection.MethodInfo OnPlayMethod =
+        AccessTools.Method(typeof(CardModel), "OnPlay", [typeof(PlayerChoiceContext), typeof(CardPlay)]);
+
+    private static readonly Func<CardModel, PlayerChoiceContext, CardPlay, Task> OnPlay =
+        AccessTools.MethodDelegate<Func<CardModel, PlayerChoiceContext, CardPlay, Task>>(OnPlayMethod, virtualCall: true);
+
+    public static System.Reflection.MethodBase TargetMethod() =>
+        AccessTools.AsyncMoveNext(AccessTools.Method(typeof(CardModel), nameof(CardModel.OnPlayWrapper)));
+
+    public static Task PlayOrParry(CardModel card, PlayerChoiceContext choiceContext, CardPlay cardPlay) =>
+        PurpleEmeraldChallenge.IsParrying(card) ? Task.CompletedTask : OnPlay(card, choiceContext, cardPlay);
+
+    [HarmonyTranspiler]
+    public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        var replacement = AccessTools.Method(typeof(PurpleParryPatch), nameof(PlayOrParry));
+        var found = false;
+        foreach (var instruction in instructions)
+        {
+            if (!found && (instruction.opcode == OpCodes.Callvirt || instruction.opcode == OpCodes.Call)
+                       && instruction.operand is System.Reflection.MethodInfo method && method == OnPlayMethod)
+            {
+                found = true;
+                yield return new CodeInstruction(OpCodes.Call, replacement).WithLabels(instruction.labels).WithBlocks(instruction.blocks);
+                continue;
+            }
+            yield return instruction;
+        }
+        if (!found) MainFile.Logger.Error("PurpleParryPatch: CardModel.OnPlay call not found, parries won't skip effects.");
     }
 }

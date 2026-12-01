@@ -2634,3 +2634,49 @@ Changes
 - `StrifeConfig`: `RingsDivisorOnHit` (10) is back. `RingsPerEmeraldOnEliteDamage`, `RingsPerPassiveUse` and `PassiveRingCostIncrease` were removed.
 - Yellow Burst: "add 30%" = 3 cards' worth on the game's Slow counter (10% each). Same target as Bullet (cast on Self, hits all enemies).
 - The epoch's check reads each player's run unlock state (`player.UnlockState`), so it's MP-safe and survives save/load. Name/text/art are placeholders: class `DreamersTodo1Epoch`, title and description "TODO", listed in MISSING_IMAGES.tsv.
+
+## 49. Faster Architect fight + feedback pass (2026-12-01)
+
+**Setup**
+- [ ] Re-export the .pck (strife_architect.tscn marker moved, new loc keys).
+
+**Cards**
+- [ ] No Kill like Overkill: card rewards / deck view show the threshold (42, upgraded 52). In combat: green above it with Strength, red below it with negative Strength.
+- [ ] Jet Pack+ says "Jettison Jetpack Attack+"; Jettison Jetpack Attack+ says "Jet Pack+".
+
+**Emerald Challenges**
+- [ ] Purple: the first Attack each player plays each turn does nothing (energy spent, goes to the Discard Pile as usual), the power flashes. That same card is never parried again this combat; the next Attack is.
+- [ ] Purple: replays of a parried Attack (Replay, Duplication...) are parried too. Several enemies with Purple still parry only 1 Attack per player per turn.
+- [ ] Purple: the Special Stage card and power texts are the new ones. MP: no desync when an attack is parried.
+- [ ] Emerald Power keyword tooltip: no Super Form / Architect sentence in Acts 1-3, still there in Act 4.
+
+**Architect fight: flow**
+- [ ] Zoomed out (camera 0.75), the Architect stands further right and back. Check nothing goes off screen (his summons, the emerald ring, intents).
+- [ ] Turn 1: no health bar, intent Summon + Defend. He takes the emeralds: Red goes on his staff (Ritual + Emerald Bearer on him), the other 6 circle around him (far half behind his body).
+- [ ] End of turn 1: he gains Block and summons an unfought Act 1 boss (visited Act 1 first) carrying 1 random emerald. Its challenge is on, its emerald flies to the middle of the room and shines brightly.
+- [ ] Turn 2 on: 450 HP bar (×3 duo, ×6 trio, ×10 four players), 25% damage while summons fight. He only defends.
+- [ ] The boss beaten OR the 450 bar emptied: bar disappears, the boss (and any elite) vanishes, its emerald flies from the middle to the players (Burst usable), one "boss beaten" line. Intent: Power Up. He can still be targeted (damage counter only).
+- [ ] Power Up: "power up" line, +50 Strength, 2000 HP bar. Next turns: 3 hits of 20 (+ Strength + Ritual), then 4, 5...
+- [ ] Angry bar emptied: Stunned with a Debuff intent too, -50 Strength, the Red emerald flies from his staff to the players, Ritual and his Emerald Bearer removed, one "emerald lost" line.
+- [ ] His stunned turn: stun stars, screen shake, every player's Rings scatter away. Then intent Summon (+ Defend).
+- [ ] Round 2: unfought Act 2 boss with 2 emeralds/challenges (both shine in the middle). 450 bar. He defends, then summons an elite every 2nd turn instead (not while 2 groups fight).
+- [ ] Round 2 angry: +100 Strength, 3000 bar, starts back at 3 hits. Stun: -100 Strength, nothing else won. Blast, then Act 3 boss with the last 3 emeralds.
+- [ ] Round 3 angry: +200 Strength, 4000 bar. Emptied: stunned, then his "ENOUGH" lines and the fight is won.
+- [ ] The Kin (and other multi-creature bosses): the Emerald Bearer is on the main boss (most HP), not a follower.
+
+**Growing Impatience**
+- [ ] Every 10 cards in a turn: the Architect's attack anim + lightning + fire burst on that player, 40 damage, then 60, then 80 and that player's turn ends. Enemies no longer gain Strength/Vigor from it. Tooltip shows 40/60/80.
+- [ ] MP: only the player who played the cards is hit; no desync.
+
+**Visuals to tune**
+- [ ] The Red emerald's position on his staff (`EmeraldOrbit.StaffAnchor`, a guess at 20% / 12% of his body).
+- [ ] Middle-of-room emeralds (`CenterAnchor` 50% / 30% of the screen, `CenterGap`, glow strength).
+
+**Decisions I made**
+- Emerald colors: Red always on his staff; the other 6 shuffled each fight, 1 / 2 / 3 per boss (your answer). 2nd angry bar = 3000 (your answer, `//todo : choose value`). Bars keep the player scaling, no ascension or per-attack scaling (your answer). Field Experiment kept (your answer).
+- The bar emptied or the boss beaten doesn't stun him: he powers up on his next turn (spec says the bar disappears, intent Power Up).
+- His stunned turn after an angry bar IS the blast (Stun + Debuff intents on the same move), so the next boss comes one turn later. The last stun leads straight to the defeat lines (no portal visual: none exists yet).
+- The 3 line sets: "boss beaten" every round, "power up" every power-up, "emerald lost" only when Red is taken.
+- Growing Impatience damage is blockable, not reduced by Rings (not an attack); dealt by the Architect (Balance in All Things counts it). The Limit no longer drops (the buff cycle is gone).
+- Removed from StrifeConfig: the buff cycle (Strength/Block/Vigor/Heal/Intensify/Impatience buffs, tiers, Plating), DPS-check damage/HP formulas, Summon-phase ×10 bar, Impatience Strength/Vigor. Summons no longer copy his Strength/Vigor. Old BIG_ATTACK_LINE loc entries are now unused.
+- Purple parry skips the card's own effect only (OnPlay); its enchantment/affliction effects and "on play" hooks still happen.

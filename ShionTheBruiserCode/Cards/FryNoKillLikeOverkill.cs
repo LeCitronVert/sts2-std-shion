@@ -32,14 +32,28 @@ public class FryNoKillLikeOverkill() : FryTheCommanderCard(0,
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new DamageVar(42M, ValueProp.Move),
-        new CalculationBaseVar(0),
-        new CalculationExtraVar(1),
-        new CalculatedVar("Threshold").WithMultiplier((card, _) => GetThreshold(card)),
+        new ThresholdVar(42M),
     ];
 
     // The sheet: the HP threshold scales with Strength too
     private static decimal GetThreshold(CardModel card) =>
-        card.DynamicVars.Damage.BaseValue + card.Owner.Creature.GetPowerAmount<StrengthPower>();
+        card.DynamicVars[ThresholdVar.Key].BaseValue + card.Owner.Creature.GetPowerAmount<StrengthPower>();
+
+    /// <summary>
+    /// The HP threshold: its base value everywhere (card rewards, deck view...), plus the owner's Strength in combat. Shown
+    /// green above the base value, red below it (negative Strength).
+    /// </summary>
+    private sealed class ThresholdVar(decimal baseValue) : DynamicVar(Key, baseValue)
+    {
+        public const string Key = "Threshold";
+
+        public override void UpdateCardPreview(CardModel card, CardPreviewMode previewMode, Creature? target, bool runGlobalHooks)
+        {
+            PreviewValue = card.CombatState != null && card.Owner?.Creature is { } creature
+                ? BaseValue + creature.GetPowerAmount<StrengthPower>()
+                : BaseValue;
+        }
+    }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -61,5 +75,6 @@ public class FryNoKillLikeOverkill() : FryTheCommanderCard(0,
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(10M);
+        DynamicVars[ThresholdVar.Key].UpgradeValueBy(10M);
     }
 }
