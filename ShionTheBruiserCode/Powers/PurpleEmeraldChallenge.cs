@@ -152,38 +152,54 @@ public static class PurpleParryCardOverlayPatch
     public static void Postfix(NCard __instance)
     {
         if (__instance.Body is not { } body || !GodotObject.IsInstanceValid(body)) return;
+        // On the card node itself, last child: over the whole card (frame, text, affliction overlays)
         var overlay = new Control { Name = "PurpleParryOverlay", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
-        body.AddChild(overlay);
+        __instance.AddChild(overlay);
         overlay.Draw += () => DrawOverlay(overlay, body);
 
         var frame = 0;
-        var tree = __instance.GetTree();
         void Tick()
         {
-            if (!GodotObject.IsInstanceValid(overlay) || !GodotObject.IsInstanceValid(__instance))
-            {
-                tree.ProcessFrame -= Tick;
-                return;
-            }
+            if (!GodotObject.IsInstanceValid(overlay) || !GodotObject.IsInstanceValid(__instance)) return;
             if (++frame % CheckEveryFrames != 0) return;
             var show = PurpleEmeraldChallenge.WillParry(__instance.Model);
-            if (show == overlay.Visible) return;
-            overlay.Visible = show;
-            // Drawn over everything else on the card (overlays and glows added later too)
-            if (show) body.MoveChild(overlay, body.GetChildCount() - 1);
-            overlay.QueueRedraw();
+            if (show != overlay.Visible)
+            {
+                overlay.Visible = show;
+                if (show && overlay.GetParent() is { } parent) parent.MoveChild(overlay, parent.GetChildCount() - 1);
+            }
+            // Follows the card body's animations (hover, drag)
+            if (show) overlay.QueueRedraw();
         }
-        tree.ProcessFrame += Tick;
-        overlay.TreeExiting += () => tree.ProcessFrame -= Tick;
+
+        // Cards are pooled: they leave and re-enter the tree, so the check follows the node in and out
+        SceneTree? subscribed = null;
+        void Subscribe()
+        {
+            if (subscribed != null || overlay.GetTree() is not { } tree) return;
+            subscribed = tree;
+            tree.ProcessFrame += Tick;
+        }
+        void Unsubscribe()
+        {
+            if (subscribed == null) return;
+            subscribed.ProcessFrame -= Tick;
+            subscribed = null;
+        }
+        overlay.TreeEntered += Subscribe;
+        overlay.TreeExiting += Unsubscribe;
+        if (overlay.IsInsideTree()) Subscribe();
     }
 
     private static void DrawOverlay(Control overlay, Control body)
     {
-        // The card's rectangle in the body's space: the body itself when it's sized, else the card's default size centered
+        if (!GodotObject.IsInstanceValid(body)) return;
+        // The card's rectangle in the body's space (the body when it's sized, else the card's default size centered),
+        // drawn through the body's transform relative to the overlay
         var rect = body.Size.X > 1f && body.Size.Y > 1f
             ? new Rect2(Vector2.Zero, body.Size)
             : new Rect2(-NCard.defaultSize * 0.5f, NCard.defaultSize);
-        overlay.Position = Vector2.Zero;
+        overlay.DrawSetTransformMatrix(overlay.GetGlobalTransform().AffineInverse() * body.GetGlobalTransform());
         overlay.DrawStyleBox(new StyleBoxFlat
         {
             BgColor = new Color(0f, 0f, 0f, VeilAlpha),
