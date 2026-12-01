@@ -499,7 +499,35 @@ public sealed class StrifeArchitect : CustomMonsterModel
     /// <summary>Called when one of his summons dies: the summon phase ends once the boss's group is beaten.</summary>
     public async Task OnSummonDied()
     {
-        if (Phase == FightPhase.Summons && _bossGroup != null && !_bossGroup.Any(IsStillFighting)) await EndSummonPhase();
+        await KillLeaderlessMinions();
+        if (Phase == FightPhase.Summons && _bossGroup != null && !_bossGroup.Any(c => c.IsPrimaryEnemy && IsStillFighting(c))) await EndSummonPhase();
+    }
+
+    /// <summary>
+    /// The base game kills an encounter's minions (Torch Head Amalgam, Kin Followers...) once only minions are left, but he
+    /// is a primary enemy so that never happens here: a summoned group's minions die once none of its main enemies is still
+    /// fighting. Minions spawned mid-fight (in no group) die once no summoned main enemy is left.
+    /// </summary>
+    private async Task KillLeaderlessMinions()
+    {
+        if (_groups == null) return;
+        var summons = CombatState.GetTeammatesOf(Creature).Where(c => c != Creature).ToList();
+        var toKill = new List<Creature>();
+        foreach (var group in _groups)
+        {
+            if (group.Any(c => c.IsPrimaryEnemy && IsStillFighting(c))) continue;
+            toKill.AddRange(group.Where(c => c.IsAlive && c.IsSecondaryEnemy));
+        }
+        if (!summons.Any(c => c.IsPrimaryEnemy && IsStillFighting(c)))
+        {
+            toKill.AddRange(summons.Where(c => c.IsAlive && c.IsSecondaryEnemy && !_groups.Any(g => g.Contains(c))));
+        }
+
+        // One at a time: each death comes back here and may end the summon phase (which makes the rest escape)
+        foreach (var minion in toKill.Distinct().ToList())
+        {
+            if (minion.IsAlive && CombatState.Enemies.Contains(minion)) await CreatureCmd.Kill(minion);
+        }
     }
 
     /// <summary>The current boss's emeralds go back to the players (its challenges end with it).</summary>
