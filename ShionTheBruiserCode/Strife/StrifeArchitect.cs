@@ -338,6 +338,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
         if (!CombatState.IsLiveCombat()) return;
 
         var colors = TakeBossColors(round);
+        MainFile.Logger.Info($"[Strife] Round {round}: boss carries {colors.Count} emerald(s): {string.Join(", ", colors)} (seized: {string.Join(", ", Seized)})"); //todo : remove debug log
 
         // Stands back: the elites he summons next step in front of it. Its creatures get Perfected Design (ArchitectsDesign)
         List<Creature> group;
@@ -355,7 +356,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
         // Colored before it's applied: its icon is picked when it shows up
         var marker = (EmeraldBearer)ModelDb.Power<EmeraldBearer>().ToMutable();
         marker.SetColors(colors, onArchitect: false);
-        await PowerCmd.Apply(context, marker, bearer, 1m, Creature, null);
+        await PowerCmd.Apply(context, marker, bearer, colors.Count, Creature, null);
         foreach (var color in colors)
         {
             if (CombatState.Players.FirstOrDefault() is { } source)
@@ -363,6 +364,12 @@ public sealed class StrifeArchitect : CustomMonsterModel
                 await ChaosEmeraldHelper.ApplyChallenge(color, CombatState, source, context);
             }
             EmeraldGiven?.Invoke(this, color, bearer);
+            MainFile.Logger.Info($"[Strife] Applied the {color} challenge"); //todo : remove debug log
+        }
+        foreach (var player in CombatState.Players) //todo : remove debug log
+        {
+            var challenges = player.Creature.Powers.OfType<EmeraldChallengePower>().Select(c => $"{c.Color}x{c.Amount}");
+            MainFile.Logger.Info($"[Strife] Player challenges after the summon: {string.Join(", ", challenges)}");
         }
         EmeraldsChanged?.Invoke(this);
     }
@@ -508,6 +515,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
     private async Task GiveEmeraldBack(ChaosEmeraldColor color, Creature? from)
     {
         if (!(_seized?.Remove(color) ?? false)) return;
+        MainFile.Logger.Info($"[Strife] {color} emerald given back (from {from?.Monster?.Id.Entry ?? "?"})"); //todo : remove debug log
         // Visual only: right away, so it flies to the players while the rest resolves
         EmeraldReturned?.Invoke(this, color, from);
         var context = new ThrowingPlayerChoiceContext();

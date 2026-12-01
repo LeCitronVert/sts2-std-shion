@@ -310,7 +310,8 @@ public sealed class GrowingImpatience : ShionTheBruiserPower
 public sealed class EmeraldBearer : ShionTheBruiserPower
 {
     public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
+    /// <summary>Amount = how many emeralds it carries (shown on the icon).</summary>
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new StringVar("Emerald"), new DynamicVar("Count", 1), new DynamicVar("OnArchitect", 0)];

@@ -7,7 +7,7 @@ ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
 ::res://bin/::1781941777
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1796085908
+::res://bin/ExportRelease/net9.0/publish/::1796086859
 ShionTheBruiser.deps.json::JSON::-1::1796084934::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
@@ -2732,14 +2732,14 @@ Rings.cs::CSharpScript::7835080170979770365::1796021837::0::1::::<><><>0<>0<><>:
 RingScatter.cs::CSharpScript::8167519024606702439::1795954171::0::1::::<><><>0<>0<><>::
 RingVisuals.cs::CSharpScript::5751529978465663958::1795970028::0::1::::<><><>0<>0<><>::
 StrifeAct.cs::CSharpScript::7521935706373178052::1795878421::0::1::::<><><>0<>0<><>::
-StrifeArchitect.cs::CSharpScript::3891841416887482482::1796084090::0::1::::<><><>0<>0<><>::
+StrifeArchitect.cs::CSharpScript::3891841416887482482::1796086741::0::1::::<><><>0<>0<><>::
 StrifeConfig.cs::CSharpScript::5194969378607141301::1796083904::0::1::::<><><>0<>0<><>::
 StrifeCutscene.cs::CSharpScript::8549358868802686770::1795955161::0::1::::<><><>0<>0<><>::
 StrifeEvents.cs::CSharpScript::1494724222137211437::1795977623::0::1::::<><><>0<>0<><>::
 StrifeFixes.cs::CSharpScript::9081965583633483745::1795707211::0::1::::<><><>0<>0<><>::
 StrifeLayout.cs::CSharpScript::5729539339532442905::1794578758::0::1::::<><><>0<>0<><>::
 StrifeMusic.cs::CSharpScript::766496314090010952::1795786519::0::1::::<><><>0<>0<><>::
-StrifePowers.cs::CSharpScript::7421602666621777465::1796084100::0::1::::<><><>0<>0<><>::
+StrifePowers.cs::CSharpScript::7421602666621777465::1796086741::0::1::::<><><>0<>0<><>::
 StrifeRun.cs::CSharpScript::7029773787308503780::1795878421::0::1::::<><><>0<>0<><>::
 StrifeScores.cs::CSharpScript::6195433211841160956::1794316797::0::1::::<><><>0<>0<><>::
 StrifeShrine.cs::CSharpScript::1966910140778160854::1795790029::0::1::::<><><>0<>0<><>::
