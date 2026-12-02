@@ -4,13 +4,12 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Always Novel. Add 1 Fresh Idea+ into another player's Hand.
+/// Add 1 Fresh Idea+ into another player's Hand.
 /// Upgraded: add 1 Fresh Idea+ into ALL players' Hands (including yours).
 /// </summary>
 public class SlalEnthusiasticWave() : SlalTheEndlessCard(0,
@@ -20,8 +19,6 @@ public class SlalEnthusiasticWave() : SlalTheEndlessCard(0,
     public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
 
     public override bool CanBeGeneratedInCombat => false;
-
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [SlalCardKeywords.AlwaysNovel];
 
     public override TargetType TargetType => IsUpgraded ? TargetType.AllAllies : TargetType.AnyAlly;
 

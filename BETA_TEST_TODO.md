@@ -2705,3 +2705,54 @@ Mana X: Retain. When played, the Star cost goes up by X and the card returns to 
 - Our Mages' X is the Blood Bent by each play, so the cost goes up by that amount each time. A fizzle removes the card's Mana (it's a normal Exhaust card again).
 - Removed the Cooldown visuals (`Visuals/CooldownLookPatch.cs`, `scenes/fx/cooldown_clock.*`). `Visuals/ManaLookPatch.cs` adds the red glow and gray art to Mana cards in Hand you lack the Stars for (your request). Not in other piles. No clock.
 - Rolling back = revert this change set: everything is in the Mana diff (FryCooldownCard renamed to FryManaCard, keyword `COOLDOWN` → `MANA`).
+
+## 51. Change Pending M: the Slal Flashback rework (2026-12-02)
+
+Setup
+- [ ] Re-export the pck for the new event art `images/events/welcome_to_ponyville.png` (your Ponyville picture fitted in the left half, dark lilac glow, black under the text).
+- [ ] Re-export the pck for the renamed relic images: `images/relics/unity.png`, `unity_outline.png`, `big/unity.png`. MegaDot re-creates their `.import` files (the old `chaos_telephone*.import` were deleted).
+
+Flashback / Continuity Thread
+- [ ] Flashback 2, Discard Pile has one 2-cost and some 1-cost cards: it plays either the 2-cost alone, or one 1-cost card and then another 1-cost card. It never plays a card that costs more than the energy left.
+- [ ] Flashback never plays X-cost, 0-cost, Novel, Exhaust or Unplayable cards. It can now play Rare cards.
+- [ ] A card Flashback played goes back to the Discard Pile and is not picked a second time in the same turn.
+- [ ] Cost reductions count (Old Ideas' -1, etc.): a 2-cost card reduced to 1 costs 1 Flashback.
+- [ ] Memory Blocked still stops it. Memory's extra Confusion still applies.
+- [ ] Continuity Thread: at the end of your turn, you choose 1 card per Flashback. Any playable card is allowed (Novel, Exhaust, Rare, X-cost, 0-cost). They are played and Exhausted, then all Flashback is lost.
+- [ ] Flashback power text: "use N energy to play random non-Novel, non-Exhaust cards…".
+
+Cards
+- [ ] See What Sticks: 1-cost, adds a Fresh Idea. Upgraded: 0-cost, still a plain Fresh Idea.
+- [ ] Old Ideas: 1-cost, no Exhaust. Upgraded: 0-cost, no Retain.
+- [ ] Thinking Board, Distraction: no Exhaust.
+- [ ] Trash Disposal+: a Throw Garbage+ in every OTHER player's Hand (not yours).
+- [ ] Burst of Laughter: upgrade removes Exhaust (energy stays 1).
+- [ ] Cartoonish Mimicry: no Always Novel.
+- [ ] Quick Meal: Slal says "Miom miom … :3" with one "miom" per card transformed.
+- [ ] Reactive Shape: no Ethereal, no Exhaust.
+- [ ] Pony Form: Event card, 2-cost (1 upgraded). No longer found in card rewards. No more Random bonus: a Novel card gives exactly 1 Random. Still adds a Fresh Idea on the first Novel play each turn.
+- [ ] Funny Gag: 6 damage, 2 Weak, +1 damage per Random gain this combat. The Random from its own Novel comes after the hit.
+- [ ] Anvil Gag: Gain 1 Memory, 14 damage, 5 Weak, +2 damage per Random gain this combat.
+- [ ] Walking Encyclopedia Form: 3-cost Rare in Slal's card rewards (2-cost upgraded). Creativity Unbound no longer offers it (hover tips and text updated).
+- [ ] Slime Hammer: 10 (15) damage, +3 per Slimy card in your Discard Pile, no Exhaust.
+
+Emeralds / relics
+- [ ] Cyan Emerald Burst: the Power copies go straight to the Play pile (they never show up in the Hand). With the Water passive, no Ethereal copy is created by the Burst.
+- [ ] Chaos Telephone is now **Unity**: "You found your piece of the puzzle. In time, the others' will come." Act 4 still opens when every player holds it. The Emerald Challenge card says "…and a Unity reward".
+
+Events
+- [ ] The Gambler: "Do not play" = choose 2 cards to remove, then the current curse (Shame first) is added. "Steal the dice" (replaces "Play until you win") = obtain the Cursed Dice, no Gold lost, new text.
+- [ ] Welcome to Ponyville shows up only after Slal's Ascension 2 is unlocked (Creative Soul epoch), and only if every player has 3+ upgraded cards.
+- [ ] Keep listening (×3): downgrades 1 random upgraded card, shows the next verse. Run away / Drop on the floor get stronger each round: remove 1/2/3/4 cards + Regret/Doubt/Clumsy/Guilty; heal 10/20/30/40 + 1/2/3/4 basic Defends of YOUR character.
+- [ ] 4th round: "Wait for it" = Pony Form + 5 Max HP. The end texts match the round (dizzy / rude / dodge variants).
+
+- [ ] Enthusiastic Wave: no Always Novel (your follow-up request).
+
+**Decisions I made**
+- Flashback picks one card at a time, at random among those it can still pay for, and pays the card's current cost (cost modifiers count). The Rare filter is gone (your answer).
+- Continuity Thread keeps the old "1 chosen card per Flashback" rule. Any playable card can be chosen (your answer).
+- Kept current upgrades where the sheet doesn't give one: Funny Gag -1 cost; Anvil Gag +6 damage and +1 per Random gain; Continuity Thread loses Ethereal. Pony Form's power no longer stacks (it has nothing left to stack).
+- Gags count each Random gain once, however much Random it gives (same counter as Conclusion).
+- Unity: renamed class and ID (`ChaosTelephone` → `Unity`, `SHIONTHEBRUISER-UNITY`). Runs saved mid-way with a Chaos Telephone will lose it. I fixed "your made of" → "you're made of" in the flavour text.
+- The Water passive now also ignores any auto-played card, on top of the Burst fix.
+- Ponyville: "Downgrade 1 random card" only picks upgraded cards. "Basic Defend" = your character's starting Defend.

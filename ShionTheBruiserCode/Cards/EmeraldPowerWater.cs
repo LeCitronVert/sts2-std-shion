@@ -25,6 +25,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// <summary>
 /// Cyan Chaos Emerald Burst (Emerald Power, 3 (2)-cost Power): play a copy of every Power you've played this fight
 /// (Emerald Powers excluded; each play counts, Replays don't), then end your turn.
+/// The copies go straight to the Play pile, never through the Hand, so they can't look like Hand plays
+/// (the Water passive would otherwise add Ethereal copies that die at the end of the turn).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
 public class EmeraldPowerWater() : EmeraldPowerCard(3, TargetType.Self)
@@ -62,7 +64,7 @@ public class EmeraldPowerWater() : EmeraldPowerCard(3, TargetType.Self)
             {
                 if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead) return;
                 var copy = combatState.CloneCard(power);
-                await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, Owner);
+                await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Play, Owner);
                 EmeraldBurstVfx.InhaleBubble(bubbles, copy);
                 await Cmd.CustomScaledWait(EmeraldBurstVfx.InhaleFastTime, EmeraldBurstVfx.InhaleStandardTime);
                 await CardCmd.AutoPlay(choiceContext, copy, null);

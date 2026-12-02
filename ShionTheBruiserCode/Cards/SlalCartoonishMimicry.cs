@@ -11,14 +11,14 @@ using ShionTheBruiser.ShionTheBruiserCode.Enums;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Always Novel. Exhaust a card in your Hand. If it costs no energy (X-cost and Unplayable included), gain 1 Slippery.
+/// Exhaust a card in your Hand. If it costs no energy (X-cost and Unplayable included), gain 1 Slippery.
 /// Otherwise, Mimic equal to its energy cost. Exhaust (upgrade: no Exhaust).
 /// </summary>
 public class SlalCartoonishMimicry() : SlalTheEndlessCard(0,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [SlalCardKeywords.AlwaysNovel, CardKeyword.Exhaust];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override HashSet<CardTag> CanonicalTags => [SlalCardTags.Mimic];
 

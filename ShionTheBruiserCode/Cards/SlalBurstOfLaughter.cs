@@ -9,7 +9,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 1 Weak. Gain 1 (2) energy. Exhaust.
+/// Gain 1 Weak. Gain 1 energy. Exhaust (upgrade: no Exhaust).
 /// </summary>
 public class SlalBurstOfLaughter() : SlalTheEndlessCard(0,
     CardType.Skill, CardRarity.Uncommon,
@@ -38,6 +38,6 @@ public class SlalBurstOfLaughter() : SlalTheEndlessCard(0,
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Energy.UpgradeValueBy(1);
+        RemoveKeyword(CardKeyword.Exhaust);
     }
 }

@@ -13,8 +13,8 @@ using ShionTheBruiser.ShionTheBruiserCode.Enums;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Deal 8 damage. Apply 2 Weak. Increase this card's damage by 4 each time you gain Flashback this combat
-/// (Memory's start of turn gains count too).
+/// Always Novel. Deal 6 damage. Apply 2 Weak. Increase this card's damage by 1 each time you gain Random this combat.
+/// Its own Novel's Random comes after the hit.
 /// </summary>
 public class SlalFunnyGag() : SlalTheEndlessCard(2,
     CardType.Attack, CardRarity.Basic,
@@ -23,15 +23,15 @@ public class SlalFunnyGag() : SlalTheEndlessCard(2,
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SlalCardKeywords.AlwaysNovel];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new CalculationBaseVar(8),
-        new ExtraDamageVar(4),
-        new CalculatedDamageVar(ValueProp.Move).WithMultiplier((card, _) => SlalMechanicsHelper.GetTimesFlashbackGained(card.Owner.Creature)),
+        new CalculationBaseVar(6),
+        new ExtraDamageVar(1),
+        new CalculatedDamageVar(ValueProp.Move).WithMultiplier((card, _) => SlalMechanicsHelper.GetTimesRandomGained(card.Owner.Creature)),
         new PowerVar<WeakPower>(2),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromPower<WeakPower>(),
-        HoverTipFactory.FromPower<Flashback>(),
+        HoverTipFactory.FromPower<Powers.Random>(),
     ];
 
     protected override async Task OnPlay(

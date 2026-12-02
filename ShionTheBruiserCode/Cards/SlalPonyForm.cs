@@ -2,7 +2,6 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
-using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using ShionTheBruiser.ShionTheBruiserCode.Powers;
@@ -10,23 +9,18 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Add Novel to ALL your cards. Fresh Ideas grant 1 additional Random.
-/// The first time you play a Novel card each turn, add a Fresh Idea into your Hand.
+/// Event card (Welcome to Ponyville). Add Novel to ALL your cards.
+/// The first time you play a Novel card each turn, add a Fresh Idea into your Hand. 2 (1)-cost.
 /// </summary>
-public class SlalPonyForm() : SlalTheEndlessCard(3,
-    CardType.Power, CardRarity.Rare,
+public class SlalPonyForm() : SlalTheEndlessCard(2,
+    CardType.Power, CardRarity.Event,
     TargetType.Self)
 {
     protected override HashSet<CardTag> CanonicalTags => [SlalCardTags.Form];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new PowerVar<PonyForm>(1),
-    ];
-
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromKeyword(SlalCardKeywords.Novel),
         HoverTipFactory.FromCard<SlalFreshIdea>(),
-        HoverTipFactory.FromPower<Powers.Random>(),
     ];
 
     protected override async Task OnPlay(
@@ -40,13 +34,7 @@ public class SlalPonyForm() : SlalTheEndlessCard(3,
             SlalMechanicsHelper.AddNovel(other);
         }
 
-        await PowerCmd.Apply<PonyForm>(
-            choiceContext,
-            card.Owner.Creature,
-            card.DynamicVars["PonyForm"].BaseValue,
-            card.Owner.Creature,
-            card
-        );
+        await PowerCmd.Apply<PonyForm>(choiceContext, card.Owner.Creature, 1, card.Owner.Creature, card);
     }
 
     protected override void OnUpgrade()

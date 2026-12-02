@@ -8,15 +8,13 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Shapeshift (upgraded: Shapeshift+). If you are Weak, Shapeshift (Shapeshift+) again. Exhaust.
+/// Shapeshift (upgraded: Shapeshift+). If you are Weak, Shapeshift (Shapeshift+) again.
 /// Weak is checked before the first Shapeshift.
 /// </summary>
 public class SlalDistraction(): SlalTheEndlessCard(0,
     CardType.Skill, CardRarity.Common,
     TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-
     protected override HashSet<CardTag> CanonicalTags => [SlalCardTags.Shapeshift];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [

@@ -11,7 +11,8 @@ using MegaCrit.Sts2.Core.Models;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// You choose the cards Flashback plays from your Discard Pile instead of picking them at random. They are Exhausted.
+/// At the end of your turn, Flashback instead plays any card of your choice from your Discard Pile for each Flashback,
+/// and Exhausts them (the choice and the plays are in <see cref="Helper.SlalMechanicsHelper.PlayFromFlashback"/>).
 /// </summary>
 public class ContinuityThread : SlalTheEndlessPower
 {

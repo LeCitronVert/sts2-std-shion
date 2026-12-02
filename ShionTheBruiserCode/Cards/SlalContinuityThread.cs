@@ -9,7 +9,8 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 1 Memory. You choose the cards Flashback plays from your Discard Pile, but they are Exhausted. Ethereal (upgrade: not Ethereal).
+/// Gain 1 Memory. At the end of your turn, play and Exhaust any card from your Discard Pile for each Flashback,
+/// then lose all Flashback. Ethereal (upgrade: not Ethereal).
 /// </summary>
 public class SlalContinuityThread() : SlalTheEndlessCard(3,
     CardType.Power, CardRarity.Rare,

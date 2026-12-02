@@ -30,7 +30,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Relics;
 /// once used, the relic greys out.</item>
 /// <item>In the Act 4 Architect fight, its tooltip says whether he stole it, you got it back, or its energy is spent.</item>
 /// </list>
-/// Act 4 is unlocked by <see cref="ChaosTelephone"/> instead.
+/// Act 4 is unlocked by <see cref="Unity"/> instead.
 /// </summary>
 [Pool(typeof(EventRelicPool))]
 public abstract class ChaosEmeraldRelic : ShionTheBruiserRelic

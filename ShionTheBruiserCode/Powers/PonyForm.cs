@@ -13,17 +13,15 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Novel cards grant X additional Random (handled in <see cref="SlalMechanicsHelper.GetNovelRandom"/>).
 /// The first time you play a Novel card each turn, add a Fresh Idea into your Hand.
 /// </summary>
 public class PonyForm : SlalTheEndlessPower
 {
     public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
+    public override PowerStackType StackType => PowerStackType.Single;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromKeyword(SlalCardKeywords.Novel),
-        HoverTipFactory.FromPower<Random>(),
         HoverTipFactory.FromCard<SlalFreshIdea>(),
     ];
 

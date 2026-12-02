@@ -12,15 +12,13 @@ using ShionTheBruiser.ShionTheBruiserCode.Patches;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Add Always Novel to a non-Novel card in your Hand (and upgrade it). If you do, gain 1 energy. Exhaust.
+/// Add Always Novel to a non-Novel card in your Hand (and upgrade it). If you do, gain 1 energy.
 /// The card gets "Neo" in front of its title.
 /// </summary>
 public class SlalThinkingBoard() : SlalTheEndlessCard(0,
     CardType.Skill, CardRarity.Common,
     TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new EnergyVar(1),
     ];

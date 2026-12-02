@@ -9,19 +9,19 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Very Slimy. Deal 10 damage. Deal 2 additional damage for ALL of your Slimy cards. Exhaust (upgrade: no Exhaust).
+/// Very Slimy. Deal 10 (15) damage. Deal 3 additional damage per Slimy card in your Discard Pile.
 /// </summary>
 public class SlalSlimeHammer() : SlalSlimyCard(2,
     CardType.Attack, CardRarity.Uncommon,
     TargetType.AnyEnemy)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [SlalCardKeywords.VerySlimy, CardKeyword.Exhaust];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [SlalCardKeywords.VerySlimy];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new CalculationBaseVar(10),
-        new ExtraDamageVar(2),
+        new ExtraDamageVar(3),
         new CalculatedDamageVar(ValueProp.Move).WithMultiplier((card, _) =>
-            card.Owner.PlayerCombatState?.AllCards.Count(c => SlalMechanicsHelper.IsSlimy(c)) ?? 0),
+            card.CombatState is null ? 0 : PileType.Discard.GetPile(card.Owner).Cards.Count(SlalMechanicsHelper.IsSlimy)),
     ];
 
     protected override async Task OnPlay(
@@ -41,6 +41,6 @@ public class SlalSlimeHammer() : SlalSlimyCard(2,
 
     protected override void OnUpgrade()
     {
-        RemoveKeyword(CardKeyword.Exhaust);
+        DynamicVars.CalculationBase.UpgradeValueBy(5);
     }
 }

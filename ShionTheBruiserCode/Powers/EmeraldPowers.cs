@@ -110,7 +110,7 @@ public sealed class EmeraldWater : EmeraldPassive
     {
         var card = cardPlay.Card;
         if (_usedThisTurn || !cardPlay.IsFirstInSeries || card.Owner.Creature != Owner || card.Type != CardType.Power ||
-            IsEmeraldPower(card) || CardAutoPlayTracker.IsBeingAutoPlayed(card)) return;
+            IsEmeraldPower(card) || cardPlay.IsAutoPlay || CardAutoPlayTracker.IsBeingAutoPlayed(card)) return;
         if (Owner.IsDead || CombatManager.Instance.IsOverOrEnding || Owner.CombatState is not { } combatState) return;
         _usedThisTurn = true;
         Flash();

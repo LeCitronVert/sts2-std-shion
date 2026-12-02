@@ -21,11 +21,11 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Events;
 /// (= "Roll With The Punches" revealed: win a run in Ascension 1 with Seels), then for any character.
 /// Every player needs 120+ gold (like Endless Conveyor).
 ///
-/// Do not play: transform a card of your choice into the current curse (Shame at first), then leave.
+/// Do not play: remove 2 cards of your choice from your Deck, add the current curse (Shame at first), then leave.
 ///   When the current curse is Great Fortunes, it becomes "Celebrate": add Great Fortunes to your Deck, then leave.
 /// Play once (40 gold, "Broke" when you can't pay): roll a new current curse among the 13 below, never one
 ///   already revealed (Shame counts as revealed) until all of them have been.
-/// Play until you win: lose ALL your gold, obtain the Cursed Dice, then leave.
+/// Steal the dice: obtain the Cursed Dice, then leave.
 /// </summary>
 public sealed class TheGambler : DreamersEventModel
 {
@@ -68,6 +68,7 @@ public sealed class TheGambler : DreamersEventModel
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new GoldVar(40),
+        new CardsVar(2),
         new MaxHpVar(1),
         new StringVar(CurseNameKey),
         new StringVar(ResultKey),
@@ -88,13 +89,13 @@ public sealed class TheGambler : DreamersEventModel
     [
         QuitOption(),
         PlayOnceOption(),
-        new EventOption(this, PlayUntilYouWin, $"{Id.Entry}.pages.ALL.options.PLAY_UNTIL_YOU_WIN", HoverTipFactory.FromRelic<CursedDice>()),
+        new EventOption(this, StealTheDice, $"{Id.Entry}.pages.ALL.options.STEAL_THE_DICE", HoverTipFactory.FromRelic<CursedDice>()),
     ];
 
     private EventOption QuitOption() => IsLucky
         ? new EventOption(this, Celebrate, $"{Id.Entry}.pages.ALL.options.CELEBRATE", HoverTipFactory.FromCardWithCardHoverTips<SeelsGreatFortunes>())
         : new EventOption(this, DoNotPlay, $"{Id.Entry}.pages.ALL.options.DO_NOT_PLAY",
-            HoverTipFactory.FromCard(CurrentCurse), HoverTipFactory.Static(StaticHoverTip.Transform));
+            HoverTipFactory.FromCard(CurrentCurse));
 
     private EventOption PlayOnceOption() => (Owner?.Gold ?? 0) >= DynamicVars.Gold.IntValue
         ? new EventOption(this, PlayOnce, $"{Id.Entry}.pages.ALL.options.PLAY_ONCE")
@@ -103,11 +104,13 @@ public sealed class TheGambler : DreamersEventModel
     private async Task DoNotPlay()
     {
         var player = Owner!;
-        var picked = (await CardSelectCmd.FromDeckForTransformation(player, new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, 1))).FirstOrDefault();
-        if (picked != null)
+        var removed = (await CardSelectCmd.FromDeckForRemoval(player, new CardSelectorPrefs(CardSelectorPrefs.RemoveSelectionPrompt, DynamicVars.Cards.IntValue))).ToList();
+        if (removed.Count > 0)
         {
-            await CardCmd.Transform(picked, player.RunState.CreateCard(CurrentCurse, player), CardPreviewStyle.EventLayout);
+            await CardPileCmd.RemoveFromDeck(removed);
         }
+        var curse = player.RunState.CreateCard(CurrentCurse, player);
+        CardCmd.PreviewCardPileAdd(await CardPileCmd.Add(curse, PileType.Deck), 2f);
         SetEventFinished(L10NLookup($"{Id.Entry}.pages.DO_NOT_PLAY.description"));
     }
 
@@ -154,14 +157,9 @@ public sealed class TheGambler : DreamersEventModel
         ((StringVar)DynamicVars[CurseNameKey]).StringValue = CurrentCurse.Title;
     }
 
-    private async Task PlayUntilYouWin()
+    private async Task StealTheDice()
     {
-        var player = Owner!;
-        if (player.Gold > 0)
-        {
-            await PlayerCmd.LoseGold(player.Gold, player, GoldLossType.Spent);
-        }
-        await RelicCmd.Obtain(ModelDb.Relic<CursedDice>().ToMutable(), player);
-        SetEventFinished(L10NLookup($"{Id.Entry}.pages.PLAY_UNTIL_YOU_WIN.description"));
+        await RelicCmd.Obtain(ModelDb.Relic<CursedDice>().ToMutable(), Owner!);
+        SetEventFinished(L10NLookup($"{Id.Entry}.pages.STEAL_THE_DICE.description"));
     }
 }

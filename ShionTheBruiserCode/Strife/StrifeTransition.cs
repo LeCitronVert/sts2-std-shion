@@ -20,7 +20,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// Hooks Act 4 into the end of the run. RunManager.EnterNextAct runs on every client once every player is done with the
 /// current room, so everything here happens in the same order everywhere:
 /// <list type="bullet">
-/// <item>After the Act 3 Architect, if every player holds a Chaos Telephone: the Chaos Emeralds cutscene, the missing
+/// <item>After the Act 3 Architect, if every player holds a Unity: the Chaos Emeralds cutscene, the missing
 /// Chaos Emeralds (since 2026-11-29) and Super Form, then Act 4 is added to the run and entered. The Act 4 Architect takes
 /// all 7 at the start of his fight; they're won back one per boss.</item>
 /// <item>After the Act 4 boss: the ending room (<see cref="StrifeEnding"/>).</item>
@@ -73,11 +73,11 @@ public static class StrifeTransition
             cutscene?.EmergeEmeralds(held);
             await Cmd.Wait(1.2f);
 
-            // The Chaos Telephone flashes and the missing ones come down from above (since 2026-11-29 they're given here
+            // The Unity flashes and the missing ones come down from above (since 2026-11-29 they're given here
             // again: everyone enters Act 4 with all 7, and the Architect takes them at the start of his fight)
             foreach (var player in state.Players)
             {
-                player.Relics.OfType<ChaosTelephone>().FirstOrDefault()?.Flash();
+                player.Relics.OfType<Unity>().FirstOrDefault()?.Flash();
             }
             await Cmd.Wait(0.6f);
             if (cutscene != null) await cutscene.DropMissing(ChaosEmeraldHelper.AllColors.Except(held).ToList(), 0.25f);

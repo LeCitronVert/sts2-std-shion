@@ -9,8 +9,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Always Novel. Add one random power out of Genie Form, Pinwheel Form, Sparrow Form, Television Form and
-/// Walking Encyclopedia Form into your Hand.
+/// Always Novel. Add one random power out of Genie Form, Pinwheel Form, Sparrow Form and Television Form into your Hand.
 /// </summary>
 public class SlalCreativityUnbound() : SlalTheEndlessCard(3,
     CardType.Skill, CardRarity.Rare,
@@ -38,7 +37,6 @@ public class SlalCreativityUnbound() : SlalTheEndlessCard(3,
         HoverTipFactory.FromCard<SlalPinwheelForm>(),
         HoverTipFactory.FromCard<SlalSparrowForm>(),
         HoverTipFactory.FromCard<SlalTelevisionForm>(),
-        HoverTipFactory.FromCard<SlalWalkingEncyclopedia>(),
     ];
 
     protected override async Task OnPlay(

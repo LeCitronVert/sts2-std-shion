@@ -54,12 +54,9 @@ public static class SlalMechanicsHelper
     }
 
     /// <summary>
-    /// Random gained from playing a Novel card (Pony Form grants more).
+    /// Random gained from playing a Novel card.
     /// </summary>
-    public static int GetNovelRandom(Creature character)
-    {
-        return 1 + character.GetPowerAmount<PonyForm>();
-    }
+    public const int NovelRandom = 1;
 
     /// <summary>
     /// Gains Random and removes Novel from ALL identical cards. Always Novel cards keep it.
@@ -79,7 +76,7 @@ public static class SlalMechanicsHelper
         await PowerCmd.Apply<Random>(
             choiceContext,
             character,
-            GetNovelRandom(character),
+            NovelRandom,
             character,
             null
         );
@@ -188,14 +185,24 @@ public static class SlalMechanicsHelper
     }
 
     /// <summary>
-    /// Non-Rare, non-Novel playable cards without Exhaust.
+    /// Non-Novel playable cards without Exhaust, costing 1 or more energy (no X-cost or 0-cost cards).
+    /// The energy cost must also fit in the Flashback left (see <see cref="PlayFromFlashback"/>).
     /// </summary>
     public static bool CanBePlayedByFlashback(Player player, CardModel card)
     {
         return !IsNovel(card)
-            && card.Rarity != CardRarity.Rare
             && !card.Keywords.Contains(CardKeyword.Unplayable)
-            && !card.Keywords.Contains(CardKeyword.Exhaust);
+            && !card.Keywords.Contains(CardKeyword.Exhaust)
+            && !card.EnergyCost.CostsX
+            && GetEnergyCost(card) >= 1;
+    }
+
+    /// <summary>
+    /// Any playable card: Continuity Thread lets you pick it whatever it is.
+    /// </summary>
+    public static bool CanBePlayedByContinuityThread(CardModel card)
+    {
+        return !card.Keywords.Contains(CardKeyword.Unplayable);
     }
 
     /// <summary>
@@ -241,25 +248,44 @@ public static class SlalMechanicsHelper
     }
 
     /// <summary>
-    /// Plays up to <paramref name="count"/> cards from the Discard Pile (random, or chosen with Continuity Thread).
+    /// Flashback's end of turn. Its amount is used as energy: picks a random card from the Discard Pile that it can
+    /// pay for (see <see cref="CanBePlayedByFlashback"/>), plays it, pays its energy cost, and repeats until no card fits.
+    /// E.g. with 2 Flashback, a 2-cost card ends it, a 1-cost card leaves room for another 1-cost card.
+    /// With Continuity Thread you instead choose 1 card per Flashback (any playable card), and they are Exhausted.
     /// Memory Blocked stops it this turn. Cards that apply Confusion apply as much more as the player's Memory.
     /// </summary>
-    public static async Task PlayFromFlashback(PlayerChoiceContext choiceContext, Player player, int count)
+    public static async Task PlayFromFlashback(PlayerChoiceContext choiceContext, Player player, int amount)
     {
-        if (count <= 0 || CombatManager.Instance.IsOverOrEnding) return;
+        if (amount <= 0 || CombatManager.Instance.IsOverOrEnding) return;
         if (player.Creature.HasPower<MemoryBlocked>()) return;
 
         var confusionBonus = GetMemory(player.Creature);
         var continuityThread = player.Creature.GetPower<ContinuityThread>();
         if (continuityThread != null)
         {
-            var chosen = await continuityThread.SelectCardsForFlashback(choiceContext, player, count, c => CanBePlayedByFlashback(player, c));
+            var chosen = await continuityThread.SelectCardsForFlashback(choiceContext, player, amount, CanBePlayedByContinuityThread);
             await MemoryAutoChoice.Run(player, () => AutoPlayFromDiscard(choiceContext, player, chosen, exhaust: true, confusionBonus: confusionBonus, fromFlashback: true));
             return;
         }
 
-        var picked = PickRandomCards(player, PileType.Discard, count, c => CanBePlayedByFlashback(player, c));
-        await MemoryAutoChoice.Run(player, () => AutoPlayFromDiscard(choiceContext, player, picked, confusionBonus: confusionBonus, fromFlashback: true));
+        await MemoryAutoChoice.Run(player, async () =>
+        {
+            var energyLeft = amount;
+            // A played card goes back to the Discard Pile: never pick it twice
+            var played = new HashSet<CardModel>();
+            while (energyLeft > 0)
+            {
+                if (player.Creature.IsDead || CombatManager.Instance.IsOverOrEnding) break;
+                var card = PickRandomCards(player, PileType.Discard, 1, c =>
+                    !played.Contains(c) && CanBePlayedByFlashback(player, c) && GetEnergyCost(c) <= energyLeft).FirstOrDefault();
+                if (card == null) break;
+
+                // Paid at its cost when picked
+                energyLeft -= GetEnergyCost(card);
+                played.Add(card);
+                await PlayOneFromDiscard(choiceContext, card, exhaust: false, confusionBonus, fromFlashback: true, played.Count - 1);
+            }
+        });
     }
 
     /// <summary>
@@ -280,23 +306,31 @@ public static class SlalMechanicsHelper
             // A previous card may have moved it
             if (card.Pile?.Type != PileType.Discard) continue;
 
-            if (fromFlashback) FlashbackCardPlayed?.Invoke(player.Creature, played++);
+            await PlayOneFromDiscard(choiceContext, card, exhaust, confusionBonus, fromFlashback, played++);
+        }
+    }
 
-            // Registered before the card reaches the Play pile, so the card shown there already displays the extra Confusion
-            if (confusionBonus > 0) MemoryConfusionBonuses[card] = confusionBonus;
-            if (fromFlashback) CardsPlayedByFlashback.Add(card);
-            try
-            {
-                await CardPileCmd.Add(card, PileType.Play);
-                // Continuity Thread: the played card ends up Exhausted
-                if (exhaust) card.ExhaustOnNextPlay = true;
-                await CardCmd.AutoPlay(choiceContext, card, null);
-            }
-            finally
-            {
-                MemoryConfusionBonuses.Remove(card);
-                CardsPlayedByFlashback.Remove(card);
-            }
+    /// <summary>
+    /// Plays one card from the Discard Pile. <paramref name="index"/>: how many cards this proc played before it.
+    /// </summary>
+    private static async Task PlayOneFromDiscard(PlayerChoiceContext choiceContext, CardModel card, bool exhaust, int confusionBonus, bool fromFlashback, int index)
+    {
+        if (fromFlashback) FlashbackCardPlayed?.Invoke(card.Owner.Creature, index);
+
+        // Registered before the card reaches the Play pile, so the card shown there already displays the extra Confusion
+        if (confusionBonus > 0) MemoryConfusionBonuses[card] = confusionBonus;
+        if (fromFlashback) CardsPlayedByFlashback.Add(card);
+        try
+        {
+            await CardPileCmd.Add(card, PileType.Play);
+            // Continuity Thread: the played card ends up Exhausted
+            if (exhaust) card.ExhaustOnNextPlay = true;
+            await CardCmd.AutoPlay(choiceContext, card, null);
+        }
+        finally
+        {
+            MemoryConfusionBonuses.Remove(card);
+            CardsPlayedByFlashback.Remove(card);
         }
     }
 
@@ -565,7 +599,6 @@ public static class SlalMechanicsHelper
         ModelDb.Card<SlalPinwheelForm>(),
         ModelDb.Card<SlalSparrowForm>(),
         ModelDb.Card<SlalTelevisionForm>(),
-        ModelDb.Card<SlalWalkingEncyclopedia>(),
     ];
 
     public static bool IsGoofballTokenPower(CardModel card)

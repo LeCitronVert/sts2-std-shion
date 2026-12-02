@@ -8,8 +8,8 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Ethereal. Gain 9 Block. Decrease this card's Block by 2 (1) this combat (like Steam Barrier).
-/// Whenever you play a Form Power, put this into your Hand from anywhere (Exhaust Pile included). Exhaust.
+/// Gain 9 Block. Decrease this card's Block by 2 (1) this combat (like Steam Barrier).
+/// Whenever you play a Form Power, put this into your Hand from anywhere (Exhaust Pile included).
 /// </summary>
 public class SlalReactiveShape() : SlalTheEndlessCard(0,
     CardType.Skill, CardRarity.Rare,
@@ -31,8 +31,6 @@ public class SlalReactiveShape() : SlalTheEndlessCard(0,
     }
 
     public override bool GainsBlock => true;
-
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal, CardKeyword.Exhaust];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new BlockVar(9M, ValueProp.Move),

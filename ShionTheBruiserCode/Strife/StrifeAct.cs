@@ -12,7 +12,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
 /// Act 4: Strife. Never rolled at run start (act number -1): <see cref="StrifeTransition"/> appends it to the run after
-/// the Act 3 Architect, when every player holds a Chaos Telephone.
+/// the Act 3 Architect, when every player holds a Unity.
 /// A single thread: shadowed Chaos Emeralds (full heal + Gold) → Merchant → Rest Site → the Architect.
 /// Reuses Glory's map and rest site art. Its music is handled by <see cref="StrifeMusic"/>.
 /// </summary>

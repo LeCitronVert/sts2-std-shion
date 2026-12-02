@@ -20,7 +20,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <see cref="StrifeTransition"/>, the same on every client; each client only animates its own player.
 /// <list type="number">
 /// <item>Everything but the players fades to black; the players lie "dead", with their health bars and relics.</item>
-/// <item>The Emeralds the local player collected come out of them and spin around them. Then the Chaos Telephone
+/// <item>The Emeralds the local player collected come out of them and spin around them. Then the Unity
 /// flashes and the missing ones fall from above into the orbit (since 2026-11-29). They pulse one by one.</item>
 /// <item>They converge back into the player, and the screen fades gently to white, staying white until Act 4 starts.</item>
 /// </list>

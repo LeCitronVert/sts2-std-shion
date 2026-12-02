@@ -11,7 +11,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Relics;
 /// EventRelicPool never feeds random relic drops, so it can't be found anywhere else.
 /// </summary>
 [Pool(typeof(EventRelicPool))]
-public class ChaosTelephone : ShionTheBruiserRelic
+public class Unity : ShionTheBruiserRelic
 {
     public override RelicRarity Rarity => RelicRarity.Event;
 }

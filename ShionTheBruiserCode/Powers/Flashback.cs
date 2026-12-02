@@ -10,7 +10,8 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// At the end of your turn, play X random non-Rare, non-Novel playable cards without Exhaust from your Discard Pile, then this is removed.
+/// At the end of your turn, X is used as energy to play random non-Novel cards without Exhaust from your Discard Pile
+/// (1+ cost only, see <see cref="SlalMechanicsHelper.PlayFromFlashback"/>), then this is removed.
 /// Memory gives Flashback each turn, and the cards it plays apply more Confusion with Memory.
 /// </summary>
 public class Flashback : SlalTheEndlessPower

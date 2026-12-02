@@ -13,8 +13,8 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 1 Memory. Deal 14 (20) damage. Apply Weak equal to your Random.
-/// Increase this card's damage by 4 (5) each time you gain Flashback this combat.
+/// Always Novel. Gain 1 Memory. Deal 14 (20) damage. Apply 5 Weak.
+/// Increase this card's damage by 2 (3) each time you gain Random this combat. Its own Novel's Random comes after the hit.
 /// </summary>
 public class SlalAnvilGag() : SlalTheEndlessCard(1,
     CardType.Attack, CardRarity.Ancient,
@@ -27,15 +27,13 @@ public class SlalAnvilGag() : SlalTheEndlessCard(1,
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new PowerVar<Memory>(1),
         new CalculationBaseVar(14),
-        new ExtraDamageVar(4),
-        // In the Hand, also counts the Flashback its own Memory gives before the hit
-        new CalculatedDamageVar(ValueProp.Move).WithMultiplier((card, _) =>
-            SlalMechanicsHelper.GetTimesFlashbackGained(card.Owner.Creature) + (card.Pile?.Type == PileType.Hand ? 1 : 0)),
+        new ExtraDamageVar(2),
+        new CalculatedDamageVar(ValueProp.Move).WithMultiplier((card, _) => SlalMechanicsHelper.GetTimesRandomGained(card.Owner.Creature)),
+        new PowerVar<WeakPower>(5),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromPower<Memory>(),
-        HoverTipFactory.FromPower<Flashback>(),
         HoverTipFactory.FromPower<Powers.Random>(),
         HoverTipFactory.FromPower<WeakPower>(),
     ];
@@ -47,7 +45,6 @@ public class SlalAnvilGag() : SlalTheEndlessCard(1,
         var card = this;
         ArgumentNullException.ThrowIfNull(play.Target);
 
-        // Its Flashback raises the damage before the hit
         await SlalMechanicsHelper.GainMemory(choiceContext, card.Owner.Creature, card.DynamicVars["Memory"].BaseValue, card);
 
         // An anvil falls on the target's head; the hit lands when it does
@@ -64,10 +61,9 @@ public class SlalAnvilGag() : SlalTheEndlessCard(1,
             .WithHitFx(null, tmpSfx: "heavy_attack.mp3")
             .Execute(choiceContext);
 
-        var random = SlalMechanicsHelper.GetRandom(card.Owner.Creature);
-        if (random > 0 && play.Target.IsAlive)
+        if (play.Target.IsAlive)
         {
-            await PowerCmd.Apply<WeakPower>(choiceContext, play.Target, random, card.Owner.Creature, card);
+            await PowerCmd.Apply<WeakPower>(choiceContext, play.Target, card.DynamicVars.Weak.BaseValue, card.Owner.Creature, card);
         }
     }
 

@@ -11,15 +11,13 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Put a Novel card from your Discard Pile into your Hand. It costs 1 less this combat. Exhaust. (Upgrade: Retain.)
+/// Put a Novel card from your Discard Pile into your Hand. It costs 1 less this combat. 1 (0)-cost.
 /// Shows the number of different Novel cards in the Discard Pile (duplicates counted once, other Old Ideas not counted) and glows red when there are none.
 /// </summary>
-public class SlalOldIdeas() : SlalTheEndlessCard(0,
+public class SlalOldIdeas() : SlalTheEndlessCard(1,
     CardType.Skill, CardRarity.Common,
     TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new CardsVar(1),
         new EnergyVar(1),
@@ -70,6 +68,6 @@ public class SlalOldIdeas() : SlalTheEndlessCard(0,
 
     protected override void OnUpgrade()
     {
-        AddKeyword(CardKeyword.Retain);
+        EnergyCost.UpgradeBy(-1);
     }
 }
