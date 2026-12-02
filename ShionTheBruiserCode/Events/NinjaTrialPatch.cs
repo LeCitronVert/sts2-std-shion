@@ -24,7 +24,9 @@ using ShionTheBruiser.ShionTheBruiserCode.Extensions;
 namespace ShionTheBruiser.ShionTheBruiserCode.Events;
 
 /// <summary>
-/// The Trial (vanilla): adds a 4th defendant, the Ninja (1 in 4, the 3 vanilla ones keep equal odds).
+/// The Trial (vanilla): adds a 4th and a 5th defendant, the Author (<see cref="AuthorTrial"/>) and the Ninja.
+/// Each of the 5 defendants is 1 in 5: the Author is rolled first (run-wide roll), then the Ninja 1 in 4 of the rest,
+/// then vanilla picks among its 3.
 /// Innocent: add Doubt, upgrade a card. Guilty: take 8 damage, obtain 2 relics, Kusarigama/Nunchaku/Kunai/Shuriken
 /// first (random among the ones you don't have), truly random once you have them.
 /// Visuals copy vanilla: the "trial started" portrait with the defendant drawn over it.
@@ -54,7 +56,14 @@ public static class NinjaTrialPatch
     [HarmonyPrefix]
     public static bool Prefix(Trial __instance, ref Task __result)
     {
-        // Own roll before vanilla's: deterministic (the event's Rng), 1 in 4
+        if (AuthorTrial.Rolls(__instance))
+        {
+            AuthorTrial.Start(__instance);
+            __result = Task.CompletedTask;
+            return false;
+        }
+
+        // Own roll before vanilla's: deterministic (the event's Rng), 1 in 4 of what's left = 1 in 5
         if (__instance.Rng.NextInt(4) != 0) return true;
 
         Start(__instance);

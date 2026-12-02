@@ -156,24 +156,24 @@ Watering Can	Relic	Cosmo	A little green watering can sprinkling water
 Santa Hat	Relic	Cosmo	A red Santa hat with a white pom-pom		
 Flo's Fridge	Relic	Cosmo	A small fridge stuffed with drinks		
 Secret Key	Relic	Cosmo	An ornate key with an engraved emerald		
-Whimsical Hat	Relic	Cosmo	A floppy, hand-knitted magician's hat with a hoof-print patch		Event relic (Shion relic class, event pool)
+Whimsical Hat	Relic	Cosmo	A floppy, hand-knitted magician's hat with a hoof-print patch		Event relic (Shion relic class, event pool); placeholder icon in place: Trixie's hat rendered from the puppet rig (images/relics/whimsical_hat*.png)
 Warm Embrace	Epoch	Cosmo	A figure wrapped in a warm green light, gently hugged away from the Architect's fatal blow		
-Idle	Character	Trixie			
-Summon	Character	Trixie			
-Leave	Character	Trixie			
-Win	Character	Trixie			
-Hat Idle Fly	Character	Trixie			
-Hat Idle Ground	Character	Trixie			
-Hat Hit Fly	Character	Trixie			
-Hat Hit Ground	Character	Trixie			
-Hat Attack	Character	Trixie			
-Hat Stunned	Character	Trixie			
-Hat Death	Character	Trixie			
-Hat Daze	Character	Trixie			
-Hat Lift Off	Character	Trixie			
+Idle	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Summon	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Leave	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Win	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Hat Idle Fly	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Hat Idle Ground	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Hat Hit Fly	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Hat Hit Ground	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Hat Attack	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Hat Stunned	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Hat Death	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Hat Daze	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Hat Lift Off	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
 The Gambler	UI	All			Placeholder file in place (events/the_gambler.png)
 Team Battle	UI	All			Placeholder file in place (events/team_battle.png)
-Trixie's Trial	UI	All			
+Trixie's Trial	UI	All			Placeholder in place: the Trixie sprite on the Trial portrait (Events/AuthorTrial.cs)
 Paninija Trial	UI	All			Placeholder file in place (events/ninja_trial.png, 600x338)
 Legion of Death	Power	All	A skull surrounded by a ring of ghostly soldiers		Necrobinder Team Blast card
 Super Form	Power	Act 4 (all)	S monitor glow / golden aura		Power applied by the Super Form relic; no icon

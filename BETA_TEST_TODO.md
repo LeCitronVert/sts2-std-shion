@@ -2719,7 +2719,7 @@ Flashback / Continuity Thread
 - [ ] Cost reductions count (Old Ideas' -1, etc.): a 2-cost card reduced to 1 costs 1 Flashback.
 - [ ] Memory Blocked still stops it. Memory's extra Confusion still applies.
 - [ ] Continuity Thread: at the end of your turn, you choose 1 card per Flashback. Any playable card is allowed (Novel, Exhaust, Rare, X-cost, 0-cost). They are played and Exhausted, then all Flashback is lost.
-- [ ] Flashback power text: "use N energy to play random non-Novel, non-Exhaust cards…".
+- [ ] Flashback power text: "At the end of its turn, is used as Energy to play random non-Novel cards from the Discard Pile. Does not play cards with 0 energy cost or Exhaust." (your wording)
 
 Cards
 - [ ] See What Sticks: 1-cost, adds a Fresh Idea. Upgraded: 0-cost, still a plain Fresh Idea.
@@ -2756,3 +2756,51 @@ Events
 - Unity: renamed class and ID (`ChaosTelephone` → `Unity`, `SHIONTHEBRUISER-UNITY`). Runs saved mid-way with a Chaos Telephone will lose it. I fixed "your made of" → "you're made of" in the flavour text.
 - The Water passive now also ignores any auto-played card, on top of the Burst fix.
 - Ponyville: "Downgrade 1 random card" only picks upgraded cards. "Basic Defend" = your character's starting Defend.
+
+## 52. The Procuror: Trixie's fight and the Author Trial (2026-12-02)
+
+Setup
+- [ ] Re-export the pck for the new images: `images/monsters/trixie.png`, `images/monsters/whimsical_hat.png`, `images/relics/whimsical_hat.png`, `whimsical_hat_outline.png`, `big/whimsical_hat.png`. Also the new scene `scenes/encounters/procuror.tscn`.
+- [ ] README credits: "Trixie Lulamoon sprites: Jordo76".
+
+The Trial
+- [ ] Accepting the Trial gives one of 5 defendants, each 1 in 5: the 3 vanilla ones, the Ninja, the Author.
+- [ ] MP: on the same floor, every player gets the Author (or nobody does). The other defendants are still rolled per player.
+- [ ] Author intro text, then DECIDE: Guilty = gain 3 Max HP, trial over ("IT IS DECIDED…").
+- [ ] OBJECT = downgrade the upgraded card named in the option (hover shows it), then the next story page. With no upgraded card, it says "Downgrade nothing" and only moves on.
+- [ ] Stage 2: Guilty = 5 Max HP. Stage 3: Guilty = 8 Max HP, or DECIDE: Innocent = the purple "This won't do…" page, then Fight.
+- [ ] The portrait shows the Trial background with Trixie on the stand (placeholder for the "Trixie's Trial" art; check her size and position).
+- [ ] After a won fight, the event comes back with "IT IS DECIDED. Everyone applauds the spectacle…". After a Cornered fight it shows "TODO" (no text in the sheet).
+
+The fight
+- [ ] Trixie stands at the back: no health bar, can't be targeted, does nothing, doesn't need to die. 4 Whimsical Hats in front: 2 start with Confuse, 2 with Flap.
+- [ ] Check the layout (hat positions, Trixie's spot, camera zoom 0.85).
+- [ ] Every player starts with Auto-correct: the first card each turn does nothing, goes back to the Hand and costs 1 more this turn. Energy is still paid.
+- [ ] Hats: 30-35 HP, Whimsical, Flutter 3, Stack 4. Flutter halves attack damage. It loses 1 each time attack damage gets through. At 0 the hat falls (Stunned), skips its next move, lifts off with Flutter 3, then does the move it had planned.
+- [ ] Confuse: 1 Dazed on top of your Draw Pile and 1 in your Discard Pile. Flap: 8x2.
+- [ ] Whimsical: Flap damage that gets through Block costs no HP. It's added to a "Temporary Damage" debuff instead. Block still blocks.
+- [ ] End of the enemy turn: a player with HP ≤ Temporary Damage gets Stunned (can't play cards, turns end on their own) until the end of combat.
+- [ ] MP: a Stunned player sits out while the others keep fighting.
+- [ ] Solo, or everyone Stunned: "Cornered…", Trixie hops, everyone leaves, no rewards at all (not even the relic).
+- [ ] A killed hat is replaced in its slot by a new one with 1 less Stack, 2 less Strength and the same intent. After 4 replacements, a slot's last hat has no Stack.
+- [ ] The last hat dies: normal victory, normal rewards plus Whimsical Hat.
+- [ ] A player dies (self damage): "[Player] completely ruined The Procuror's performance." Loss screen: "[character] completely ruined The Procuror's performance."
+- [ ] MP: a player who already decided Guilty (or is done with the Trial) is pulled into the fight when someone else picks Fight. Someone still deciding holds the fight until they're done. Nobody gets stuck.
+- [ ] MP: no desync through Auto-correct, Temporary Damage, Stuns, hat replacements.
+
+Whimsical Hat (relic, already existed)
+- [ ] It now has an icon (Trixie's hat) and drops from this fight. Effect unchanged: 2 Dazed into the Draw Pile at combat start, autoplay a random Ethereal card at the end of your turn.
+
+Visuals (placeholders, MISSING_IMAGES.tsv)
+- [ ] Trixie and the hats are static sprites rendered from Jordo76's rig. Code animations: hats bob (Idle Fly), swoop (Attack), spin (Daze), fall and tip (Stunned / Idle Ground), rise (Lift Off), pop in (new hat). Trixie pops (Summon), hops (Win) and exits right (Leave). Hit and Death are the game's defaults.
+
+**Decisions I made**
+- Temporary Damage is a counter that keeps growing for the whole combat (the sheet doesn't say it goes down). It's the damage left after Block. HP-loss reducers like Intangible or Tungsten Rod don't lower it.
+- Stunned (`ProcurorStunPower`) lasts the rest of the combat. The checks happen in Trixie's end-of-enemy-turn hook.
+- Auto-correct hits the first card played each turn, autoplays included (e.g. a Flashback play if it's the first).
+- Flutter: the hat lifts off with Flutter 3 again on the turn it spends Stunned (the art list has "Lift Off"). The hopper's own Flutter can't be reused (it only works on the Thieving Hopper), so the hats have their own copy.
+- Stack works like the Axebot's Stock. Stack 4 = 4 replacements per slot (5 hats per slot, Strength 0/-2/-4/-6/-8).
+- Trixie is named "The Procuror" in combat. The hat monster's class is `WhimsicalHatMonster`, so it doesn't clash with the existing relic `WhimsicalHat`.
+- MP: the Trial isn't a shared event, but an event fight takes everyone. So the Author roll is run-wide, and players who are done get pulled into the fight. Everyone in the fight gets the Whimsical Hat reward.
+- The Author is rolled before the Ninja: Author 1/5, then Ninja 1/4 of the rest (1/5), then vanilla 3/4 of the rest (1/5 each).
+- Story text: (shake) → [jitter], (wavey) → [sine], colours kept. Cornered's trial page is "TODO".

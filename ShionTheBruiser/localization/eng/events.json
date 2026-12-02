@@ -107,5 +107,21 @@
   "SHIONTHEBRUISER-STRIFE_ENDING.options.END.title": "Proceed",
   "SHIONTHEBRUISER-STRIFE_ENDING.lines.0": "The fool implementing this mod hasn't gotten to this part, yet.",
   "SHIONTHEBRUISER-STRIFE_ENDING.lines.1": "You will know your fate soon enough.",
-  "SHIONTHEBRUISER-STRIFE_ENDING.lines.2": "No congratulations from me, for now, I'm afraid."
+  "SHIONTHEBRUISER-STRIFE_ENDING.lines.2": "No congratulations from me, for now, I'm afraid.",
+  "TRIAL.pages.AUTHOR.description": "A [purple]whimsical looking procuror[/purple] argues vehemently against an absent man. [red]Endangerment of a community[/red], [red]crimes against time itself[/red], [red]taking advantage of a damsel in distress[/red]… She seems to be the only one offended. No-one knows who the victims are, and if she's one herself.",
+  "TRIAL.pages.AUTHOR.options.GUILTY.title": "DECIDE: Guilty",
+  "TRIAL.pages.AUTHOR.options.GUILTY.description": "[green]Gain {MaxHp} Max HP.[/green]",
+  "TRIAL.pages.AUTHOR.options.OBJECT.title": "OBJECT",
+  "TRIAL.pages.AUTHOR.options.OBJECT.description": "[red]Downgrade {Card}.[/red] Keep the trial going.",
+  "TRIAL.pages.AUTHOR.options.INNOCENT.title": "DECIDE: Innocent",
+  "TRIAL.pages.AUTHOR.options.INNOCENT.description": "Fight for your beliefs.",
+  "TRIAL.pages.AUTHOR.noCard": "nothing",
+  "TRIAL.pages.AUTHOR_OBJECT_1.description": "The procuror conjures a magical reenactment of small adorable creatures, forced to run for their life while reality itself seems to collapse around them. Nobody denies it happened, but some argue that this was just a spectacle with the [sine]illusion[/sine] of risk.",
+  "TRIAL.pages.AUTHOR_OBJECT_2.description": "The procuror looks furious. She spins a tale about a powerful man disguised as a fool, messing with the mind and destinies of the common folk like they are his possessions, his [jitter]characters[/jitter]. Such a man should be punished.",
+  "TRIAL.pages.AUTHOR_GUILTY.description": "[jitter]IT IS DECIDED.[/jitter] This might soothe the soul of this procuror. The man is nowhere to be found anyway.",
+  "TRIAL.pages.AUTHOR_INNOCENT.description": "[purple]This won't do. The Great and Powerful Procuror will knock some sense to you.[/purple] The whimsical procuror turns her magic against you. For some reason, everyone is on board with this. Did they forget you are the [green]DECIDER[/green]?",
+  "TRIAL.pages.AUTHOR_INNOCENT.options.FIGHT.title": "Fight",
+  "TRIAL.pages.AUTHOR_INNOCENT.options.FIGHT.description": "Face [purple]The Procuror[/purple].",
+  "TRIAL.pages.AUTHOR_WON.description": "[jitter]IT IS DECIDED.[/jitter] Everyone applauds the spectacle. Looks like nobody cared if the man was guilty or not, in the end.",
+  "TRIAL.pages.AUTHOR_CORNERED.description": "TODO"
 }

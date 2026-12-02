@@ -12,7 +12,7 @@ using MegaCrit.Sts2.Core.Models.RelicPools;
 namespace ShionTheBruiser.ShionTheBruiserCode.Relics;
 
 /// <summary>
-/// Event relic, any character (no event gives it yet, so it can't drop for now).
+/// Event relic, any character. Reward for beating the Procuror (Trixie) in the Author Trial (Events/AuthorTrial.cs).
 /// At the start of combat, shuffle 2 Dazed into your Draw Pile.
 /// At the end of your turn, play a random Ethereal card in your Hand for free (autoplay, like Stampede).
 /// </summary>
