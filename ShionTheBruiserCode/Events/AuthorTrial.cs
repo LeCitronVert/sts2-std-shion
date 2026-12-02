@@ -47,7 +47,7 @@ public static class AuthorTrial
     private static readonly int[] GuiltyMaxHp = [3, 5, 8];
 
     /// <summary>Placeholder: the Trixie sprite on the stand (MISSING_IMAGES.tsv: "Trixie's Trial").</summary>
-    public static string ProcurorPath => "monsters/trixie.png".ImagePath();
+    public static string ProcurorPath => "events/author_trial.png".ImagePath();
     private static string TrialStartedPath => ImageHelper.GetImagePath("events/trial_started.png");
 
     private static readonly MethodInfo L10NLookupMethod = AccessTools.Method(typeof(EventModel), "L10NLookup");

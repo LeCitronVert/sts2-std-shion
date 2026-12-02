@@ -96,6 +96,7 @@ public class WhimsicalHatMonster : CustomMonsterModel
     private async Task ConfuseMove(IReadOnlyList<Creature> targets)
     {
         ProcurorVisuals.HatSpin(Creature);
+        if (Trixie.Find(CombatState) is { } trixie) ProcurorVisuals.TrixieCast(trixie);
         await Cmd.Wait(0.3f);
         foreach (var target in targets)
         {
@@ -113,6 +114,7 @@ public class WhimsicalHatMonster : CustomMonsterModel
     private async Task FlapMove(IReadOnlyList<Creature> targets)
     {
         ProcurorVisuals.HatLunge(Creature);
+        if (Trixie.Find(CombatState) is { } trixie) ProcurorVisuals.TrixieAttack(trixie);
         await DamageCmd.Attack(FlapDamage).WithHitCount(FlapHits).FromMonster(this)
             .WithHitFx("vfx/vfx_attack_slash")
             .OnlyPlayAnimOnce()

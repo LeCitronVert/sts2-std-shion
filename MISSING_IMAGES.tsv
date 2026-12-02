@@ -158,10 +158,13 @@ Flo's Fridge	Relic	Cosmo	A small fridge stuffed with drinks
 Secret Key	Relic	Cosmo	An ornate key with an engraved emerald		
 Whimsical Hat	Relic	Cosmo	A floppy, hand-knitted magician's hat with a hoof-print patch		Event relic (Shion relic class, event pool); placeholder icon in place: Trixie's hat rendered from the puppet rig (images/relics/whimsical_hat*.png)
 Warm Embrace	Epoch	Cosmo	A figure wrapped in a warm green light, gently hugged away from the Architect's fatal blow		
-Idle	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
-Summon	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Idle	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs): Trixie sways from her hooves, hats bob
+Summon	Character	Trixie			Placeholder: uses her Cast pose (images/monsters/trixie_cast.png) + glow
 Leave	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
 Win	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
+Attack	Character	Trixie			Posed sprite in place (images/monsters/trixie_attack.png, from Jordo76's rig)
+Cast	Character	Trixie			Posed sprite in place (images/monsters/trixie_cast.png, from Jordo76's rig)
+Defeat	Character	Trixie			Posed sprites in place (images/monsters/trixie_run_1.png, trixie_run_2.png, from Jordo76's rig) + Paper Mario turn in code
 Hat Idle Fly	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
 Hat Idle Ground	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
 Hat Hit Fly	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
@@ -173,7 +176,7 @@ Hat Daze	Character	Trixie			Placeholder: static sprite rendered from Jordo76's p
 Hat Lift Off	Character	Trixie			Placeholder: static sprite rendered from Jordo76's puppet rig (images/monsters/trixie.png, whimsical_hat.png) + code tweens (Visuals/ProcurorVisuals.cs)
 The Gambler	UI	All			Placeholder file in place (events/the_gambler.png)
 Team Battle	UI	All			Placeholder file in place (events/team_battle.png)
-Trixie's Trial	UI	All			Placeholder in place: the Trixie sprite on the Trial portrait (Events/AuthorTrial.cs)
+Trixie's Trial	UI	All			Placeholder file in place (events/author_trial.png, Trixie rendered from Jordo76's rig)
 Paninija Trial	UI	All			Placeholder file in place (events/ninja_trial.png, 600x338)
 Legion of Death	Power	All	A skull surrounded by a ring of ghostly soldiers		Necrobinder Team Blast card
 Super Form	Power	Act 4 (all)	S monitor glow / golden aura		Power applied by the Super Form relic; no icon

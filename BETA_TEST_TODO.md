@@ -2794,6 +2794,22 @@ Whimsical Hat (relic, already existed)
 Visuals (placeholders, MISSING_IMAGES.tsv)
 - [ ] Trixie and the hats are static sprites rendered from Jordo76's rig. Code animations: hats bob (Idle Fly), swoop (Attack), spin (Daze), fall and tip (Stunned / Idle Ground), rise (Lift Off), pop in (new hat). Trixie pops (Summon), hops (Win) and exits right (Leave). Hit and Death are the game's defaults.
 
+Follow-up: sizes, icons, health bar
+- [ ] Re-export the pck again: the sprites were re-rendered at half size (`images/monsters/trixie.png` 264x294, `whimsical_hat.png` 150x97). The Trial portrait now uses its own full-size `images/events/author_trial.png`. New power icons: `images/powers/temporary_damage_power.png`, `hat_flutter_power.png`, `stack_power.png` (+ `big/` versions).
+- [ ] Trixie and the hats look right next to the player (your screenshot: they were twice too big). Bob, fall, swoop and hop distances were halved to match.
+- [ ] Icons: Whimsical = Trixie's head; Auto-correct = her head as a solid purple silhouette (`images/powers/whimsical_power.png`, `auto_correct_power.png` + `big/`, re-export the pck).
+- [ ] Icons: Temporary Damage = Trixie's head (with her horn: the horn alone was unreadable at 64 px), Flutter = her cape, Stack = her hat.
+- [ ] Temporary Damage shows on the player's health bar as a dark purple segment from the left up to X HP, drawn like Doom. When HP ≤ X (Stunned at the end of the enemy turn), it covers the whole HP segment. The icon with its number stays.
+- [ ] Debug console: `trial author` / `trial ninja` / `trial vanilla` jumps to The Trial with that defendant on the next Accept (solo testing; plain `event TRIAL` keeps the seeded rolls, so the same floor always gives the same defendant).
+
+Follow-up: Trixie's poses
+- [ ] Re-export the pck: new `images/monsters/trixie_attack.png`, `trixie_cast.png`, `trixie_run_1.png`, `trixie_run_2.png` (posed from Jordo76's rig, same 265x294 canvas as `trixie.png`, which was re-rendered on it).
+- [ ] Attack: when a hat Flaps, Trixie puts a paw forward with a smug grin (and leans in a little), then goes back to idle.
+- [ ] Cast: paw up, eyes closed, mouth open, purple glow. At the start of combat (replaces the old Summon pop), when a hat Confuses, and when she Stuns a player.
+- [ ] Defeat: when the fight is won, she flips to face right Paper Mario style (squash to a sliver, flip, unsquash), then runs off to the right on a 2-frame run cycle and fades out. Fix: she used to vanish at once (the game kills leftover secondary enemies when the last hat falls); the run now starts the moment she's killed and plays on a copy of her sprite, so check she runs off instead of fading.
+- [ ] Cornered (her win) is unchanged: hops, then leaves.
+- [ ] Idle: Trixie slowly sways forward and back (about 1.4° forward, 0.9° back, 2.6 s per sway), pivoting on her hooves. It keeps going through her Attack and Cast poses, and stops when she runs away or leaves. Her hooves stay planted and she sits exactly where she did before.
+
 **Decisions I made**
 - Temporary Damage is a counter that keeps growing for the whole combat (the sheet doesn't say it goes down). It's the damage left after Block. HP-loss reducers like Intangible or Tungsten Rod don't lower it.
 - Stunned (`ProcurorStunPower`) lasts the rest of the combat. The checks happen in Trixie's end-of-enemy-turn hook.

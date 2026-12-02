@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Rooms;
 using ShionTheBruiser.ShionTheBruiserCode.Encounters;
 using ShionTheBruiser.ShionTheBruiserCode.Extensions;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
@@ -25,6 +26,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Monsters;
 /// - End of each enemy turn: a player with Temporary Damage X and X or less HP is Stunned. If every living player is
 ///   Stunned, the fight ends: "Cornered…", every enemy leaves, no rewards.
 /// - A player dies: "[Player] completely ruined The Procuror's performance."
+/// Poses (Visuals/ProcurorVisuals.cs): Cast at the start (summon + Auto-correct), when a hat Confuses and when she
+/// Stuns someone; Attack when a hat Flaps; Defeat (turns and runs) when the fight is won.
 /// Lines: monsters.json, "SHIONTHEBRUISER-TRIXIE.*".
 /// </summary>
 public class Trixie : CustomMonsterModel
@@ -55,11 +58,13 @@ public class Trixie : CustomMonsterModel
     {
         await base.AfterAddedToRoom();
         await PowerCmd.Apply<ProcurorStagePower>(new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null);
+        ProcurorVisuals.TrixieIdle(Creature);
     }
 
     public override async Task BeforeCombatStart()
     {
-        ProcurorVisuals.TrixieSummon(Creature);
+        ProcurorVisuals.TrixieIdle(Creature); // in case her node wasn't there yet when she was added
+        ProcurorVisuals.TrixieCast(Creature); // she summons her hats and curses the players
         if (CombatState == null) return;
         foreach (var player in CombatState.Players)
         {
@@ -80,6 +85,7 @@ public class Trixie : CustomMonsterModel
             if (player.HasPower<ProcurorStunPower>()) continue;
             if (player.GetPower<TemporaryDamagePower>() is { } temporary && player.CurrentHp <= temporary.Amount)
             {
+                ProcurorVisuals.TrixieCast(Creature);
                 await PowerCmd.Apply<ProcurorStunPower>(choiceContext, player, 1, Creature, null);
             }
         }
@@ -127,6 +133,23 @@ public class Trixie : CustomMonsterModel
         ProcurorVisuals.Message(line.GetFormattedText());
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Beaten: when her last hat falls, the game kills her (all that's left are secondary enemies) and removes her
+    /// node. She turns tail and runs instead of fading out. Visual only.
+    /// </summary>
+    public override Task BeforeDeath(Creature creature)
+    {
+        if (creature == Creature && CombatState?.Encounter is ProcurorEncounter { Cornered: false })
+        {
+            ProcurorVisuals.TrixieDefeat(Creature);
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The living Trixie of this combat, if any (for her poses when her hats act).</summary>
+    public static Creature? Find(ICombatState? combatState) =>
+        combatState?.Enemies.FirstOrDefault(e => e.Monster is Trixie && e.IsAlive);
 
     public override NCreatureVisuals CreateCustomVisuals() =>
         NodeFactory<NCreatureVisuals>.CreateFromResource(SpritePath);

@@ -53,10 +53,19 @@ public static class NinjaTrialPatch
         ModelDb.Relic<Shuriken>(),
     ];
 
+    public enum Defendant { Author, Ninja, Vanilla }
+
+    /// <summary>Debug: set by the "trial" console command (<see cref="TrialConsoleCmd"/>), used by the next Accept.</summary>
+    public static Defendant? ForcedDefendant { get; set; }
+
     [HarmonyPrefix]
     public static bool Prefix(Trial __instance, ref Task __result)
     {
-        if (AuthorTrial.Rolls(__instance))
+        var forced = ForcedDefendant;
+        ForcedDefendant = null;
+        if (forced == Defendant.Vanilla) return true;
+
+        if (forced == Defendant.Author || (forced == null && AuthorTrial.Rolls(__instance)))
         {
             AuthorTrial.Start(__instance);
             __result = Task.CompletedTask;
@@ -64,7 +73,7 @@ public static class NinjaTrialPatch
         }
 
         // Own roll before vanilla's: deterministic (the event's Rng), 1 in 4 of what's left = 1 in 5
-        if (__instance.Rng.NextInt(4) != 0) return true;
+        if (forced != Defendant.Ninja && __instance.Rng.NextInt(4) != 0) return true;
 
         Start(__instance);
         __result = Task.CompletedTask;
