@@ -2855,3 +2855,23 @@ Follow-up: Trixie's poses
 - It's decided once at run start (a run in progress doesn't switch to the wheel after you beat him).
 - Runs started before this update use the old one-Emerald Seek until a new run.
 - The Dreamers "TODO" epoch stays on the timeline, but no longer unlocks the wheel. Its unlock text now says "Characters who survived the true final battle can Seek any Chaos Emeralds…".
+
+## Chaos Emeralds design update (2026-12-02)
+
+- [ ] Re-export the pck (localization changes).
+- [ ] Purple / Vision Burst: gain 1 (2) Intangible, no Counter any more.
+- [ ] Green / Ivy passive: at the start of your turn (after the draw), with fewer than 2 Chaos Vines in Hand, 1 Chaos Vine is added. Chaos Vine: 0-cost Skill, Retain, Draw 1 (2), Exhaust.
+- [ ] Green / Ivy Burst: gain 1 energy per Chaos Vine in your Exhaust Pile (in-combat preview shows how much); this turn, every card you play draws 1 (2). The Ivy card itself doesn't draw. The gardener visuals still last the turn.
+- [ ] Yellow / Slow passive: +2 damage against enemies without Block (was +1).
+- [ ] Yellow challenge: at the start of your turn, X random cards in Hand cost 1 more this turn (different cards when possible; no X-cost or Unplayable cards).
+- [ ] Blue / Avatar passive: +1 energy at the start of your turn (replaces "energy next turn per card in Hand"). It stops once the Burst's turn-off kicks in.
+- [ ] Blue challenge: the first X cards you play each turn are Exhausted (every card counts; the counter shows how many are left).
+- [ ] Red / Bullet passive: hitting a Vulnerable enemy heals 1 and draws 1 card.
+- [ ] Grey challenge is unchanged (still Exhausts from the Discard Pile at end of turn), but now it's its own class: check it still works.
+- [ ] Relic, power and Emerald Challenge texts match the above.
+
+**Decisions I made**
+- Unchanged from the spec: the Purple passive/challenge, everything Cyan, the Green challenge, the Yellow Burst, the Blue Burst, the Red Burst/challenge (enemies gain Ritual) and everything Grey.
+- Chaos Vine cost 0 (flagged `//todo : choose cost`). The passive adds the unupgraded version. Art is listed in MISSING_IMAGES.tsv.
+- Ivy Burst: Replays don't draw again (one draw per card played). Bullet: heal and draw once per Vulnerable enemy hit, the same as the healing already worked.
+- Burst costs the spec doesn't give stay as they were: Vision 1, Water 3 (2), Ivy 2, Slow 1, Avatar 2, Bullet 2 (1), Extra 1 (0).

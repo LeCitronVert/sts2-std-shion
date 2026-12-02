@@ -22,7 +22,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Strife;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Purple Chaos Emerald Burst (Emerald Power, 1-cost Power): gain 1 (2) Intangible. Counter the next 1 (2) hindrance(s).
+/// Purple Chaos Emerald Burst (Emerald Power, 1-cost Power): gain 1 (2) Intangible (the Counter part was cut on 2026-12-02).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
 public class EmeraldPowerVision() : EmeraldPowerCard(1, TargetType.Self)
@@ -31,22 +31,19 @@ public class EmeraldPowerVision() : EmeraldPowerCard(1, TargetType.Self)
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new PowerVar<IntangiblePower>(1),
-        new DynamicVar("Counters", 1),
     ];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<IntangiblePower>(), HoverTipFactory.FromPower<CounterStrategy>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<IntangiblePower>()];
 
     protected override async Task OnEmeraldPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var creature = Owner.Creature;
         await Visuals.EmeraldBurstVfx.PlayVision(creature);
         await PowerCmd.Apply<IntangiblePower>(choiceContext, creature, DynamicVars["IntangiblePower"].BaseValue, creature, this);
-        await PowerCmd.Apply<CounterStrategy>(choiceContext, creature, DynamicVars["Counters"].BaseValue, creature, this);
     }
 
     protected override void OnUpgrade()
     {
         DynamicVars["IntangiblePower"].UpgradeValueBy(1);
-        DynamicVars["Counters"].UpgradeValueBy(1);
     }
 }

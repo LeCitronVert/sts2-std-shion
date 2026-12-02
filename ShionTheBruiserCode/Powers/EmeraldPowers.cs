@@ -145,33 +145,36 @@ public sealed class EmeraldVision : EmeraldPassive
     }
 }
 
-/// <summary>Ivy passive (Green): whenever you play a Skill, apply 1 Poison to a random enemy.</summary>
+/// <summary>
+/// Ivy passive (Green, since 2026-12-02): at the start of your turn (after the draw), if you have less than
+/// <see cref="MaxVines"/> Chaos Vines in your Hand, add 1 (unupgraded) to your Hand.
+/// </summary>
 public sealed class EmeraldIvy : EmeraldPassive
 {
+    public const int MaxVines = 2;
+
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Green;
     protected override string IconName => "ivy";
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<PoisonPower>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<ChaosVine>()];
 
-    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
-        if (cardPlay.Card.Owner.Creature != Owner || cardPlay.Card.Type != CardType.Skill) return;
-        if (Owner.IsDead || CombatManager.Instance.IsOverOrEnding || Owner.CombatState is not { } combatState) return;
-        if (Owner.Player is not { } player) return;
-        var target = player.RunState.Rng.CombatTargets.NextItem(combatState.HittableEnemies);
-        if (target == null) return;
+        if (player.Creature != Owner || Owner.IsDead || CombatManager.Instance.IsOverOrEnding) return;
+        if (Owner.CombatState is not { } combatState) return;
+        if (PileType.Hand.GetPile(player).Cards.Count(c => c is ChaosVine) >= MaxVines) return;
         Flash();
-        await PowerCmd.Apply<PoisonPower>(choiceContext, target, 1m, Owner, null);
+        await CardPileCmd.AddGeneratedCardToCombat(combatState.CreateCard<ChaosVine>(player), PileType.Hand, player);
     }
 }
 
 /// <summary>
-/// Slow passive (Yellow, since 2026-11-30): your Attack damage to enemies without Block is increased by 1 (per hit). Pure
+/// Slow passive (Yellow, since 2026-11-30): your Attack damage to enemies without Block is increased by 2 (per hit; 1 before 2026-12-02). Pure
 /// hook: it only reads the target's current Block.
 /// </summary>
 public sealed class EmeraldSlow : EmeraldPassive
 {
-    public const decimal Bonus = 1m;
+    public const decimal Bonus = 2m;
 
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Yellow;
     protected override string IconName => "slow";
@@ -185,23 +188,26 @@ public sealed class EmeraldSlow : EmeraldPassive
     }
 }
 
-/// <summary>Avatar passive (Blue): at the end of your turn, gain 1 energy next turn for each card in your Hand.</summary>
+/// <summary>
+/// Avatar passive (Blue, since 2026-12-02): gain 1 additional energy at the start of your turn (after the energy reset,
+/// so it isn't wiped).
+/// </summary>
 public sealed class EmeraldAvatar : EmeraldPassive
 {
+    public const int Energy = 1;
+
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Blue;
     protected override string IconName => "avatar";
 
-    public override async Task BeforeFlush(PlayerChoiceContext choiceContext, Player player)
+    public override async Task AfterEnergyReset(Player player)
     {
-        if (player.Creature != Owner) return;
-        var cards = PileType.Hand.GetPile(player).Cards.Count;
-        if (cards <= 0) return;
+        if (player.Creature != Owner || Owner.IsDead) return;
         Flash();
-        await PowerCmd.Apply<EnergyNextTurnPower>(choiceContext, Owner, cards, Owner, null);
+        await PlayerCmd.GainEnergy(Energy, player);
     }
 }
 
-/// <summary>Bullet passive (Red): whenever you attack a Vulnerable enemy, heal 1 (per Vulnerable enemy hit).</summary>
+/// <summary>Bullet passive (Red): whenever you attack a Vulnerable enemy, heal 1 and draw 1 (per Vulnerable enemy hit).</summary>
 public sealed class EmeraldBullet : EmeraldPassive
 {
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Red;
@@ -217,6 +223,8 @@ public sealed class EmeraldBullet : EmeraldPassive
         if (vulnerable <= 0) return;
         Flash();
         await CreatureCmd.Heal(Owner, vulnerable);
+        if (Owner.IsDead || CombatManager.Instance.IsOverOrEnding || Owner.Player is not { } player) return;
+        await CardPileCmd.Draw(choiceContext, vulnerable, player);
     }
 }
 
@@ -264,15 +272,29 @@ public abstract class EmeraldBurst : ShionTheBruiserPower
     }
 }
 
-/// <summary>Ivy Burst: this turn, the debuffs you apply to enemies are multiplied by Amount (2, upgraded 3).</summary>
+/// <summary>
+/// Ivy Burst (since 2026-12-02): this turn, whenever you play a card, draw Amount (1, upgraded 2) cards. The Ivy card
+/// that applied it doesn't trigger it; Replays don't either (one draw per card played).
+/// </summary>
 public sealed class EmeraldIvyBurst : EmeraldBurst
 {
     protected override string IconName => "ivy";
 
-    public override decimal ModifyPowerAmountGivenMultiplicative(PowerModel power, Creature giver, decimal amount, Creature? target, CardModel? cardSource)
+    private CardModel? _source;
+
+    public override Task AfterApplied(Creature? applier, CardModel? cardSource)
     {
-        if (giver != Owner || power.Type != PowerType.Debuff || target == null || target.Side == Owner.Side || amount <= 0) return 1m;
-        return Amount;
+        _source = cardSource;
+        return Task.CompletedTask;
+    }
+
+    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        var card = cardPlay.Card;
+        if (card == _source || card.Owner.Creature != Owner || !cardPlay.IsFirstInSeries) return;
+        if (Owner.IsDead || CombatManager.Instance.IsOverOrEnding || Owner.Player is not { } player) return;
+        Flash();
+        await CardPileCmd.Draw(choiceContext, Amount, player);
     }
 }
 
