@@ -2830,3 +2830,16 @@ Follow-up: Trixie's poses
 
 **Decisions I made**
 - "Dying to the Architect" = the run ends while in his fight, whatever dealt the last hit (his summons, Growing Impatience, your own cards).
+
+## Chaos Emeralds screen: characters + true final battle (2026-12-02)
+
+- [ ] Above each emerald, the icons of the characters who seek it by default (Purple: Shion (+ Fool on beta), Cyan: Slal, Green: Silent, Yellow: Regent, Blue: Defect + Fry, Red: Ironclad + Seels, Grey: everyone else).
+- [ ] Before you have ever faced the Act 4 Architect on the profile: no combo icons above the characters.
+- [ ] After facing him once (win or loss): a small combo "Chaos Emeralds" icon above every character, solid black.
+- [ ] Beat the Architect with a character: that character's icon is in colour. Hover text changes from "not survived yet" to "survived ... can seek any Chaos Emeralds".
+- [ ] MP: each player's profile records only their own character.
+
+**Decisions I made**
+- "Won the Architect encounter" and "survived the true final battle" both mean the same thing: reaching his defeat (3rd stun). They're recorded at that moment.
+- Wins per character are only recorded from now on. Older saves can't tell which character beat him, so every icon starts black. "Faced" also counts older saves that already have a defeat or a damage score.
+- Each icon uses the combo icon of the emerald it sits above (`emerald_combo_<color>.png`). The hover title is the character's name.

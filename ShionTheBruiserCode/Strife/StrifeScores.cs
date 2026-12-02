@@ -27,6 +27,10 @@ public static class StrifeScores
     private sealed class Data
     {
         public bool Defeated { get; set; }
+        /// <summary>The Architect fight was started at least once (added 2026-12-02).</summary>
+        public bool Faced { get; set; }
+        /// <summary>Ids of the characters the local player beat the Architect with (added 2026-12-02).</summary>
+        public HashSet<string> DefeatedBy { get; set; } = new();
         /// <summary>"(character id)|solo" or "(character id)|multi" → best damage.</summary>
         public Dictionary<string, long> Best { get; set; } = new();
         /// <summary>Run start time → damage that run.</summary>
@@ -58,6 +62,22 @@ public static class StrifeScores
 
     public static bool HasDefeatedArchitect => Current.Defeated;
 
+    /// <summary>
+    /// The Architect fight was started at least once on this profile. Saves from before the flag existed count as
+    /// having faced him if they hold a defeat or a damage score.
+    /// </summary>
+    public static bool HasFacedArchitect => Current.Faced || Current.Defeated || Current.Runs.Count > 0;
+
+    /// <summary>The local player beat the Architect at least once with this character.</summary>
+    public static bool HasDefeatedArchitectWith(CharacterModel character) => Current.DefeatedBy.Contains(character.Id.Entry);
+
+    public static void MarkFaced()
+    {
+        if (Current.Faced) return;
+        Current.Faced = true;
+        Save();
+    }
+
     public static string Key(ModelId character, bool multiplayer) => $"{character.Entry}|{(multiplayer ? "multi" : "solo")}";
 
     public static long? Best(ModelId character, bool multiplayer) =>
@@ -77,11 +97,13 @@ public static class StrifeScores
         }
     }
 
-    public static void MarkDefeated()
+    /// <summary>Records the defeat, and the local player's character in <paramref name="state"/>.</summary>
+    public static void MarkDefeated(RunState? state)
     {
-        if (Current.Defeated) return;
+        var changed = !Current.Defeated;
         Current.Defeated = true;
-        Save();
+        if (state != null && LocalContext.GetMe(state.Players) is { } me) changed |= Current.DefeatedBy.Add(me.Character.Id.Entry);
+        if (changed) Save();
     }
 
     public static void ResetForNewRun()

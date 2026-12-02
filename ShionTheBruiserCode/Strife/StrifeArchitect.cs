@@ -263,6 +263,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
         await base.AfterAddedToRoom();
         StrifeLayout.Reset();
         StrifeScores.CurrentRunDamage = 0;
+        StrifeScores.MarkFaced();
         var context = new ThrowingPlayerChoiceContext();
         await PowerCmd.Apply<ArchitectsDesign>(context, Creature, 1m, Creature, null);
         await PowerCmd.Apply<FieldExperiment>(context, Creature, 1m, Creature, null);
@@ -762,7 +763,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
         TalkCmd.Play(new LocString("monsters", $"{LocPrefix}.DEFEATED.1"), Creature, VfxColor.DarkGray, VfxDuration.Standard);
         await Cmd.Wait(2.2f);
 
-        StrifeScores.MarkDefeated();
+        StrifeScores.MarkDefeated(StrifeRun.State);
         if (Design is { } design) design.AllowDeath = true;
         await CreatureCmd.Kill(Creature, force: true);
     }
