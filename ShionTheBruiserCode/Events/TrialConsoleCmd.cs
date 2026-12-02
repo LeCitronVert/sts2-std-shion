@@ -47,9 +47,9 @@ public class TrialConsoleCmd : AbstractConsoleCmd
             return new CmdResult(success: false, $"Unknown defendant '{defendant}'. Use: {string.Join(", ", Defendants)}");
         }
 
-        var trial = ModelDb.Event<Trial>();
-        issuingPlayer.RunState.AppendToMapPointHistory(MapPointType.Unknown, RoomType.Event, trial.Id);
-        var task = RunManager.Instance.EnterRoom(new EventRoom(trial));
+        // EnterRoomDebug, not EnterRoom: it starts the combat replay (RecordInitialState). Without it, the Author's fight
+        // dies on its first checksum ("RecordInitialState must be called first") once an earlier fight stopped the replay.
+        var task = RunManager.Instance.EnterRoomDebug(RoomType.Event, MapPointType.Unknown, ModelDb.Event<Trial>());
         return new CmdResult(task, success: true, $"Jumped to The Trial, defendant: {defendant}");
     }
 
