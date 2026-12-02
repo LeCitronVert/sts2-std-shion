@@ -2843,3 +2843,15 @@ Follow-up: Trixie's poses
 - "Won the Architect encounter" and "survived the true final battle" both mean the same thing: reaching his defeat (3rd stun). They're recorded at that moment.
 - Wins per character are only recorded from now on. Older saves can't tell which character beat him, so every icon starts black. "Faced" also counts older saves that already have a defeat or a damage score.
 - Each icon uses the combo icon of the emerald it sits above (`emerald_combo_<color>.png`). The hover title is the character's name.
+
+## Seek wheel per character (2026-12-02)
+
+- [ ] Character that never beat the Architect: Seek is once per run, adds your own character's Emerald Challenge directly, no wheel (even if the "TODO" Dreamers epoch is revealed).
+- [ ] Beat the Architect with that character, start a new run: Seek opens the wheel at every rest site.
+- [ ] Save & quit mid-run, continue: the mode stays the same.
+- [ ] MP: each player gets the mode for their own character on their own profile; both clients agree (no desync when the other player Seeks).
+
+**Decisions I made**
+- It's decided once at run start (a run in progress doesn't switch to the wheel after you beat him).
+- Runs started before this update use the old one-Emerald Seek until a new run.
+- The Dreamers "TODO" epoch stays on the timeline, but no longer unlocks the wheel. Its unlock text now says "Characters who survived the true final battle can Seek any Chaos Emeralds…".

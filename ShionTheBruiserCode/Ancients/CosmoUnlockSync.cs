@@ -12,7 +12,9 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Ancients;
 /// <summary>
 /// Local-profile data that Cosmo needs to read for every player of a run, carried inside each player's unlock state.
 /// The lobby already sends every player's unlock state to everyone (that's how vanilla shares epochs), so this
-/// rides along with it: 7 bits for the unlocked Chaos Emeralds, 1 bit for "Cosmo next" (only the host's is read).
+/// rides along with it: 7 bits for the unlocked Chaos Emeralds, 1 bit for "Cosmo next" (only the host's is read), then
+/// the ids of the characters that beat the Act 4 Architect on that profile (read once when the run's players are made,
+/// see <see cref="ChaosEmeraldHelper.CanSeekMultiple"/>).
 /// Every client then makes the same Cosmo decisions without any extra message.
 /// Not kept in the run save: after loading a run the extras are empty, the same on every client.
 /// </summary>
@@ -20,6 +22,10 @@ public sealed class CosmoUnlockExtras
 {
     public byte EmeraldMask { get; init; }
     public bool CosmoNext { get; init; }
+    /// <summary>Character id entries the player beat the Architect with (<see cref="Strife.StrifeScores"/>).</summary>
+    public IReadOnlyList<string> ArchitectClearedBy { get; init; } = [];
+
+    private const int ClearedCountBits = 8;
 
     private const int Bits = 8;
     private const int CosmoNextBit = 1 << 7;
@@ -38,6 +44,7 @@ public sealed class CosmoUnlockExtras
     {
         EmeraldMask = (byte)ChaosEmeraldHelper.UnlockedColors.Aggregate(0, (mask, color) => mask | 1 << (int)color),
         CosmoNext = CosmoSaveData.MultiplayerCosmoNext,
+        ArchitectClearedBy = Strife.StrifeScores.ArchitectClearedBy.ToList(),
     };
 
     private static readonly CosmoUnlockExtras Empty = new();
@@ -51,9 +58,27 @@ public sealed class CosmoUnlockExtras
 
     internal static CosmoUnlockExtras? Find(object state) => Table.TryGetValue(state, out var extras) ? extras : null;
 
-    internal static void Write(PacketWriter writer, CosmoUnlockExtras? extras) => writer.WriteInt(extras?.Pack() ?? 0, Bits);
+    internal static void Write(PacketWriter writer, CosmoUnlockExtras? extras)
+    {
+        writer.WriteInt(extras?.Pack() ?? 0, Bits);
+        var cleared = (extras?.ArchitectClearedBy ?? []).Take((1 << ClearedCountBits) - 1).ToList();
+        writer.WriteInt(cleared.Count, ClearedCountBits);
+        foreach (var id in cleared) writer.WriteString(id);
+    }
 
-    internal static CosmoUnlockExtras Read(PacketReader reader) => Unpack(reader.ReadInt(Bits));
+    internal static CosmoUnlockExtras Read(PacketReader reader)
+    {
+        var packed = Unpack(reader.ReadInt(Bits));
+        var count = reader.ReadInt(ClearedCountBits);
+        var cleared = new List<string>(count);
+        for (var i = 0; i < count; i++) cleared.Add(reader.ReadString());
+        return new CosmoUnlockExtras
+        {
+            EmeraldMask = packed.EmeraldMask,
+            CosmoNext = packed.CosmoNext,
+            ArchitectClearedBy = cleared,
+        };
+    }
 }
 
 /// <summary>Every local unlock state (solo player, lobby host, joining client) is built from the progress save.</summary>

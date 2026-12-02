@@ -40,8 +40,7 @@ public class WarmEmbraceEpoch : DreamersEpoch<DreamersStory>
 /// <summary>
 /// 2. "TODO" (placeholder title, text and art, 2026-11-30): beat the Act 4 Architect (win a run that went through
 /// <see cref="StrifeAct"/>: its only victory room comes after him). Column of Warm Embrace, one row up.
-/// Lets you Seek several Chaos Emeralds in one run (<see cref="ChaosEmeraldHelper.CanSeekMultiple"/>): without it, Seek
-/// is once per run and only for your own character's Emerald.
+/// Since 2026-12-02 it no longer gates the Seek wheel: that is per character (<see cref="ChaosEmeraldHelper.CanSeekMultiple"/>).
 /// </summary>
 public class DreamersTodo1Epoch : DreamersEpoch<DreamersStory>
 {

@@ -98,11 +98,14 @@ public static class ChaosEmeraldHelper
     }
 
     /// <summary>
-    /// Whether the player revealed <see cref="Timeline.DreamersTodo1Epoch"/> (beat the Act 4 Architect). Reads the
-    /// player's own unlock state from the run (synced in multiplayer and saved with the run), so every client agrees.
+    /// Whether the player's character had beaten the Act 4 Architect on their profile when the run started (since
+    /// 2026-12-02; was the profile-wide <see cref="Timeline.DreamersTodo1Epoch"/>). Set once when the run's players are
+    /// made, from each player's synced unlock extras (<see cref="Ancients.CosmoUnlockExtras.ArchitectClearedBy"/>), and
+    /// saved with the run, so every client agrees and it survives save/load.
     /// </summary>
-    public static bool CanSeekMultiple(Player player) =>
-        Timeline.EpochProgress.IsRevealed(player.UnlockState, MegaCrit.Sts2.Core.Timeline.EpochModel.GetId<Timeline.DreamersTodo1Epoch>());
+    public static readonly SavedSpireField<Player, bool> SeekMultiple = new(() => false, "ChaosEmeraldSeekMultiple");
+
+    public static bool CanSeekMultiple(Player player) => SeekMultiple.Get(player);
 
     /// <summary>
     /// Since 2026-11-30, two modes:

@@ -25,7 +25,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.RestSiteOptions;
 /// Chaos Emerald sidequest, step 1. Since 2026-11-30, two modes (see <see cref="ChaosEmeraldHelper.CanSeek"/>):
 /// <list type="bullet">
 /// <item>Default: once per run, adds an Emerald Challenge for your own character's Emerald (no wheel, legacy mask 0).</item>
-/// <item>With the multi-Seek epoch (<see cref="ChaosEmeraldHelper.CanSeekMultiple"/>): at every rest site, opens the Seek
+/// <item>If your character beat the Act 4 Architect before (<see cref="ChaosEmeraldHelper.CanSeekMultiple"/>): at every rest site, opens the Seek
 /// wheel (<see cref="SeekWheelUi"/>): pick one or more Emeralds you don't have, confirm with the green checkmark, and get
 /// ONE Emerald Challenge card holding all of their challenges (and Emeralds). Closing the wheel cancels.</item>
 /// </list>

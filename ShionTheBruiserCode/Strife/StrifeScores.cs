@@ -71,6 +71,9 @@ public static class StrifeScores
     /// <summary>The local player beat the Architect at least once with this character.</summary>
     public static bool HasDefeatedArchitectWith(CharacterModel character) => Current.DefeatedBy.Contains(character.Id.Entry);
 
+    /// <summary>Id entries of every character the local player beat the Architect with.</summary>
+    public static IReadOnlyCollection<string> ArchitectClearedBy => Current.DefeatedBy;
+
     public static void MarkFaced()
     {
         if (Current.Faced) return;
