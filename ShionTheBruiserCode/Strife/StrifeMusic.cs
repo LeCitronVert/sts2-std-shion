@@ -24,6 +24,7 @@ public static class StrifeMusic
     public static readonly string EggReverie = Audio("music", "egg_reverie.mp3");
     public static readonly string EggPanic = Audio("music", "egg_panic.mp3");
     public static readonly string TransformSfx = Audio("sfx", "s3k_6a.wav");
+    public static readonly string GameOver = Audio("music", "game_over.mp3");
 
     /// <summary>Custom loop points, in seconds: when a track reaches LoopEnd, it jumps back to LoopStart.</summary>
     private static readonly Dictionary<string, (double LoopStart, double LoopEnd)> LoopPoints = new()
@@ -124,6 +125,22 @@ public static class StrifeMusic
         _current = null;
     }
 
+    /// <summary>
+    /// Losing the Act 4 Architect fight: Sonic's game over jingle instead of the game's (played once, not looping).
+    /// Not through <see cref="Play"/>: RunManager.OnEnded stops the Act 4 music right after (StrifeScoresRunEndPatch).
+    /// </summary>
+    public static bool TryPlayArchitectGameOver()
+    {
+        if (StrifeRun.State is not { } state || !state.Players.Any(StrifeArchitect.InArchitectFight)) return false;
+        if (!ResourceLoader.Exists(GameOver)) return false;
+
+        Stop();
+        var sound = new ModSound(GameOver, ModAudio.SoundType.Music);
+        if (sound.GetOrLoadStream() is AudioStreamMP3 mp3) mp3.Loop = false;
+        ModAudio.PlaySoundInRun(sound);
+        return true;
+    }
+
     public static void PlayTransformSfx()
     {
         if (ResourceLoader.Exists(TransformSfx)) new ModSound(TransformSfx).Play();
@@ -172,4 +189,14 @@ public static class StrifeMusicControllerPatches
 
     [HarmonyPrefix, HarmonyPatch(nameof(NRunMusicController.StopCustomMusic))]
     public static bool StopCustomMusic() => !ShouldSkip();
+}
+
+/// <summary>Swaps the game over music for <see cref="StrifeMusic.GameOver"/> when the players die to the Act 4 Architect.</summary>
+[HarmonyPatch(typeof(NAudioManager), nameof(NAudioManager.PlayMusic))]
+public static class StrifeGameOverMusicPatch
+{
+    private const string GameOverEvent = "event:/temp/sfx/game_over";
+
+    [HarmonyPrefix]
+    public static bool Prefix(string music) => music != GameOverEvent || !StrifeMusic.TryPlayArchitectGameOver();
 }

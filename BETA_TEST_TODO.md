@@ -2820,3 +2820,13 @@ Follow-up: Trixie's poses
 - MP: the Trial isn't a shared event, but an event fight takes everyone. So the Author roll is run-wide, and players who are done get pulled into the fight. Everyone in the fight gets the Whimsical Hat reward.
 - The Author is rolled before the Ninja: Author 1/5, then Ninja 1/4 of the rest (1/5), then vanilla 3/4 of the rest (1/5 each).
 - Story text: (shake) → [jitter], (wavey) → [sine], colours kept. Cornered's trial page is "TODO".
+
+## Architect game over music (2026-12-02)
+
+- [ ] Re-export the pck: new `audio/music/game_over.mp3` (Sonic 1's Game Over).
+- [ ] Dying in the Act 4 Architect fight (solo, or all players in MP) plays it once instead of the game's game over music. The Act 4 music stops.
+- [ ] Dying anywhere else (other Act 4 fights included) still plays the normal game over music.
+- [ ] Back on the main menu, the jingle stops and the menu music plays.
+
+**Decisions I made**
+- "Dying to the Architect" = the run ends while in his fight, whatever dealt the last hit (his summons, Growing Impatience, your own cards).
