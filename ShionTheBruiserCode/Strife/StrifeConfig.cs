@@ -131,9 +131,11 @@ public static class StrifeConfig
     /// <summary>
     /// Growing Impatience (since 2026-12-01): every (Limit) cards a player plays in a turn, the Architect strikes that
     /// player with lightning for <see cref="ImpatienceDamage"/> (the 1st, 2nd, 3rd time in that turn). The 3rd time, that
-    /// player's turn also ends.
+    /// player's turn also ends. Since 2026-12-03 it's a real attack of his (Strength, Weak, Vulnerable… apply) and he says
+    /// an "IMPATIENCE_LINE.N" each time. Limit = <see cref="StartingCardLimit"/> + Ascension level × <see cref="ImpatienceLimitPerAscension"/>.
     /// </summary>
     public const int StartingCardLimit = 10;
+    public const int ImpatienceLimitPerAscension = 1;
     public static readonly IReadOnlyList<int> ImpatienceDamage = [40, 60, 80];
     public static int ImpatienceProcsToEndTurn => ImpatienceDamage.Count;
 
@@ -147,6 +149,9 @@ public static class StrifeConfig
 
     /// <summary>Number of "EMERALD_LOST_LINE.N" loc entries (he says one when the players take the emerald on his staff).</summary>
     public const int EmeraldLostLineCount = 4;
+
+    /// <summary>Number of "IMPATIENCE_LINE.N" loc entries (he says one each time Growing Impatience strikes).</summary>
+    public const int ImpatienceLineCount = 6;
 
     /// <summary>Number of "YOINK_LINE.N" loc entries (he says one when he takes the emeralds, at the first turn start).</summary>
     public const int YoinkLineCount = 5;

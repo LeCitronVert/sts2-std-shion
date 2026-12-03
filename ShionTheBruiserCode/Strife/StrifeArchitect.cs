@@ -268,7 +268,8 @@ public sealed class StrifeArchitect : CustomMonsterModel
         await PowerCmd.Apply<ArchitectsDesign>(context, Creature, 1m, Creature, null);
         await PowerCmd.Apply<FieldExperiment>(context, Creature, 1m, Creature, null);
         await PowerCmd.Apply<MakeYourPoint>(context, Creature, 1m, Creature, null);
-        await PowerCmd.Apply<GrowingImpatience>(context, Creature, StartingCardLimit, Creature, null);
+        var cardLimit = StartingCardLimit + CombatState.RunState.AscensionLevel * ImpatienceLimitPerAscension;
+        await PowerCmd.Apply<GrowingImpatience>(context, Creature, cardLimit, Creature, null);
         if (PlayerCount > 1) await PowerCmd.Apply<BalanceInAllThings>(context, Creature, 1m, Creature, null);
         Creature.HpDisplay = HpDisplay.InfiniteWithoutNumbers;
     }
@@ -579,6 +580,9 @@ public sealed class StrifeArchitect : CustomMonsterModel
     {
         await CreatureCmd.GainBlock(Creature, SelfBlockPerMove * PlayerCount, ValueProp.Move, null);
     }
+
+    /// <summary>Growing Impatience strikes: one of his impatient lines (real game path, so the shared RNG is fine).</summary>
+    public void SayImpatienceLine() => Say("IMPATIENCE_LINE", ImpatienceLineCount);
 
     private void Say(string key, int count) =>
         TalkCmd.Play(new LocString("monsters", $"{LocPrefix}.{key}.{RunRng.MonsterAi.NextInt(count)}"), Creature,

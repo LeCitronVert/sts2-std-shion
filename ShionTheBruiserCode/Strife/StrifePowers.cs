@@ -1,4 +1,6 @@
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -217,8 +219,8 @@ public sealed class MakeYourPoint : ShionTheBruiserPower
 }
 
 /// <summary>
-/// Since 2026-12-01: every (Limit) cards a player plays in a turn, the Architect strikes that player with lightning (the
-/// Act 3 event's kill effect) for <see cref="StrifeConfig.ImpatienceDamage"/> (40, then 60, then 80 in the same turn). The
+/// Since 2026-12-01: every (Limit) cards a player plays in a turn, the Architect attacks that player with lightning (the
+/// Act 3 event's kill effect; a real attack since 2026-12-03, with a line each time) for <see cref="StrifeConfig.ImpatienceDamage"/> (40, then 60, then 80 in the same turn). The
 /// last time, that player's turn also ends and they can't play any more. Each player is counted separately; a card
 /// replayed several times in a row counts once. Its number is the Limit.
 /// </summary>
@@ -275,14 +277,24 @@ public sealed class GrowingImpatience : ShionTheBruiserPower
         PlayerCmd.EndTurn(player, false);
     }
 
-    /// <summary>The Act 3 Architect event's kill effect (his attack, lightning and a fire burst on the target), then the damage.</summary>
+    private static readonly AccessTools.FieldRef<AttackCommand, ICombatState?> AttackTargetsAllOpponents =
+        AccessTools.FieldRefAccess<AttackCommand, ICombatState?>("_combatState");
+
+    /// <summary>
+    /// One of his attacks (since 2026-12-03): a random line, then the Act 3 Architect event's lightning and a fire burst
+    /// on that player only. Powered, so his Strength / Weak and their Vulnerable etc. apply.
+    /// </summary>
     private async Task Strike(PlayerChoiceContext choiceContext, Creature target, int damage)
     {
-        await CreatureCmd.TriggerAnim(Owner, "Attack", 0.5f);
-        VfxCmd.PlayOnCreature(target, "vfx/vfx_attack_lightning");
-        NCombatRoom.Instance?.CombatVfxContainer.AddChildSafely(NFireBurstVfx.Create(target, 1f));
-        await Cmd.Wait(0.5f);
-        await CreatureCmd.Damage(choiceContext, target, damage, ValueProp.Unpowered, Owner);
+        (Owner.Monster as StrifeArchitect)?.SayImpatienceLine();
+        var attack = DamageCmd.Attack(damage).FromMonster(Owner.Monster!);
+        // FromMonster targets every player; aim it at the one who played too many cards instead
+        AttackTargetsAllOpponents(attack) = null;
+        await attack.Targeting(target)
+            .WithAttackerAnim("Attack", 0.5f)
+            .WithHitFx("vfx/vfx_attack_lightning")
+            .WithHitVfxNode(t => NFireBurstVfx.Create(t, 1f))
+            .Execute(choiceContext);
     }
 
     /// <summary>Once a player's turn was ended by it, they can't play any more this turn (autoplays included).</summary>

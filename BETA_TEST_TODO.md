@@ -2875,3 +2875,16 @@ Follow-up: Trixie's poses
 - Chaos Vine cost 0 (flagged `//todo : choose cost`). The passive adds the unupgraded version. Art is listed in MISSING_IMAGES.tsv.
 - Ivy Burst: Replays don't draw again (one draw per card played). Bullet: heal and draw once per Vulnerable enemy hit, the same as the healing already worked.
 - Burst costs the spec doesn't give stay as they were: Vision 1, Water 3 (2), Ivy 2, Slow 1, Avatar 2, Bullet 2 (1), Extra 1 (0).
+
+## Growing Impatience as an Architect attack (2026-12-03)
+
+- [ ] Re-export the pck (localization changes).
+- [ ] Card limit = 10 + Ascension level (A0 = 10, A10 = 20). The power icon and the indicator next to the energy counter show it.
+- [ ] Each proc is a real attack from the Architect on that player only (not the other players): his Strength and Weak, and the player's Vulnerable, Block, Intangible and Rings all apply.
+- [ ] Each proc, he says one random line from: "So passé." / "Ugh. The barbarism." / "Your design is sorely lacking." / "Boring, weak, and meaningless." / "Quit messing around." / "Foolish, and uninteresting at that."
+- [ ] The 3rd proc still ends that player's turn. In multiplayer, check the line + attack don't desync (the line uses the MonsterAi RNG).
+- [ ] The visuals are unchanged: his Attack animation, lightning and a fire burst on the target.
+
+**Decisions I made**
+- Damage stays 40 / 60 / 80 before modifiers. Because it now uses his Strength, the Power Up Strength (+50/100/200) is added to every proc during the angry phase. Tell me if that's too much and I'll leave Strength out or lower the base.
+- Ascension adds +1 per level (`StrifeConfig.ImpatienceLimitPerAscension`).

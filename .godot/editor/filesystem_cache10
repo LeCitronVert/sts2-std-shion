@@ -7,8 +7,8 @@ ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
 ::res://bin/::1781941777
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1796224900
-ShionTheBruiser.deps.json::JSON::-1::1796217382::0::1::::<><><>0<>0<><>::
+::res://bin/ExportRelease/net9.0/publish/::1796282941
+ShionTheBruiser.deps.json::JSON::-1::1796282941::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
 ::res://ci/::1794598486
@@ -1797,7 +1797,7 @@ CosmoUnlockSync.cs::CSharpScript::3728460906655928414::1796219874::0::1::::<><><
 PartyDialogue.cs::CSharpScript::241308958335632356::1793733768::0::1::::<><><>0<>0<><>::
 SeelsPartyDialogues.cs::CSharpScript::4380548894581781510::1795136433::0::1::::<><><>0<>0<><>::
 ShionPartyDialogues.cs::CSharpScript::7951062430476225983::1795136433::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Cards/::1796224761
+::res://ShionTheBruiserCode/Cards/::1796224903
 AllOutAttack.cs::CSharpScript::2887618467325418642::1795020717::0::1::::<><><>0<>0<><>::
 Cacophony.cs::CSharpScript::1218577494853376132::1793646275::0::1::::<><><>0<>0<><>::
 ChaosVine.cs::CSharpScript::915118815591785585::1796224761::0::1::::<><><>0<>0<><>::
@@ -2754,7 +2754,7 @@ ShionCritSingleton.cs::CSharpScript::3951621572379558951::1795020717::0::1::::<>
 SlalApparenceSingleton.cs::CSharpScript::6424703020693251239::1795785639::0::1::::<><><>0<>0<><>::
 SlalFormShiftSingleton.cs::CSharpScript::4099306422316713328::1795951997::0::1::::<><><>0<>0<><>::
 TeamBlastSingleton.cs::CSharpScript::5790765917409709916::1795020717::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Strife/::1796213492
+::res://ShionTheBruiserCode/Strife/::1796282641
 ArchitectDamageBar.cs::CSharpScript::4986802641182675709::1796213492::0::1::::<><><>0<>0<><>::
 BodyOrbit.cs::CSharpScript::822191477551430028::1796213492::0::1::::<><><>0<>0<><>::
 EmeraldOrbit.cs::CSharpScript::7767496604608315186::1796213492::0::1::::<><><>0<>0<><>::
@@ -2770,7 +2770,7 @@ StrifeCutscene.cs::CSharpScript::8549358868802686770::1796213492::0::1::::<><><>
 StrifeEvents.cs::CSharpScript::1494724222137211437::1796213492::0::1::::<><><>0<>0<><>::
 StrifeFixes.cs::CSharpScript::9081965583633483745::1796213492::0::1::::<><><>0<>0<><>::
 StrifeLayout.cs::CSharpScript::5729539339532442905::1796213492::0::1::::<><><>0<>0<><>::
-StrifeMusic.cs::CSharpScript::766496314090010952::1796218988::0::1::::<><><>0<>0<><>::
+StrifeMusic.cs::CSharpScript::766496314090010952::1796282641::0::1::::<><><>0<>0<><>::
 StrifePowers.cs::CSharpScript::7421602666621777465::1796213492::0::1::::<><><>0<>0<><>::
 StrifeRun.cs::CSharpScript::7029773787308503780::1796213492::0::1::::<><><>0<>0<><>::
 StrifeScores.cs::CSharpScript::6195433211841160956::1796219874::0::1::::<><><>0<>0<><>::
