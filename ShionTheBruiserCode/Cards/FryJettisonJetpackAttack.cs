@@ -2,6 +2,7 @@ using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
@@ -34,8 +35,6 @@ public class FryJettisonJetpackAttack() : FryTheCommanderCard(0,
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<FryJetPack>(IsUpgraded)];
 
-    public override bool HasTurnEndInHandEffect => true;
-
     private int _turnsInHand;
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
@@ -48,8 +47,11 @@ public class FryJettisonJetpackAttack() : FryTheCommanderCard(0,
             .Execute(choiceContext);
     }
 
-    protected override async Task OnTurnEndInHand(PlayerChoiceContext choiceContext)
+    // Not HasTurnEndInHandEffect/OnTurnEndInHand: the game moves the card to the Play pile before that hook and to
+    // the Discard pile after it, which breaks Retain. BeforeFlush runs at end of turn while the Hand is still intact.
+    public override async Task BeforeFlush(PlayerChoiceContext choiceContext, Player player)
     {
+        if (player != Owner || Pile?.Type != PileType.Hand) return;
         _turnsInHand++;
         if (_turnsInHand < TurnsToTransform || CombatState is null) return;
 
