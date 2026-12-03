@@ -2888,3 +2888,15 @@ Follow-up: Trixie's poses
 **Decisions I made**
 - Damage stays 40 / 60 / 80 before modifiers. Because it now uses his Strength, the Power Up Strength (+50/100/200) is added to every proc during the angry phase. Tell me if that's too much and I'll leave Strength out or lower the base.
 - Ascension adds +1 per level (`StrifeConfig.ImpatienceLimitPerAscension`).
+
+## Red passive and Grey challenge rework (2026-12-03)
+
+- [ ] Re-export the pck (localization changes).
+- [ ] Red / Bullet passive: whenever you attack a Vulnerable enemy, it loses 1 Strength this turn (new temporary "Bullet" power on the enemy, gone at end of turn). It no longer heals or draws. It still stops once the Bullet Burst's turn-off kicks in.
+- [ ] Multi-hit and AoE attacks: one Strength loss per attack for each Vulnerable enemy hit (a 3-hit attack on one enemy = -1, not -3).
+- [ ] Grey challenge: at the end of your turn, before your Hand is discarded, take 2 damage for each card in your Hand (2 × stacks per card). Block absorbs it. It no longer Exhausts from the Discard Pile.
+- [ ] Red Chaos Emerald relic, Bullet passive and Grey Emerald Challenge texts match the above.
+
+**Decisions I made**
+- "Attack a Vulnerable enemy" works like before: it checks once per attack command, not per hit. Grey counts every card still in your Hand when the turn ends, Retained and Ethereal cards included (please confirm Ethereal ones are still in Hand at that point).
+- Grey damage is blockable ("take damage", not "lose HP"), unlike Cyan's HP loss.

@@ -207,24 +207,30 @@ public sealed class EmeraldAvatar : EmeraldPassive
     }
 }
 
-/// <summary>Bullet passive (Red): whenever you attack a Vulnerable enemy, heal 1 and draw 1 (per Vulnerable enemy hit).</summary>
+/// <summary>
+/// Bullet passive (Red, since 2026-12-03): whenever you attack a Vulnerable enemy, it loses 1 Strength this turn (per
+/// attack, per Vulnerable enemy hit).
+/// </summary>
 public sealed class EmeraldBullet : EmeraldPassive
 {
+    public const int StrengthLoss = 1;
+
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Red;
     protected override string IconName => "bullet";
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<VulnerablePower>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.FromPower<VulnerablePower>(),
+        HoverTipFactory.FromPower<StrengthPower>(),
+    ];
 
     public override async Task AfterAttack(PlayerChoiceContext choiceContext, AttackCommand command)
     {
         if (command.Attacker != Owner || Owner.IsDead) return;
         var vulnerable = command.Results.SelectMany(r => r).Select(r => r.Receiver)
-            .Distinct().Count(c => c.Side != Owner.Side && c.HasPower<VulnerablePower>());
-        if (vulnerable <= 0) return;
+            .Distinct().Where(c => c.Side != Owner.Side && c.IsAlive && c.HasPower<VulnerablePower>()).ToList();
+        if (vulnerable.Count == 0) return;
         Flash();
-        await CreatureCmd.Heal(Owner, vulnerable);
-        if (Owner.IsDead || CombatManager.Instance.IsOverOrEnding || Owner.Player is not { } player) return;
-        await CardPileCmd.Draw(choiceContext, vulnerable, player);
+        await PowerCmd.Apply<BulletStrengthDown>(choiceContext, vulnerable, StrengthLoss, Owner, null);
     }
 }
 

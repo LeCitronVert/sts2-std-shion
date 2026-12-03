@@ -3,32 +3,33 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Grey challenge (on each player): at the end of your turn, Exhaust 1 random card in your Discard Pile per stack.
-/// (Was a subclass of the Blue challenge until Blue changed on 2026-12-02.)
+/// Grey challenge (on each player, since 2026-12-03): at the end of your turn (before the Hand is discarded), take
+/// <see cref="DamagePerCard"/> damage (x stacks) for each card in your Hand. Blockable.
 /// </summary>
 public class GreyEmeraldChallenge : EmeraldChallengePower
 {
+    public const int DamagePerCard = 2;
+
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Grey;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(DamagePerCard, ValueProp.Unpowered)];
 
     public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side,
         IEnumerable<Creature> participants)
     {
-        if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player is not { } player) return;
+        if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.IsDead || Owner.Player is not { } player) return;
 
-        for (var i = 0; i < Amount; i++)
-        {
-            var cards = PileType.Discard.GetPile(player).Cards.ToList();
-            if (cards.Count == 0) return;
+        var cards = PileType.Hand.GetPile(player).Cards.Count;
+        if (cards == 0) return;
 
-            if (i == 0) Flash();
-            var card = player.RunState.Rng.CombatCardSelection.NextItem(cards);
-            if (card is null) return;
-            await CardCmd.Exhaust(choiceContext, card);
-        }
+        Flash();
+        await CreatureCmd.Damage(choiceContext, Owner, DynamicVars.Damage.BaseValue * Amount * cards, ValueProp.Unpowered, null, null);
     }
 }
