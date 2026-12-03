@@ -29,7 +29,9 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <item>He can't die until he's "defeated", and a hit never takes him below 1 HP. His HP is his current health bar
 /// (summon phase or DPS check, see <see cref="StrifeArchitect"/>), infinite behind the scenes between phases.
 /// The damage he takes is also added up (<see cref="StrifeArchitect.TotalDamage"/>).</item>
-/// <item>Whoever damages him gains that many Rings: the player, or the owner of the pet / Osty that hit him.</item>
+/// <item>Whoever damages him gains that many Rings: the player, or the owner of the pet / Osty that hit him. Since
+/// 2026-12-03, unpowered damage with no dealer (Poison...) counts too: its Rings go to the player who applied the debuff
+/// (see <see cref="RingReceiver"/>).</item>
 /// <item>Doom that empties a check's health bar is used up; Doom that didn't trigger stays on him between phases.</item>
 /// </list>
 /// His summons have no Ring Bounty. Each one gets Minion when it joins (Minions don't count as kills for Fatal effects
@@ -87,12 +89,31 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
         Architect?.AddDamage(total);
 
         // The attacker gains Rings equal to the damage he suffered
-        if (unblocked > 0 && (dealer?.Player ?? dealer?.PetOwner) is { } attacker && attacker.Creature.IsAlive)
+        if (unblocked > 0 && RingReceiver(dealer, props) is { } attacker && attacker.Creature.IsAlive)
         {
             await Rings.Gain(choiceContext, attacker.Creature, unblocked);
         }
 
         if (Architect is { } architect) await architect.OnBarDamaged(unblocked);
+    }
+
+    /// <summary>
+    /// Who gains the Rings for a hit on him: the dealer's player (or the owner of the pet / Osty that dealt it). Unpowered
+    /// damage with no dealer (Poison and other debuff ticks) goes to the player who applied the debuff: his Poison's applier
+    /// first, otherwise the first of his other debuffs that a player applied. Nobody if no player applied one.
+    /// </summary>
+    private Player? RingReceiver(Creature? dealer, ValueProp props)
+    {
+        if (dealer != null) return dealer.Player ?? dealer.PetOwner;
+        if (!props.HasFlag(ValueProp.Unpowered)) return null;
+
+        static Player? PlayerOf(Creature? applier) => applier?.Player ?? applier?.PetOwner;
+
+        if (PlayerOf(Owner.GetPower<PoisonPower>()?.Applier) is { } poisoner) return poisoner;
+        return Owner.Powers
+            .Where(p => p.Type == PowerType.Debuff)
+            .Select(p => PlayerOf(p.Applier))
+            .FirstOrDefault(p => p != null);
     }
 
     public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature,
