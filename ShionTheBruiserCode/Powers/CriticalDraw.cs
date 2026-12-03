@@ -8,4 +8,8 @@ public class CriticalDraw : CustomTemporaryPowerModelWrapper<CriticalDrawPower, 
 {
     public override string CustomPackedIconPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".PowerImagePath();
     public override string CustomBigIconPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".BigPowerImagePath();
+
+    // The inner CriticalDrawPower already reads "this turn" and looks identical, so hide the temp holder.
+    // Expiry runs through hooks, not the UI, so it still removes CriticalDrawPower at end of turn.
+    protected override bool IsVisibleInternal => false;
 }
