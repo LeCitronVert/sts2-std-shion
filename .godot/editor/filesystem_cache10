@@ -7,7 +7,7 @@ ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
 ::res://bin/::1781941777
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1796315919
+::res://bin/ExportRelease/net9.0/publish/::1796316781
 ShionTheBruiser.deps.json::JSON::-1::1796315919::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
@@ -2366,13 +2366,13 @@ WhimsicalHatMonster.cs::CSharpScript::5683686092182540185::1796218217::0::1::::<
 ::res://ShionTheBruiserCode/Orbs/::1795136521
 MonsterOrb.cs::CSharpScript::6037243293034713646::1795020717::0::1::::<><><>0<>0<><>::
 ShippingOrb.cs::CSharpScript::4511629721900142351::1795135767::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Patches/::1796220031
+::res://ShionTheBruiserCode/Patches/::1796316746
 AfflictionHooks.cs::CSharpScript::1383593816546956163::1792845922::0::1::::<><><>0<>0<><>::
 ArgueHoverTipPatch.cs::CSharpScript::5050537303806851041::1795969357::0::1::::<><><>0<>0<><>::
 BerserkEndTurnPingPatch.cs::CSharpScript::6477938313587175322::1794356430::0::1::::<><><>0<>0<><>::
 BloodyExecutionTargetPatch.cs::CSharpScript::5272088704215391780::1794130192::0::1::::<><><>0<>0<><>::
 CardAutoPlayTracker.cs::CSharpScript::7253820485177951645::1792504577::0::1::::<><><>0<>0<><>::
-ChaosEmeraldsMainMenuPatch.cs::CSharpScript::832528578811425573::1793453764::0::1::::<><><>0<>0<><>::
+ChaosEmeraldsMainMenuPatch.cs::CSharpScript::832528578811425573::1796316746::0::1::::<><><>0<>0<><>::
 ChaosEmeraldUnlockPatch.cs::CSharpScript::8884707403134773689::1793016863::0::1::::<><><>0<>0<><>::
 CharacterSelectSkinPatch.cs::CSharpScript::3662371285727204999::1794598398::0::1::::<><><>0<>0<><>::
 CharacterTransitionScreenCapturePatch.cs::CSharpScript::2897997679825396779::1793894852::0::1::::<><><>0<>0<><>::

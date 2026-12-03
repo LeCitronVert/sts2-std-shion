@@ -111,12 +111,6 @@ public static class StrifeConfig
     /// <summary>Every player starts the Architect fight with this many Rings.</summary>
     public const int StartingRings = 10;
 
-    /// <summary>
-    /// Unblocked attack damage is reduced by your Ring count (they aren't spent); when some of it still gets through, your
-    /// Rings are divided by this (rounded down). Back since 2026-11-30 (the Sonic-style "lose all Rings" was reverted).
-    /// </summary>
-    public const int RingsDivisorOnHit = 10;
-
     // ── Perfected Design (summoned bosses only, since 2026-11-29) ────────────
 
     /// <summary>His summoned bosses deal this much more damage (×) and have this much more Max HP (×). Elites don't get it.</summary>

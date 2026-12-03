@@ -17,9 +17,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
 /// Rings: a buff of their own (not the player's Gold). Since 2026-11-30 (back to the 11-28 rule): unblocked attack damage
-/// you take is reduced by your Ring count (they aren't spent). When some of it still gets through, your Rings are divided
-/// by <see cref="StrifeConfig.RingsDivisorOnHit"/> (rounded down), with the <see cref="RingScatter"/> visual for the lost
-/// ones. Other damage (HP loss, powers, your own) isn't affected. With <see cref="SuperFormPower"/>, that protection can
+/// you take is reduced by your Ring count. Since 2026-12-03, you lose as many Rings as the damage they prevented (instead of
+/// being divided by 10 when damage got through), with the <see cref="RingScatter"/> visual for the lost ones. Other damage (HP loss, powers, your own) isn't affected. With <see cref="SuperFormPower"/>, that protection can
 /// be turned off and back on from the Emerald wheel; without it, it's always on.
 /// Rings only last for the fight: whatever is left when a fight is won becomes Gold (<see cref="RingsToGoldSingleton"/>).
 /// Since 2026-11-30 they're only gained in the Act 4 Architect fight: his starting Rings, damaging him, and the Chaos
@@ -35,10 +34,8 @@ public sealed class Rings : ShionTheBruiserPower
     public override string CustomPackedIconPath => RingVisuals.RingIconPath;
     public override string CustomBigIconPath => RingVisuals.RingIconPath;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Divisor", StrifeConfig.RingsDivisorOnHit)];
-
-    /// <summary>Some attack damage got through this hit: the Rings are divided once it's resolved.</summary>
-    private bool _pendingDivide;
+    /// <summary>Damage the Rings prevented this hit: that many Rings are lost once it's resolved.</summary>
+    private int _pendingLoss;
 
     public static int Get(Creature? creature) => creature?.GetPowerAmount<Rings>() ?? 0;
 
@@ -57,18 +54,21 @@ public sealed class Rings : ShionTheBruiserPower
     {
         if (target != Owner || amount <= 0 || dealer == Owner || !props.IsPoweredAttack() || !IsProtecting(Owner)) return amount;
 
-        var left = Math.Max(0m, amount - Amount);
-        if (left > 0) _pendingDivide = true;
-        return left;
+        var available = Amount - _pendingLoss;
+        if (available <= 0) return amount;
+        var prevented = Math.Min(amount, available);
+        _pendingLoss += (int)Math.Ceiling(prevented);
+        return amount - prevented;
     }
 
     public override async Task AfterModifyingHpLostAfterOsty()
     {
-        if (!_pendingDivide) return;
-        _pendingDivide = false;
+        if (_pendingLoss <= 0) return;
+        var lost = Math.Min(_pendingLoss, Amount);
+        _pendingLoss = 0;
         Flash();
-        var remaining = Amount / StrifeConfig.RingsDivisorOnHit;
-        RingScatter.Play(Owner, Amount - remaining);
+        var remaining = Amount - lost;
+        RingScatter.Play(Owner, lost);
         if (remaining <= 0) await PowerCmd.Remove(this);
         else await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), this, remaining - Amount, null, null);
     }
