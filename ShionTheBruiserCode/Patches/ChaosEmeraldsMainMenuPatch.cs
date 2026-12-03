@@ -36,10 +36,14 @@ public static class ChaosEmeraldsMainMenuPatch
 
             var focused = AccessTools.Method(typeof(NMainMenu), "MainMenuButtonFocused");
             var unfocused = AccessTools.Method(typeof(NMainMenu), "MainMenuButtonUnfocused");
+            // Statement bodies on purpose: MethodInfo.Invoke returns object, and an expression lambda would bind to the
+            // Func<..., object> overload of Callable.From, which Godot can't marshal ("not supported ... 'System.Object'").
             button.Connect(NClickableControl.SignalName.Focused, Callable.From((NMainMenuTextButton b) =>
-                Callable.From(() => focused?.Invoke(__instance, [b])).CallDeferred()));
+                Callable.From(() => { focused?.Invoke(__instance, [b]); }).CallDeferred()));
             button.Connect(NClickableControl.SignalName.Unfocused, Callable.From((NMainMenuTextButton b) =>
-                unfocused?.Invoke(__instance, [b])));
+            {
+                unfocused?.Invoke(__instance, [b]);
+            }));
 
             button.Connect(NClickableControl.SignalName.Released, Callable.From((NButton _) =>
             {
