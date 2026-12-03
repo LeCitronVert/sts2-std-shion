@@ -134,6 +134,10 @@ public static class StrifeMusic
         if (StrifeRun.State is not { } state || !state.Players.Any(StrifeArchitect.InArchitectFight)) return false;
         if (!ResourceLoader.Exists(GameOver)) return false;
 
+        // Silenced for the rest of the run: any later Refresh (music controller hooks, Rings changes as the fight is
+        // torn down) would otherwise start the fight track over the jingle. The jingle's player isn't _player, so
+        // Refresh's Stop() leaves it alone. Reset on the next RunManager.Launch.
+        Silenced = true;
         Stop();
         var sound = new ModSound(GameOver, ModAudio.SoundType.Music);
         if (sound.GetOrLoadStream() is AudioStreamMP3 mp3) mp3.Loop = false;
