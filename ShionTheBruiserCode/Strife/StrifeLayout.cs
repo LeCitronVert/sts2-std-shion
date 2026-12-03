@@ -18,8 +18,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// summon move, so it's the same on every client.</item>
 /// <item>Visual only: each summoned encounter keeps its own layout (its scene's slot markers, or the game's default row
 /// for encounters without a scene). When one summon line has two encounters, the one with the most creatures stands back
-/// (up, to the right, a bit smaller) and the other one a step forward (down, to the left, drawn on top). The Architect leans back
-/// while he has summons.</item>
+/// (up, to the right, a bit smaller) and the other one a step forward (down, to the left, drawn on top). While he has
+/// summons, the Architect stands back in the middle of the room (centred, higher up, shrunk, behind them).</item>
 /// </list>
 /// </summary>
 public static class StrifeLayout
@@ -96,8 +96,9 @@ public static class StrifeLayout
     private const float BackScale = 0.9f;
     private static readonly Vector2 FrontOffset = new(-170f, 100f);
 
-    private const float LeanScale = 0.78f;
-    private static readonly Vector2 LeanOffset = new(160f, -150f);
+    /// <summary>While he has summons: shrunk and raised, so he reads as further back, centred in the room.</summary>
+    private const float LeanScale = 0.6f;
+    private const float LeanRise = 180f;
     private const float MoveTime = 0.35f;
     private const string HomeMeta = "strife_home";
 
@@ -145,7 +146,7 @@ public static class StrifeLayout
             var home = HomeOf(architect);
             var leaning = summons.Count > 0;
             architect.ZIndex = 0;
-            Move(architect, leaning ? home + LeanOffset : home, Vector2.One * (leaning ? LeanScale : 1f));
+            Move(architect, leaning ? BackCenter(room, architect, home) : home, Vector2.One * (leaning ? LeanScale : 1f));
             // Drawn first among the enemies: behind his summons
             architect.GetParent()?.MoveChild(architect, 0);
         }
@@ -229,6 +230,20 @@ public static class StrifeLayout
         if (architect.HasMeta(HomeMeta)) return architect.GetMeta(HomeMeta).AsVector2();
         architect.SetMeta(HomeMeta, architect.Position);
         return architect.Position;
+    }
+
+    /// <summary>
+    /// His spot while he has summons: horizontally in the middle of the room (the viewport's centre, converted into his
+    /// container's coordinates), raised above his home.
+    /// </summary>
+    private static Vector2 BackCenter(NCombatRoom room, NCreature architect, Vector2 home)
+    {
+        var target = home + new Vector2(0f, -LeanRise);
+        if (architect.GetParent() is not CanvasItem parent) return target;
+        var toGlobal = parent.GetGlobalTransform();
+        var globalTarget = toGlobal * target;
+        globalTarget.X = room.GetViewportRect().GetCenter().X;
+        return toGlobal.AffineInverse() * globalTarget;
     }
 
     private static void Move(NCreature node, Vector2 position, Vector2 scale)
