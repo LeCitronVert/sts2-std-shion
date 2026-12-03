@@ -502,8 +502,18 @@ public sealed class StrifeArchitect : CustomMonsterModel
     public async Task OnSummonDied()
     {
         await KillLeaderlessMinions();
-        if (Phase == FightPhase.Summons && _bossGroup != null && !_bossGroup.Any(c => c.IsPrimaryEnemy && IsStillFighting(c))) await EndSummonPhase();
+        if (Phase == FightPhase.Summons && _bossGroup != null && !_bossGroup.Any(c => IsMainSummon(c) && IsStillFighting(c))) await EndSummonPhase();
     }
+
+    /// <summary>
+    /// A main enemy of one of his summoned encounters (Waterfall Giant, The Kin's priest), not one of its minions.
+    /// <see cref="Creature.IsPrimaryEnemy"/> can't tell: Perfected Design (<see cref="ArchitectsDesign"/>) gives every summon
+    /// his own Minion. The encounter's real minions got theirs first (from their AfterAddedToRoom) or from another power,
+    /// and creatures spawned mid-fight (eggs, bots) belong to no group.
+    /// </summary>
+    private bool IsMainSummon(Creature creature) =>
+        _groups != null && _groups.Any(g => g.Contains(creature))
+                        && !creature.Powers.Any(p => p.OwnerIsSecondaryEnemy && !(p is MinionPower && p.Applier == Creature));
 
     /// <summary>
     /// The base game kills an encounter's minions (Torch Head Amalgam, Kin Followers...) once only minions are left, but he
@@ -517,12 +527,12 @@ public sealed class StrifeArchitect : CustomMonsterModel
         var toKill = new List<Creature>();
         foreach (var group in _groups)
         {
-            if (group.Any(c => c.IsPrimaryEnemy && IsStillFighting(c))) continue;
-            toKill.AddRange(group.Where(c => c.IsAlive && c.IsSecondaryEnemy));
+            if (group.Any(c => IsMainSummon(c) && IsStillFighting(c))) continue;
+            toKill.AddRange(group.Where(c => c.IsAlive && !IsMainSummon(c)));
         }
-        if (!summons.Any(c => c.IsPrimaryEnemy && IsStillFighting(c)))
+        if (!summons.Any(c => IsMainSummon(c) && IsStillFighting(c)))
         {
-            toKill.AddRange(summons.Where(c => c.IsAlive && c.IsSecondaryEnemy && !_groups.Any(g => g.Contains(c))));
+            toKill.AddRange(summons.Where(c => c.IsAlive && !_groups.Any(g => g.Contains(c))));
         }
 
         // One at a time: each death comes back here and may end the summon phase (which makes the rest escape)

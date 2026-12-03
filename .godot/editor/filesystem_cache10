@@ -7,7 +7,7 @@ ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
 ::res://bin/::1781941777
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1796316781
+::res://bin/ExportRelease/net9.0/publish/::1796317854
 ShionTheBruiser.deps.json::JSON::-1::1796315919::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
@@ -1679,7 +1679,7 @@ main_menu_ui.json::JSON::-1::1796219541::0::1::::<><><>0<>0<><>::
 monsters.json::JSON::-1::1796284888::0::1::::<><><>0<>0<><>::
 orbs.json::JSON::-1::1795135848::0::1::::<><><>0<>0<><>::
 potions.json::JSON::-1::1793813903::0::1::::<><><>0<>0<><>::
-powers.json::JSON::-1::1796284888::0::1::::<><><>0<>0<><>::
+powers.json::JSON::-1::1796317784::0::1::::<><><>0<>0<><>::
 relics.json::JSON::-1::1796224804::0::1::::<><><>0<>0<><>::
 rest_site_ui.json::JSON::-1::1796022005::0::1::::<><><>0<>0<><>::
 static_hover_tips.json::JSON::-1::1795954395::0::1::::<><><>0<>0<><>::
@@ -2760,12 +2760,12 @@ BodyOrbit.cs::CSharpScript::822191477551430028::1796213492::0::1::::<><><>0<>0<>
 EmeraldOrbit.cs::CSharpScript::7767496604608315186::1796213492::0::1::::<><><>0<>0<><>::
 EmeraldWheel.cs::CSharpScript::2068825982268298241::1796213492::0::1::::<><><>0<>0<><>::
 ImpatienceIndicator.cs::CSharpScript::6579290447853137301::1796213492::0::1::::<><><>0<>0<><>::
-Rings.cs::CSharpScript::7835080170979770365::1796213492::0::1::::<><><>0<>0<><>::
+Rings.cs::CSharpScript::7835080170979770365::1796317789::0::1::::<><><>0<>0<><>::
 RingScatter.cs::CSharpScript::8167519024606702439::1796213492::0::1::::<><><>0<>0<><>::
 RingVisuals.cs::CSharpScript::5751529978465663958::1796213492::0::1::::<><><>0<>0<><>::
 StrifeAct.cs::CSharpScript::7521935706373178052::1796213492::0::1::::<><><>0<>0<><>::
 StrifeArchitect.cs::CSharpScript::3891841416887482482::1796284880::0::1::::<><><>0<>0<><>::
-StrifeConfig.cs::CSharpScript::5194969378607141301::1796284880::0::1::::<><><>0<>0<><>::
+StrifeConfig.cs::CSharpScript::5194969378607141301::1796317784::0::1::::<><><>0<>0<><>::
 StrifeCutscene.cs::CSharpScript::8549358868802686770::1796213492::0::1::::<><><>0<>0<><>::
 StrifeEvents.cs::CSharpScript::1494724222137211437::1796315870::0::1::::<><><>0<>0<><>::
 StrifeFixes.cs::CSharpScript::9081965583633483745::1796213492::0::1::::<><><>0<>0<><>::
