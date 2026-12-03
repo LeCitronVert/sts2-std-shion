@@ -234,7 +234,9 @@ public sealed class StrifeArchitectIntro : StrifeDialogueEvent
 
     protected override Task OnLastOption()
     {
-        EnterCombatWithoutExitingEvent(ModelDb.Encounter<StrifeArchitectEncounter>().ToMutable(), Array.Empty<Reward>(), shouldResumeAfterCombat: false);
+        // Must be the canonical instance: EventCombatSynchronizer compares each player's encounter by reference,
+        // so per-player ToMutable() copies never match in multiplayer and combat never starts.
+        EnterCombatWithoutExitingEvent(ModelDb.Encounter<StrifeArchitectEncounter>(), Array.Empty<Reward>(), shouldResumeAfterCombat: false);
         StrifeMusic.Refresh();
         return Task.CompletedTask;
     }
