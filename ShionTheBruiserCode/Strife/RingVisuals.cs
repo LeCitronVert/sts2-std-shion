@@ -321,9 +321,10 @@ public static class SuperFormFxPatch
 /// and the flame columns behind the body cut down to their base around the feet (faded out above it by a shader), recolored
 /// gold. Its own script fades and frees it after 1 s, so its processing is turned off; we fade it in / out ourselves and
 /// keep it on the creature if they move. <see cref="SuperFormGlow"/> adds the glow above.
+/// Other colors can be given (the Red Emerald Challenge's red aura on enemies, <see cref="EmeraldChallengeFx"/>).
 /// Visual only. Fragile on purpose: it depends on how that base game scene is built (vfx_power_up.tscn).
 /// </summary>
-public sealed class SuperFormAura(NCreature node, Rect2 bounds)
+public sealed class SuperFormAura(NCreature node, Rect2 bounds, Color? flameColor = null, Color? flameCoreColor = null)
 {
     private const float FadeTime = 0.3f;
     private const int ViewportSize = 540;
@@ -398,7 +399,7 @@ public sealed class SuperFormAura(NCreature node, Rect2 bounds)
             _backOffset = back.GlobalPosition - vfx.GlobalPosition;
             CutToBase(back);
             SetAlpha(0f);
-            Recolor(vfx);
+            Recolor(vfx, flameColor ?? FlameColor, flameCoreColor ?? FlameCoreColor);
 
             if (!_following)
             {
@@ -431,17 +432,17 @@ public sealed class SuperFormAura(NCreature node, Rect2 bounds)
         back.Material = material;
     }
 
-    /// <summary>Gold flames, on a copy of the material (the base game's is shared with every power-up).</summary>
-    private static void Recolor(Node root)
+    /// <summary>Gold flames (or the given colors), on a copy of the material (the base game's is shared with every power-up).</summary>
+    private static void Recolor(Node root, Color flame, Color core)
     {
         if (root is MeshInstance3D { MaterialOverride: ShaderMaterial material } mesh)
         {
-            var gold = (ShaderMaterial)material.Duplicate();
-            gold.SetShaderParameter("ColorParameter", FlameColor);
-            gold.SetShaderParameter("ColorParameter2", FlameCoreColor);
-            mesh.MaterialOverride = gold;
+            var recolored = (ShaderMaterial)material.Duplicate();
+            recolored.SetShaderParameter("ColorParameter", flame);
+            recolored.SetShaderParameter("ColorParameter2", core);
+            mesh.MaterialOverride = recolored;
         }
-        foreach (var child in root.GetChildren()) Recolor(child);
+        foreach (var child in root.GetChildren()) Recolor(child, flame, core);
     }
 
     /// <summary>Stays on the creature (Frontliner, Full Nelson...).</summary>
@@ -517,14 +518,14 @@ public sealed class SuperFormGlow
         _light = light;
     }
 
-    public static SuperFormGlow Create(Node visuals, Rect2 bounds, int canvasLayer)
+    public static SuperFormGlow Create(Node visuals, Rect2 bounds, int canvasLayer, Color? haloColor = null, Color? lightColor = null)
     {
         var center = bounds.GetCenter() + new Vector2(0f, bounds.Size.Y * 0.05f);
         var root = new Node2D { Name = "SuperFormGlow", Visible = false, Modulate = new Color(1f, 1f, 1f, 0f) };
 
         var halo = new Sprite2D
         {
-            Texture = Radial(HaloColor, [0.55f, 0.3f, 0.1f, 0f]),
+            Texture = Radial(haloColor ?? HaloColor, [0.55f, 0.3f, 0.1f, 0f]),
             Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
             Position = center,
             Scale = new Vector2(bounds.Size.X * 1.7f, bounds.Size.Y * 1.35f) / TextureSize,
@@ -534,7 +535,7 @@ public sealed class SuperFormGlow
         var light = new PointLight2D
         {
             Texture = Radial(Colors.White, [1f, 0.6f, 0.2f, 0f]),
-            Color = LightColor,
+            Color = lightColor ?? LightColor,
             Energy = 0f,
             BlendMode = Light2D.BlendModeEnum.Add,
             Position = center,

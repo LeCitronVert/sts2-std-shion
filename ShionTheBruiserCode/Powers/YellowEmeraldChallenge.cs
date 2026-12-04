@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
+using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
@@ -33,6 +34,8 @@ public class YellowEmeraldChallenge : EmeraldChallengePower
             if (i == 0) Flash();
             picked.Add(card);
             card.EnergyCost.AddThisTurn(1);
+            // A spinning Ring above it this turn (visual only)
+            EmeraldChallengeVfx.MarkYellow(card, CombatState.RoundNumber);
         }
         return Task.CompletedTask;
     }

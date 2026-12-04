@@ -11,7 +11,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Visuals;
 /// <list type="bullet">
 /// <item>Elaborate Flourish: Slal whirls on herself with colorful streaks (scenes/fx/whirl.tscn).</item>
 /// <item>Anvil Gag / Funny Gag: an anvil or a flower pot falls on the target's head (scenes/fx/falling_gag.tscn),
-/// leaving it a bit flatter for the rest of the combat (builds up with every gag, the anvil 3x more).</item>
+/// leaving it a bit flatter for the rest of the combat (builds up with every gag, the anvil 3x more). The Cyan Emerald
+/// Challenge drops a blue light bulb the same way (<see cref="EmeraldChallengeVfx"/>).</item>
 /// <item>Forms: Slal spins Paper Mario style, turns white and morphs into the Form's icon, holds it in color, then all backwards
 /// (scenes/fx/form_shift.tscn, played by SlalFormShiftSingleton).</item>
 /// </list>
@@ -44,6 +45,8 @@ public static class SlalVfx
     {
         Anvil,
         FlowerPot,
+        /// <summary>The Cyan Emerald Challenge's blue light bulb (it squashes only when told to, see <see cref="SquashUnder"/>).</summary>
+        LightBulb,
     }
 
     private static (NCreatureVisuals Visuals, Rect2 Bounds)? Locate(Creature creature)
@@ -74,9 +77,15 @@ public static class SlalVfx
     /// Anvil Gag / Funny Gag: the object falls from above the screen onto the target's head.
     /// Returns false if nothing was shown (then there's nothing to wait for).
     /// </summary>
-    public static bool PlayFallingGag(Creature target, Gag gag)
+    public static bool PlayFallingGag(Creature target, Gag gag) => SpawnFallingGag(target, gag, squashOnLand: true) != null;
+
+    /// <summary>
+    /// The object falls from above the screen onto the target's head. With <paramref name="squashOnLand"/> false, the
+    /// target is only squashed (and left flatter) by a later <see cref="SquashUnder"/>. Null if nothing was shown.
+    /// </summary>
+    public static Node2D? SpawnFallingGag(Creature target, Gag gag, bool squashOnLand)
     {
-        if (Locate(target) is not { } located) return false;
+        if (Locate(target) is not { } located) return null;
         var (visuals, bounds) = located;
         var head = ShionVfx.HeadTop(bounds, target.IsPlayer);
 
@@ -85,9 +94,21 @@ public static class SlalVfx
         var start = visuals.ToLocal(new Vector2(visuals.ToGlobal(head).X, screenTop.Y - AboveScreen));
         var fallHeight = Mathf.Max(head.Y - start.Y, 300f);
 
-        var kind = gag == Gag.Anvil ? "anvil" : "flower_pot";
-        Spawn(visuals, "falling_gag").Call("play", kind, head, fallHeight);
-        return true;
+        var kind = gag switch
+        {
+            Gag.Anvil => "anvil",
+            Gag.LightBulb => "light_bulb",
+            _ => "flower_pot",
+        };
+        var node = Spawn(visuals, "falling_gag");
+        node.Call("play", kind, head, fallHeight, squashOnLand);
+        return node;
+    }
+
+    /// <summary>Squashes the creature a gag spawned with squashOnLand = false landed on (Funny Gag's lasting flattening).</summary>
+    public static void SquashUnder(Node2D? gag)
+    {
+        if (gag != null && GodotObject.IsInstanceValid(gag)) gag.Call("squash_now");
     }
 
     /// <summary>

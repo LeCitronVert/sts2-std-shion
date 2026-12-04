@@ -264,14 +264,20 @@ public static class ShionVfx
         flames.Call("play", sheet, new Vector2(bounds.GetCenter().X, bounds.End.Y + 14f), bounds.Size.Y);
     }
 
-    /// <summary>Dragon Roar: purple shockwave from the mouth towards the enemies, and a screen shake.</summary>
+    /// <summary>
+    /// Dragon Roar: purple shockwave from the mouth towards the other side, and a screen shake. Mirrored for enemies
+    /// (the Purple Emerald Challenge's parry), which face left.
+    /// </summary>
     public static void PlayDragonRoar(Creature creature)
     {
         if (Locate(creature) is not { } located) return;
         var (visuals, bounds) = located;
-        var mouth = new Vector2(bounds.End.X - bounds.Size.X * 0.25f, bounds.Position.Y + bounds.Size.Y * 0.2f);
+        var facesRight = creature.IsPlayer;
+        var mouthX = facesRight ? bounds.End.X - bounds.Size.X * 0.25f : bounds.Position.X + bounds.Size.X * 0.25f;
+        var mouth = new Vector2(mouthX, bounds.Position.Y + bounds.Size.Y * 0.2f);
         var roar = Spawn(visuals, "dragon_roar");
         roar.Position = mouth;
+        if (!facesRight) roar.Scale = new Vector2(-1f, 1f);
         roar.Call("play");
         NGame.Instance?.ScreenShake(ShakeStrength.Medium, ShakeDuration.Normal);
     }

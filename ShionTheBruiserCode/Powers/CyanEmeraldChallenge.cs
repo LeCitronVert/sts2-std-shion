@@ -7,11 +7,13 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
+using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
 /// Cyan challenge (on each player): at the end of your turn, lose HP equal to the turn number (x stacks).
+/// A blue light bulb falls on the player first; if they lose HP, it squashes them (<see cref="EmeraldChallengeVfx"/>).
 /// </summary>
 public class CyanEmeraldChallenge : EmeraldChallengePower
 {
@@ -47,7 +49,9 @@ public class CyanEmeraldChallenge : EmeraldChallengePower
         if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player?.PlayerCombatState is not { } combatState) return;
 
         Flash();
-        await CreatureCmd.Damage(choiceContext, Owner, combatState.TurnNumber * Amount,
+        var bulb = await EmeraldChallengeVfx.DropCyanBulb(Owner);
+        var results = await CreatureCmd.Damage(choiceContext, Owner, combatState.TurnNumber * Amount,
             ValueProp.Unblockable | ValueProp.Unpowered, null, null);
+        if (results.Any(r => r.Receiver == Owner && r.UnblockedDamage > 0)) EmeraldChallengeVfx.SquashUnder(bulb);
     }
 }

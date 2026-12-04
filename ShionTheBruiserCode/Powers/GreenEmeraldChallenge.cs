@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models.Powers;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
+using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
@@ -24,6 +25,8 @@ public class GreenEmeraldChallenge : EmeraldChallengePower
         if (cardPlay.Card.Owner != Owner.Player) return;
 
         Flash();
+        // Its ghost Hunter Killer bites (visual only)
+        EmeraldChallengeVfx.PlayGreenDebuff(Owner);
         await PowerCmd.Apply<GreenChallengeStrengthDown>(choiceContext, Owner, Amount, Owner, null);
         await PowerCmd.Apply<GreenChallengeDexterityDown>(choiceContext, Owner, Amount, Owner, null);
     }

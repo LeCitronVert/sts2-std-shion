@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
+using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
@@ -100,6 +101,7 @@ public class PurpleEmeraldChallenge : EmeraldChallengePower
 /// <summary>
 /// Skips a parried card's own effect (<see cref="PurpleEmeraldChallenge"/>): in CardModel.OnPlayWrapper, the call to
 /// OnPlay goes through <see cref="PlayOrParry"/> instead. Everything else of the play (energy, hooks, result pile) is kept.
+/// The parry plays its visuals instead of the effect (<see cref="EmeraldChallengeVfx.PlayParry"/>).
 /// </summary>
 [HarmonyPatch]
 public static class PurpleParryPatch
@@ -114,7 +116,7 @@ public static class PurpleParryPatch
         AccessTools.AsyncMoveNext(AccessTools.Method(typeof(CardModel), nameof(CardModel.OnPlayWrapper)));
 
     public static Task PlayOrParry(CardModel card, PlayerChoiceContext choiceContext, CardPlay cardPlay) =>
-        PurpleEmeraldChallenge.IsParrying(card) ? Task.CompletedTask : OnPlay(card, choiceContext, cardPlay);
+        PurpleEmeraldChallenge.IsParrying(card) ? EmeraldChallengeVfx.PlayParry(card, cardPlay) : OnPlay(card, choiceContext, cardPlay);
 
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)

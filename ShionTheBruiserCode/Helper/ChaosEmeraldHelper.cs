@@ -151,6 +151,8 @@ public static class ChaosEmeraldHelper
             case ChaosEmeraldColor.Red:
                 foreach (var enemy in combatState.Enemies.Where(e => e.IsAlive).ToList())
                 {
+                    // Red aura and 💢 on Strength gains (visual marker only)
+                    Visuals.EmeraldChallengeVfx.MarkRed(enemy);
                     await PowerCmd.Apply<RitualPower>(choiceContext, enemy, 1, enemy, null);
                 }
                 break;

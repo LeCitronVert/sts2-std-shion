@@ -3,8 +3,10 @@ extends Node2D
 ## Slal's cartoon gags: something heavy falls from the sky onto the target's head.
 ##   "anvil": a black anvil lands with a CLONK, squashes the target, little stars spin, then it fades away.
 ##   "flower_pot": a terracotta pot with a flower lands, shatters into shards and dirt, the flower flips away.
+##   "light_bulb": a blue light bulb (Cyan Emerald Challenge) lands, pops in a flash and blue glass shards.
 ## Both leave the target a bit flatter for the rest of the combat, more with every gag (see _squash_target).
-## Spawned from C# (SlalVfx.PlayFallingGag) in the target's visuals, then play(kind, at, fall_height) is called.
+## Spawned from C# (SlalVfx.SpawnFallingGag) in the target's visuals, then play(kind, at, fall_height, squash_on_land)
+## is called. With squash_on_land false, the target is only squashed when squash_now() is called (after the damage).
 ## Purely visual (randf is fine here: nothing in the game state depends on it).
 
 const OUTLINE := Color(0.08, 0.08, 0.1)
@@ -17,10 +19,15 @@ const STEM := Color(0.25, 0.6, 0.25)
 const PETAL := Color(1.0, 0.45, 0.7)
 const PISTIL := Color(1.0, 0.85, 0.2)
 const STAR := Color(1.0, 0.9, 0.3)
+const BULB_GLASS := Color(0.45, 0.75, 1.0)
+const BULB_GLOW := Color(0.55, 0.85, 1.0)
+const BULB_SHINE := Color(0.9, 0.97, 1.0)
+const METAL := Color(0.6, 0.62, 0.68)
 
 @export var fall_time := 0.42
 @export var anvil_size := 70.0
 @export var pot_size := 46.0
+@export var bulb_size := 30.0
 
 ## Lasting flattening per gag (fraction of the target's height), the anvil's is 3x the flower pot's
 const POT_FLATTEN := 0.04
@@ -42,14 +49,17 @@ var _alpha := 1.0
 var _squash := 1.0          # Squash of the falling object on impact
 var _pieces: Array[Dictionary] = []
 var _flower := {}
+var _squash_on_land := true
+var _squashed := false
 
 
 func _ready() -> void:
 	set_process(false)
 
 
-func play(gag_kind: String, at: Vector2, fall_height: float) -> void:
+func play(gag_kind: String, at: Vector2, fall_height: float, squash_on_land := true) -> void:
 	kind = gag_kind
+	_squash_on_land = squash_on_land
 	# The head is lower on a target the previous gags flattened (the body's origin is at its feet)
 	var body := _target_body()
 	if body != null:
@@ -71,8 +81,24 @@ func play(gag_kind: String, at: Vector2, fall_height: float) -> void:
 
 func _land() -> void:
 	_landed = true
-	_squash_target()
-	if kind == "anvil":
+	if _squash_on_land:
+		_squash_target()
+	if kind == "light_bulb":
+		for i in 14:
+			var dir := Vector2.from_angle(randf_range(PI * 1.02, TAU * 0.98))
+			_pieces.append({
+				"pos": dir * bulb_size * 0.3 + Vector2(0.0, -bulb_size * 0.5),
+				"velocity": dir * randf_range(220.0, 460.0) + Vector2(0.0, -100.0),
+				"spin": randf_range(-14.0, 14.0),
+				"rotation": randf() * TAU,
+				"size": randf_range(5.0, 11.0),
+				"shard": true,
+			})
+		var tween := create_tween()
+		tween.tween_interval(0.6)
+		tween.tween_property(self, "_alpha", 0.0, 0.3)
+		tween.tween_callback(queue_free)
+	elif kind == "anvil":
 		_squash = 0.7
 		create_tween().tween_property(self, "_squash", 1.0, 0.25).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		for i in 8:
@@ -118,6 +144,9 @@ func _land() -> void:
 ## each gag leaves the target a bit flatter for the rest of the combat, pressed down from where it landed.
 ## The flattening builds up with every gag (the anvil's 3x the flower pot's) and slows down near FLATTEN_MAX.
 func _squash_target() -> void:
+	if _squashed:
+		return
+	_squashed = true
 	var body := _target_body()
 	if body == null:
 		return
@@ -151,6 +180,12 @@ func _squash_target() -> void:
 	follow.tween_property(self, "position", Vector2(_impact_at.x, feet + height * squashed.y / current), 0.06)
 	follow.tween_interval(hold)
 	follow.tween_property(self, "position", Vector2(_impact_at.x, feet + height * rest.y / current), 0.4).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## Squashes the target now (gags played with squash_on_land false: the Cyan bulb, once the damage went through).
+func squash_now() -> void:
+	if _landed:
+		_squash_target()
 
 
 func _target_body() -> Node2D:
@@ -197,6 +232,8 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if kind == "anvil":
 		_draw_anvil_scene()
+	elif kind == "light_bulb":
+		_draw_bulb_scene()
 	else:
 		_draw_pot_scene()
 
@@ -324,3 +361,54 @@ func _draw_flower(base: Vector2, alpha: float) -> void:
 	for i in 5:
 		draw_circle(top + Vector2.from_angle(TAU * i / 5.0 - PI / 2.0) * s * 0.17, s * 0.14, Color(PETAL, alpha))
 	draw_circle(top, s * 0.11, Color(PISTIL, alpha))
+
+
+# ---------------------------------------------------------------- Light bulb
+
+func _draw_bulb_scene() -> void:
+	if not _landed:
+		var k := 1.0 - _y / _fall_height
+		draw_set_transform(Vector2(0.0, 4.0), 0.0, Vector2(1.0, 0.25))
+		draw_circle(Vector2.ZERO, bulb_size * 0.6 * k, Color(0, 0, 0, 0.3 * k))
+		# Wobbles a little while it falls, glass first
+		draw_set_transform(Vector2(0.0, -_y), sin(_y * 0.012) * 0.2, Vector2.ONE)
+		_draw_bulb()
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+
+	var k := clampf(_after / 0.35, 0.0, 1.0)
+	var center := Vector2(0.0, -bulb_size * 0.5)
+	# Pop: a blue flash and rays
+	draw_circle(center, bulb_size * (1.0 + k * 2.2), Color(BULB_GLOW, 0.55 * (1.0 - k) * _alpha))
+	for i in 10:
+		var dir := Vector2.from_angle(TAU * i / 10.0)
+		draw_line(center + dir * bulb_size * (0.7 + k * 1.4), center + dir * bulb_size * (1.2 + k * 2.6), Color(BULB_SHINE, (1.0 - k) * _alpha), 3.0)
+	for p in _pieces:
+		var tri := PackedVector2Array([Vector2(-1.0, -0.6), Vector2(1.0, -0.4), Vector2(0.1, 0.9)])
+		for j in 3:
+			tri[j] = p["pos"] + (tri[j] * p["size"]).rotated(p["rotation"])
+		draw_colored_polygon(tri, Color(BULB_GLASS, _alpha))
+
+
+## Glass at the bottom (its lowest point at the origin), screw base on top: it falls glass first.
+func _draw_bulb() -> void:
+	var s := bulb_size
+	var center := Vector2(0.0, -s * 0.75)
+	draw_circle(center, s * 1.3, Color(BULB_GLOW, 0.25))
+	draw_circle(center, s * 0.75 + 3.0, OUTLINE)
+	draw_circle(center, s * 0.75, BULB_GLASS)
+	var neck := PackedVector2Array([
+		Vector2(-s * 0.42, -s * 0.75 - s * 0.45), Vector2(s * 0.42, -s * 0.75 - s * 0.45),
+		Vector2(s * 0.3, -s * 0.75 - s * 0.9), Vector2(-s * 0.3, -s * 0.75 - s * 0.9),
+	])
+	draw_colored_polygon(neck, BULB_GLASS)
+	var base_top := -s * 0.75 - s * 1.3
+	draw_rect(Rect2(-s * 0.32, base_top, s * 0.64, s * 0.4), OUTLINE)
+	for i in 3:
+		draw_rect(Rect2(-s * 0.28, base_top + s * (0.04 + i * 0.12), s * 0.56, s * 0.08), METAL)
+	# Filament
+	draw_polyline(PackedVector2Array([
+		Vector2(-s * 0.15, -s * 1.1), Vector2(-s * 0.1, -s * 0.6),
+		Vector2(0.0, -s * 0.75), Vector2(s * 0.1, -s * 0.6), Vector2(s * 0.15, -s * 1.1),
+	]), Color(0.2, 0.4, 0.8), 2.0, true)
+	draw_circle(center + Vector2(-s * 0.3, -s * 0.25), s * 0.12, Color(BULB_SHINE, 0.85))

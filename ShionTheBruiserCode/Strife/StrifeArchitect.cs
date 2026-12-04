@@ -314,7 +314,12 @@ public sealed class StrifeArchitect : CustomMonsterModel
         var marker = (EmeraldBearer)ModelDb.Power<EmeraldBearer>().ToMutable();
         marker.SetColors([color], onArchitect: true);
         await PowerCmd.Apply(context, marker, Creature, 1m, Creature, null);
-        if (color == ChaosEmeraldColor.Red) await PowerCmd.Apply<RitualPower>(context, Creature, 1m, Creature, null);
+        if (color == ChaosEmeraldColor.Red)
+        {
+            // Red challenge visuals (aura, 💢), visual marker only
+            Visuals.EmeraldChallengeVfx.MarkRed(Creature);
+            await PowerCmd.Apply<RitualPower>(context, Creature, 1m, Creature, null);
+        }
         else if (CombatState.Players.FirstOrDefault() is { } source) await ChaosEmeraldHelper.ApplyChallenge(color, CombatState, source, context);
     }
 

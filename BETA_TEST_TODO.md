@@ -2900,3 +2900,23 @@ Follow-up: Trixie's poses
 **Decisions I made**
 - "Attack a Vulnerable enemy" works like before: it checks once per attack command, not per hit. Grey counts every card still in your Hand when the turn ends, Retained and Ethereal cards included (please confirm Ethereal ones are still in Hand at that point).
 - Grey damage is blockable ("take damage", not "lose HP"), unlike Cyan's HP loss.
+
+## Emerald Challenge visuals (2026-12-04)
+
+- [ ] Re-export the pck (scenes/fx/falling_gag.gd changed: new blue light bulb).
+- [ ] Purple: when an Attack is parried, the enemy (the card's target, or the first enemy holding the challenge) plays its Attack animation and fires Dragon Roar's purple shockwave towards the player (mirrored, with the screen shake), then the player plays their hurt animation. Check AoE / untargeted Attacks too.
+- [ ] Green: a small (60% of the player's height), green, see-through Hunter Killer stands behind each player who has the challenge, facing the enemies. It bites each time the debuff is applied (every card played). It fades out when the fight ends or the player dies.
+- [ ] Cyan: at the end of the turn, a blue light bulb falls from the top of the screen onto the player's head and pops, then the damage lands. If HP was lost, the player is squished and stays a bit flatter, like Funny Gag's flower pot (it stacks every turn). No squish if Rings / Intangible / Buffer stop all of it.
+- [ ] Yellow: a small spinning Ring (the Rings' spin sprite) floats above each card the challenge made cost 1 more, while it's in your Hand during that turn. Gone the next turn or once played.
+- [ ] Blue: base game characters (and Fry, who uses the Regent's body) switch to their low health idle for the whole fight; Shion, Slal and Seels have none, so only the sweat shows. Come What May's sweat drops come about every 1.5 s on every character.
+- [ ] Red: enemies given Ritual by the Red challenge (Special Stage elites, the Architect while Red is on his staff) have Super Form's aura, glow and rising particles in red for as long as they hold that Ritual, and the 💢 mark each time they gain Strength. Vanilla Cultists get nothing. When the Architect's Red is stolen, his aura goes away.
+- [ ] Grey: above your discard pile, the Card Debuff intent icon and "- X", X = the damage the challenge would deal with your current Hand (2 × stacks × cards). It updates as you play / draw cards. Only on your own screen.
+- [ ] Multiplayer: the parry and the bulb add the same waits on every client (no desync).
+
+**Decisions I made**
+- Cyan stays Unblockable; "if the damage is unblocked" = HP was lost (your answer). The squash stacks with Funny Gag's flattening (your answer).
+- Red is challenge-only, including the Architect's staff Ritual (your answer). The 💢 shows for any Strength gain while the aura is on, not only Ritual's.
+- Green: one Hunter Killer per player, as a child of the player's body (it follows Frontliner / Full Nelson moves). No sound on its bite: it would play on every card.
+- Yellow: "spins above the card, around its center" = a Sonic-style spinning Ring centered over the card's top edge. Tell me if you meant a Ring orbiting around the card instead.
+- Blue: the sweat is 6 stacks of Come What May's (its fastest rate, ~1.5 s).
+- Grey: X is the raw damage before Block. The indicator is hidden when you don't have the challenge.

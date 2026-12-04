@@ -21,6 +21,11 @@ public class GreyEmeraldChallenge : EmeraldChallengePower
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(DamagePerCard, ValueProp.Unpowered)];
 
+    /// <summary>The damage the current Hand would deal (shown above the discard pile, <see cref="Visuals.GreyDiscardIndicatorPatch"/>).</summary>
+    public int PendingDamage => Owner.Player is { } player
+        ? (int)(DynamicVars.Damage.BaseValue * Amount * PileType.Hand.GetPile(player).Cards.Count)
+        : 0;
+
     public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side,
         IEnumerable<Creature> participants)
     {
