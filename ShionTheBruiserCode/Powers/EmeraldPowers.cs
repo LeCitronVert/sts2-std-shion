@@ -147,7 +147,7 @@ public sealed class EmeraldVision : EmeraldPassive
 
 /// <summary>
 /// Ivy passive (Green, since 2026-12-02): at the start of your turn (after the draw), if you have less than
-/// <see cref="MaxVines"/> Chaos Vines in your Hand, add 1 (unupgraded) to your Hand.
+/// <see cref="MaxVines"/> Vines in your Hand, add 1 (unupgraded) to your Hand.
 /// </summary>
 public sealed class EmeraldIvy : EmeraldPassive
 {
@@ -156,15 +156,15 @@ public sealed class EmeraldIvy : EmeraldPassive
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Green;
     protected override string IconName => "ivy";
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<ChaosVine>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<Vine>()];
 
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
         if (player.Creature != Owner || Owner.IsDead || CombatManager.Instance.IsOverOrEnding) return;
         if (Owner.CombatState is not { } combatState) return;
-        if (PileType.Hand.GetPile(player).Cards.Count(c => c is ChaosVine) >= MaxVines) return;
+        if (PileType.Hand.GetPile(player).Cards.Count(c => c is Vine) >= MaxVines) return;
         Flash();
-        await CardPileCmd.AddGeneratedCardToCombat(combatState.CreateCard<ChaosVine>(player), PileType.Hand, player);
+        await CardPileCmd.AddGeneratedCardToCombat(combatState.CreateCard<Vine>(player), PileType.Hand, player);
     }
 }
 

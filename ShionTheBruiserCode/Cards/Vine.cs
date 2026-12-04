@@ -9,10 +9,10 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
 /// Token added by the Green Chaos Emerald's Ivy passive (<see cref="Powers.EmeraldIvy"/>): Retain. Draw 1 (2) cards.
-/// Exhaust. The Ivy Burst (<see cref="EmeraldPowerIvy"/>) gives energy per Chaos Vine in the Exhaust Pile.
+/// Exhaust. The Ivy Burst (<see cref="EmeraldPowerIvy"/>) gives energy per Vine in the Exhaust Pile.
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class ChaosVine() : ShionTheBruiserCard(0, //todo : choose cost
+public class Vine() : ShionTheBruiserCard(0, //todo : choose cost
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
