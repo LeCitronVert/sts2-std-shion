@@ -2920,3 +2920,15 @@ Follow-up: Trixie's poses
 - Yellow: "spins above the card, around its center" = a Sonic-style spinning Ring centered over the card's top edge. Tell me if you meant a Ring orbiting around the card instead.
 - Blue: the sweat is 6 stacks of Come What May's (its fastest rate, ~1.5 s).
 - Grey: X is the raw damage before Block. The indicator is hidden when you don't have the challenge.
+
+## Ring gauge (2026-12-04)
+
+- [ ] In the Architect fight, each player has a straight yellow gauge above their head with "RINGS X" over its left end. It's the same length on every character, with a divider every 50 Rings. 200 Rings fill it.
+- [ ] The Rings the enemies' attack intents would use up this turn (after your Block, hit by hit) pulse red at the end of the fill. Gaining Block shrinks the red part. When the attacks would use up every Ring, the whole fill pulses.
+- [ ] Super Form: the gauge shows at 0 Rings. It turns grey with no red part while protection is turned off from the Emerald wheel.
+- [ ] Hovering the gauge shows the Rings power's tip. The gauge hides with the health bar (cutscenes, death) and is gone outside fights.
+
+**Decisions I made**
+- 200 Rings fill the gauge (`RingGauge.FullScale`). Above that it stays full and only the number goes up.
+- It's shown only on players, because only players hold Rings. It follows the same rule as the top bar counter: you have Rings, or you hold Super Form.
+- The forecast ignores Osty and anything else that cuts damage after Block, like Intangible, the same way GV's EP forecast does.

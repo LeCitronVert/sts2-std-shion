@@ -1,0 +1,235 @@
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.HoverTips;
+
+namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
+
+/// <summary>
+/// A player's Rings (<see cref="Rings"/>) as a straight yellow gauge above the head, like Gunvolt's EP gauge in the Copen
+/// and Gunvolt mod: fixed length (<see cref="FullScale"/> Rings fill it), a divider every <see cref="DividerStep"/>
+/// Rings, and the Rings the enemies' attack intents would use up this turn pulsing red at the end of the fill.
+/// Shown in a fight while they have Rings or hold Super Form (like <see cref="RingTopBar"/>); greyed while Super Form
+/// has their protection turned off. Hidden with the health bar. Visual only (polled, no side effects).
+/// </summary>
+public sealed class RingGauge
+{
+    /// <summary>Rings that fill the gauge (it stays full above that; the number still shows them all).</summary>
+    public const int FullScale = 200;
+    public const int DividerStep = 50;
+
+    private const float Length = 200f;
+    private const float Thickness = 12f;
+    private const float OutlineWidth = 3f;
+    /// <summary>Gap between the gauge's bottom and the top of the body.</summary>
+    private const float HeadGap = 28f;
+    private const float ForecastPeriod = 1.8f;
+    private const float PollInterval = 0.1f;
+
+    private static readonly Color Fill = new("ffd21a");
+    private static readonly Color FillHighlight = new("fff3a6");
+    private static readonly Color OffFill = new("9a9a9a");
+    private static readonly Color OffHighlight = new("d0d0d0");
+    private static readonly Color Outline = new("2a1e00");
+    private static readonly Color Track = new(0.12f, 0.1f, 0.04f, 0.85f);
+    private static readonly Color Forecast = new("ff1a1a");
+    private static readonly Color Divider = new(0f, 0f, 0f, 0.6f);
+
+    private readonly NCreature _node;
+    private readonly Creature _creature;
+    private readonly Node2D _root;
+    private readonly Node2D _canvas;
+    private readonly Label _label;
+
+    private float _ratio;
+    private float _forecastRatio;
+    private bool _protecting;
+    private (int Rings, int Forecast, bool Protecting)? _last;
+
+    private RingGauge(NCreature node, Rect2 bounds)
+    {
+        _node = node;
+        _creature = node.Entity;
+
+        var center = new Vector2(bounds.Position.X + bounds.Size.X / 2f, bounds.Position.Y - HeadGap - Thickness / 2f);
+        _root = new Node2D { Name = "StrifeRingGauge", Position = center, ZIndex = 5, Visible = false };
+
+        _canvas = new Node2D();
+        _canvas.Draw += Draw;
+        _root.AddChild(_canvas);
+
+        // The number, small, above the left end
+        _label = new Label
+        {
+            Size = new Vector2(120f, 20f),
+            Position = new Vector2(-Length / 2f - 4f, -Thickness / 2f - OutlineWidth - 22f),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        if (ResourceLoader.Exists("res://fonts/kreon_bold.ttf"))
+            _label.AddThemeFontOverride("font", ResourceLoader.Load<Font>("res://fonts/kreon_bold.ttf"));
+        _label.AddThemeFontSizeOverride("font_size", 15);
+        _label.AddThemeColorOverride("font_color", Colors.White);
+        _label.AddThemeColorOverride("font_outline_color", Colors.Black);
+        _label.AddThemeConstantOverride("outline_size", 5);
+        _root.AddChild(_label);
+
+        // Hover area: the bar and its number
+        var hover = new Control
+        {
+            Name = "StrifeRingGaugeHover",
+            Position = new Vector2(-Length / 2f - OutlineWidth, _label.Position.Y),
+            Size = new Vector2(Length + OutlineWidth * 2f, Thickness / 2f + OutlineWidth - _label.Position.Y),
+            MouseFilter = Control.MouseFilterEnum.Stop,
+        };
+        _root.AddChild(hover);
+        HookHoverTip(hover);
+
+        node.Visuals.AddChild(_root);
+    }
+
+    public static void Attach(NCreature node)
+    {
+        if (node.Entity is not { IsPlayer: true } || !GodotObject.IsInstanceValid(node.Visuals)) return;
+        var gauge = new RingGauge(node, new Rect2(node.Visuals.Bounds.Position, node.Visuals.Bounds.Size));
+
+        var timer = new Godot.Timer { WaitTime = PollInterval, Autostart = true };
+        timer.Timeout += gauge.Poll;
+        gauge._root.AddChild(timer);
+
+        var tree = node.GetTree();
+        tree.ProcessFrame += gauge.Animate;
+        gauge._root.TreeExiting += () => tree.ProcessFrame -= gauge.Animate;
+        gauge.Poll();
+    }
+
+    private void Poll()
+    {
+        if (!GodotObject.IsInstanceValid(_node) || !GodotObject.IsInstanceValid(_root)) return;
+        var rings = CombatManager.Instance.IsInProgress && _creature.IsAlive ? Rings.Get(_creature) : 0;
+        var shown = CombatManager.Instance.IsInProgress && _creature.IsAlive && _node.IsInteractable
+            && (rings > 0 || SuperForm.Has(_creature.Player));
+        _root.Visible = shown;
+        if (!shown) return;
+
+        var protecting = Rings.IsProtecting(_creature);
+        var forecast = protecting ? ForecastPrevented(_creature, rings) : 0;
+        var state = (rings, forecast, protecting);
+        if (_last == state) return;
+        _last = state;
+
+        _ratio = Math.Clamp(rings / (float)FullScale, 0f, 1f);
+        // The part of the fill the forecast takes, from its end, on the same scale (all of it when the Rings would run out)
+        _forecastRatio = Math.Min(_ratio, forecast / (float)FullScale);
+        _protecting = protecting;
+        _label.Text = $"RINGS {rings}";
+        _canvas.QueueRedraw();
+    }
+
+    /// <summary>
+    /// The Rings the enemies' attack intents would use up if they all hit this creature this turn: hit by hit, after its
+    /// Block, each hit's unblocked damage is prevented by the Rings left (<see cref="Rings.ModifyHpLostAfterOsty"/>).
+    /// Read-only: intents' damage previews only.
+    /// </summary>
+    private static int ForecastPrevented(Creature creature, int rings)
+    {
+        if (rings <= 0 || creature.CombatState is not { } combat) return 0;
+        var left = rings;
+        var block = creature.Block;
+        foreach (var enemy in combat.Enemies)
+        {
+            if (!enemy.IsAlive || enemy.Monster is not { } monster) continue;
+            foreach (var intent in monster.NextMove.Intents.OfType<AttackIntent>())
+            {
+                if (intent.DamageCalc == null) continue;
+                var damage = (int)intent.GetSingleDamage([creature], enemy);
+                for (var hit = 0; hit < Math.Max(1, intent.Repeats); hit++)
+                {
+                    var unblocked = Math.Max(0, damage - block);
+                    block = Math.Max(0, block - damage);
+                    left -= Math.Min(left, unblocked);
+                    if (left <= 0) return rings;
+                }
+            }
+        }
+        return rings - left;
+    }
+
+    private void Animate()
+    {
+        // Only the pulsing forecast needs redrawing every frame
+        if (_forecastRatio > 0f && GodotObject.IsInstanceValid(_canvas) && _root.Visible) _canvas.QueueRedraw();
+    }
+
+    private static float Now => Time.GetTicksMsec() / 1000f;
+
+    private static float X(float ratio) => -Length / 2f + Length * ratio;
+
+    private static Rect2 Bar(float from, float to, float top, float height) =>
+        new(X(from), top, X(to) - X(from), height);
+
+    private void Draw()
+    {
+        var top = -Thickness / 2f;
+        _canvas.DrawRect(new Rect2(-Length / 2f - OutlineWidth, top - OutlineWidth, Length + OutlineWidth * 2f,
+            Thickness + OutlineWidth * 2f), Outline);
+        _canvas.DrawRect(Bar(0f, 1f, top, Thickness), Track);
+
+        if (_ratio > 0f)
+        {
+            _canvas.DrawRect(Bar(0f, _ratio, top, Thickness), _protecting ? Fill : OffFill);
+            // A lighter streak along the top edge, like the EP gauge's
+            _canvas.DrawRect(Bar(0f, _ratio, top + Thickness * 0.12f, Thickness * 0.3f), _protecting ? FillHighlight : OffHighlight);
+
+            if (_forecastRatio > 0f)
+            {
+                var pulse = 0.5f - 0.5f * Mathf.Cos(Now * Mathf.Tau / ForecastPeriod);
+                _canvas.DrawRect(Bar(_ratio - _forecastRatio, _ratio, top, Thickness), Forecast with { A = pulse });
+            }
+        }
+
+        for (var rings = DividerStep; rings < FullScale; rings += DividerStep)
+        {
+            var x = X(rings / (float)FullScale);
+            _canvas.DrawLine(new Vector2(x, top), new Vector2(x, top + Thickness), Divider, 2f, true);
+        }
+    }
+
+    /// <remarks>Nothing touches the hover tips while the control is leaving the tree (see the EP gauge's HookHoverTip).</remarks>
+    private void HookHoverTip(Control owner)
+    {
+        bool Leaving() => !GodotObject.IsInstanceValid(owner) || !owner.IsInsideTree() || owner.IsQueuedForDeletion();
+
+        owner.MouseEntered += () =>
+        {
+            if (Leaving() || _creature.GetPower<Rings>() is not { } rings) return;
+            NHoverTipSet.CreateAndShow(owner, rings.CreateGaugeHoverTip())
+                ?.SetGlobalPosition(owner.GlobalPosition + new Vector2(owner.Size.X + 12f, 0f));
+        };
+        owner.MouseExited += () =>
+        {
+            if (!Leaving()) NHoverTipSet.Remove(owner);
+        };
+        owner.TreeExiting += () => Callable.From(() => NHoverTipSet.Remove(owner)).CallDeferred();
+    }
+}
+
+[HarmonyPatch(typeof(NCreature), nameof(NCreature._Ready))]
+public static class RingGaugePatch
+{
+    [HarmonyPostfix]
+    public static void Postfix(NCreature __instance)
+    {
+        if (__instance.Entity is not { IsPlayer: true } || __instance.Visuals == null) return;
+        if (__instance.Visuals.IsNodeReady())
+        {
+            RingGauge.Attach(__instance);
+            return;
+        }
+        __instance.Visuals.Connect(Node.SignalName.Ready, Callable.From(() => RingGauge.Attach(__instance)),
+            (uint)GodotObject.ConnectFlags.OneShot);
+    }
+}

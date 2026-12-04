@@ -23,7 +23,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// Rings only last for the fight: whatever is left when a fight is won becomes Gold (<see cref="RingsToGoldSingleton"/>).
 /// Since 2026-11-30 they're only gained in the Act 4 Architect fight: his starting Rings, damaging him, and the Chaos
 /// Emeralds' Act 4 shrine. (Emerald Powers, Elite / Boss hits and the Yellow Emerald no longer give any.)
-/// Shown in the top bar (<see cref="RingTopBar"/>) and on the health bar (<see cref="RingHealthBarPatch"/>).
+/// Shown in the top bar (<see cref="RingTopBar"/>), as a gauge above the head (<see cref="RingGauge"/>) and on the health bar (<see cref="RingHealthBarPatch"/>).
 /// </summary>
 public sealed class Rings : ShionTheBruiserPower
 {
@@ -42,6 +42,14 @@ public sealed class Rings : ShionTheBruiserPower
     /// <summary>Whether this creature's Rings protect it right now (logic and visuals).</summary>
     public static bool IsProtecting(Creature creature) =>
         creature.IsAlive && Get(creature) > 0 && creature.GetPower<SuperFormPower>() is not { ProtectionOn: false };
+
+    /// <summary>The Rings gauge's hover tip (<see cref="RingGauge"/>), with the current amount.</summary>
+    public HoverTip CreateGaugeHoverTip()
+    {
+        var description = SmartDescription;
+        DynamicVars.AddTo(description);
+        return new HoverTip(this, description.GetFormattedText(), true);
+    }
 
     public static async Task Gain(PlayerChoiceContext choiceContext, Creature creature, decimal amount)
     {

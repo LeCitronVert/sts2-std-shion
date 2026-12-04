@@ -18,6 +18,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// Rings visuals (<see cref="Rings"/>):
 /// <list type="bullet">
 /// <item>A Rings counter next to the top bar's Gold (<see cref="RingTopBar"/>).</item>
+/// <item>A yellow Rings gauge above the head, with the Rings the enemies' attacks would use up pulsing red (<see cref="RingGauge"/>).</item>
 /// <item>A yellow segment from the left of the health bar shows how much damage the Rings can still absorb (full when
 /// you have at least your Max HP in Rings).</item>
 /// </list>
