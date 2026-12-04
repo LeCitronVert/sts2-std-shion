@@ -384,7 +384,12 @@ public sealed class StrifeArchitect : CustomMonsterModel
     /// <summary>The next emeralds of the shuffled order the players still miss (never the one on his staff).</summary>
     private List<ChaosEmeraldColor> TakeBossColors(int round)
     {
-        _colorOrder ??= Shuffled(ChaosEmeraldHelper.AllColors.Where(c => c != ArchitectEmerald));
+        if (_colorOrder == null)
+        {
+            // The first boss always carries the FirstBossEmerald; the others come in a random order
+            _colorOrder = Shuffled(ChaosEmeraldHelper.AllColors.Where(c => c != ArchitectEmerald && c != FirstBossEmerald));
+            if (FirstBossEmerald != ArchitectEmerald) _colorOrder.Insert(0, FirstBossEmerald);
+        }
         var count = round < EmeraldsPerBoss.Count ? EmeraldsPerBoss[round] : 0;
         var colors = new List<ChaosEmeraldColor>();
         while (colors.Count < count && _nextColor < _colorOrder.Count)

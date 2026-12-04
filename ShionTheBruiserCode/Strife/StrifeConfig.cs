@@ -38,6 +38,9 @@ public static class StrifeConfig
     /// <summary>The emerald the Architect keeps on his staff (its challenge is on him) until his first angry bar is emptied.</summary>
     public const ChaosEmeraldColor ArchitectEmerald = ChaosEmeraldColor.Red;
 
+    /// <summary>The emerald always handed to his first boss (the first challenge); the rest are shuffled.</summary>
+    public const ChaosEmeraldColor FirstBossEmerald = ChaosEmeraldColor.Blue;
+
     /// <summary>
     /// From this round on (0-based), every <see cref="EliteEveryTurns"/>th turn of a summon phase he summons the next elite
     /// of this list (it loops) instead of defending. Round 0 (Act 1 boss): he only defends.
