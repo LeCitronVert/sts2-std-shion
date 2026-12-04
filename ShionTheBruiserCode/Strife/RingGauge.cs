@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.ValueProps;
+using ShionTheBruiser.ShionTheBruiserCode.Extensions;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
@@ -15,7 +16,9 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// A player's Rings (<see cref="Rings"/>) as a straight yellow gauge above the head, like Gunvolt's EP gauge in the Copen
 /// and Gunvolt mod: fixed length, its max the higher of <see cref="MinScale"/> and the current Rings (so it's full from
 /// <see cref="MinScale"/> Rings up), a divider every <see cref="DividerStep"/> Rings on that scale (none past <see cref="MaxDividers"/> of them), and the Rings the
-/// enemies' attack intents would use up this turn pulsing red at the end of the fill.
+/// enemies' attack intents would use up this turn pulsing red at the end of the fill. A pixel-art "RINGS" title
+/// (<c>ui/ring_title.png</c>) sits above its left end, and the count, in pixel-art digits (<c>ui/ring_digits.png</c>),
+/// to the right of the gauge.
 /// Shown in a fight while they have Rings or hold Super Form (like <see cref="RingTopBar"/>); greyed while Super Form
 /// has their protection turned off. Hidden with the health bar. Visual only (polled, no side effects).
 /// </summary>
@@ -34,6 +37,18 @@ public sealed class RingGauge
     private const float HeadGap = 28f;
     private const float ForecastPeriod = 1.8f;
     private const float PollInterval = 0.1f;
+    /// <summary>Height of the "RINGS" title above the gauge's left end.</summary>
+    private const float TitleHeight = 22f;
+    private const float TitleGap = 4f;
+    /// <summary>The digit atlas: 0-9 left to right, each <see cref="DigitWidth"/> x <see cref="DigitHeight"/> texels.</summary>
+    private const int DigitWidth = 8;
+    private const int DigitHeight = 11;
+    private const float DigitScale = 2f;
+    /// <summary>Gap between the gauge's right end (outline included) and the count.</summary>
+    private const float NumberGap = 6f;
+
+    private static readonly string TitlePath = "ui/ring_title.png".ImagePath();
+    private static readonly string DigitsPath = "ui/ring_digits.png".ImagePath();
 
     private static readonly Color Fill = new("ffd21a");
     private static readonly Color FillHighlight = new("fff3a6");
@@ -48,7 +63,11 @@ public sealed class RingGauge
     private readonly Creature _creature;
     private readonly Node2D _root;
     private readonly Node2D _canvas;
-    private readonly Label _label;
+    /// <summary>Only when the digit atlas is missing.</summary>
+    private readonly Label? _label;
+    private readonly Texture2D? _digits;
+    private readonly Control _hover;
+    private readonly float _hoverBaseWidth;
 
     private int _rings;
     private int _forecast;
@@ -68,32 +87,63 @@ public sealed class RingGauge
         _canvas.Draw += Draw;
         _root.AddChild(_canvas);
 
-        // The number, small, above the left end
-        _label = new Label
+        // The "RINGS" title above the left end (pixel art, scaled down)
+        var titleBottom = -Thickness / 2f - OutlineWidth - TitleGap;
+        var titleWidth = 0f;
+        if (ResourceLoader.Exists(TitlePath))
         {
-            Size = new Vector2(120f, 20f),
-            Position = new Vector2(-Length / 2f - 4f, -Thickness / 2f - OutlineWidth - 22f),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        if (ResourceLoader.Exists("res://fonts/kreon_bold.ttf"))
-            _label.AddThemeFontOverride("font", ResourceLoader.Load<Font>("res://fonts/kreon_bold.ttf"));
-        _label.AddThemeFontSizeOverride("font_size", 15);
-        _label.AddThemeColorOverride("font_color", Colors.White);
-        _label.AddThemeColorOverride("font_outline_color", Colors.Black);
-        _label.AddThemeConstantOverride("outline_size", 5);
-        _root.AddChild(_label);
+            var texture = GD.Load<Texture2D>(TitlePath);
+            var scale = TitleHeight / texture.GetHeight();
+            titleWidth = texture.GetWidth() * scale;
+            _root.AddChild(new Sprite2D
+            {
+                Name = "StrifeRingGaugeTitle",
+                Texture = texture,
+                Centered = false,
+                Scale = new Vector2(scale, scale),
+                Position = new Vector2(-Length / 2f - OutlineWidth, titleBottom - TitleHeight),
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            });
+        }
 
-        // Hover area: the bar and its number
-        var hover = new Control
+        // The count right of the gauge, in pixel-art digits drawn with the bar (a plain label if the atlas is missing)
+        if (ResourceLoader.Exists(DigitsPath))
+        {
+            _digits = GD.Load<Texture2D>(DigitsPath);
+            _canvas.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+        }
+        else
+        {
+            _label = new Label
+            {
+                Size = new Vector2(120f, TitleHeight),
+                Position = new Vector2(Length / 2f + OutlineWidth + NumberGap, -TitleHeight / 2f),
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            if (ResourceLoader.Exists("res://fonts/kreon_bold.ttf"))
+                _label.AddThemeFontOverride("font", ResourceLoader.Load<Font>("res://fonts/kreon_bold.ttf"));
+            _label.AddThemeFontSizeOverride("font_size", 18);
+            _label.AddThemeColorOverride("font_color", Colors.White);
+            _label.AddThemeColorOverride("font_outline_color", Colors.Black);
+            _label.AddThemeConstantOverride("outline_size", 5);
+            _root.AddChild(_label);
+        }
+
+        // Hover area: the title, the bar and its number (widened to the number in Poll)
+        var hoverTop = titleWidth > 0f ? titleBottom - TitleHeight : Math.Min(-TitleHeight / 2f, -Thickness / 2f - OutlineWidth);
+        var hoverBottom = Math.Max(Thickness / 2f + OutlineWidth, DigitHeight * DigitScale / 2f);
+        _hoverBaseWidth = Length + OutlineWidth * 2f;
+        _hover = new Control
         {
             Name = "StrifeRingGaugeHover",
-            Position = new Vector2(-Length / 2f - OutlineWidth, _label.Position.Y),
-            Size = new Vector2(Length + OutlineWidth * 2f, Thickness / 2f + OutlineWidth - _label.Position.Y),
+            Position = new Vector2(-Length / 2f - OutlineWidth, hoverTop),
+            Size = new Vector2(_hoverBaseWidth, hoverBottom - hoverTop),
             MouseFilter = Control.MouseFilterEnum.Stop,
         };
-        _root.AddChild(hover);
-        HookHoverTip(hover);
+        _root.AddChild(_hover);
+        HookHoverTip(_hover);
 
         node.Visuals.AddChild(_root);
     }
@@ -133,7 +183,13 @@ public sealed class RingGauge
         _forecast = Math.Min(rings, forecast);
         _scale = Math.Max(MinScale, rings);
         _protecting = protecting;
-        _label.Text = $"RINGS {rings}";
+        var numberWidth = _digits != null ? rings.ToString().Length * DigitWidth * DigitScale : 0f;
+        if (_label != null)
+        {
+            _label.Text = rings.ToString();
+            numberWidth = _label.GetMinimumSize().X;
+        }
+        _hover.Size = _hover.Size with { X = _hoverBaseWidth + NumberGap + numberWidth };
         _canvas.QueueRedraw();
     }
 
@@ -194,6 +250,8 @@ public sealed class RingGauge
 
     private void Draw()
     {
+        DrawNumber();
+
         var top = -Thickness / 2f;
         _canvas.DrawRect(new Rect2(-Length / 2f - OutlineWidth, top - OutlineWidth, Length + OutlineWidth * 2f,
             Thickness + OutlineWidth * 2f), Outline);
@@ -220,6 +278,21 @@ public sealed class RingGauge
         {
             var x = X(rings / (float)_scale);
             _canvas.DrawLine(new Vector2(x, top), new Vector2(x, top + Thickness), Divider, 2f, true);
+        }
+    }
+
+    /// <summary>The count right of the gauge, vertically centred on it, one atlas cell per digit.</summary>
+    private void DrawNumber()
+    {
+        if (_digits == null) return;
+        var x = Length / 2f + OutlineWidth + NumberGap;
+        var y = -DigitHeight * DigitScale / 2f;
+        foreach (var digit in _rings.ToString())
+        {
+            _canvas.DrawTextureRectRegion(_digits,
+                new Rect2(x, y, DigitWidth * DigitScale, DigitHeight * DigitScale),
+                new Rect2((digit - '0') * DigitWidth, 0, DigitWidth, DigitHeight));
+            x += DigitWidth * DigitScale;
         }
     }
 
