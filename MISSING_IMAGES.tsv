@@ -215,3 +215,4 @@ Placeholder C (Act 4 shrine)	Relic	Act 4	A Chaos Emerald over a relic and potion
 Placeholder A (Act 4 shrine) outline	Relic	Act 4			StrifeShrineRings uses the Ring icon (ui/ring.png); no outline
 Perfected Design	Power	Act 4 (Architect)	A glowing blueprint or a flawless geometric crystal, dark grey with gold lines		On every Architect summon; currently borrows ring_bounty.png
 TODO (DreamersTodo1Epoch)	Epoch	Dreamers	Beating the Act 4 Architect (story not written yet; uses the placeholder portrait for now)		
+Emerald Power (Architect intent)	Intent	Act 4	A shadowed Chaos Emerald wrapped in a fiery aura		Generated placeholder in images/ui/intents/emerald_power.png (128x128, still image)

@@ -36,7 +36,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <item>Summon phase: he summons the round's boss (<see cref="StrifeConfig.BossCycle"/>) and gives it
 /// <see cref="StrifeConfig.EmeraldsPerBoss"/> emeralds (their challenges are on while it fights, see <see cref="EmeraldBearer"/>);
 /// they're shown in the middle of the room. Then he defends every turn (from the 2nd round, every other turn he summons an
-/// elite instead). His health bar shows up from the turn after the summon (<see cref="StrifeConfig.SummonBarHp"/>); he
+/// elite instead), and every <see cref="StrifeConfig.EmeraldPowerEveryTurns"/>th turn the boss's Emerald Challenges gain a stack
+/// (<see cref="EmeraldPowerIntent"/>). His health bar shows up from the turn after the summon (<see cref="StrifeConfig.SummonBarHp"/>); he
 /// takes <see cref="StrifeConfig.DamageTakenWhileSummons"/> damage while his summons fight (<see cref="FieldExperiment"/>).</item>
 /// <item>The boss beaten or that bar emptied: his summons vanish, the boss's emeralds go back to the players, his bar
 /// disappears and he powers up next (<see cref="StrifeConfig.AngryStrength"/>), with his angry bar
@@ -219,6 +220,8 @@ public sealed class StrifeArchitect : CustomMonsterModel
     private MoveState _summonBoss = null!;
     private MoveState _defend = null!;
     private MoveState _summonElite = null!;
+    private MoveState _defendEmpowered = null!;
+    private MoveState _summonEliteEmpowered = null!;
     private MoveState _powerUp = null!;
     private MoveState _angryAttack = null!;
     private MoveState _defeated = null!;
@@ -228,12 +231,14 @@ public sealed class StrifeArchitect : CustomMonsterModel
         _summonBoss = new MoveState("SUMMON", SummonBossMove, new SummonIntent(), new DefendIntent());
         _defend = new MoveState("DEFEND", DefendMove, new DefendIntent());
         _summonElite = new MoveState("SUMMON_ELITE", SummonEliteMove, new SummonIntent());
+        _defendEmpowered = new MoveState("DEFEND_EMERALD_POWER", DefendEmpoweredMove, new DefendIntent(), new EmeraldPowerIntent());
+        _summonEliteEmpowered = new MoveState("SUMMON_ELITE_EMERALD_POWER", SummonEliteEmpoweredMove, new SummonIntent(), new EmeraldPowerIntent());
         _powerUp = new MoveState("POWER_UP", PowerUpMove, new BuffIntent());
         _angryAttack = new MoveState("ANGRY_ATTACK", AngryAttackMove, new ArchitectAttackIntent(() => AngryHitDamage, () => AngryHits));
         _defeated = new MoveState("DEFEATED", DefeatedMove, new UnknownIntent());
 
         var decide = new ConditionalBranchState(DecideId);
-        List<MonsterState> states = [_summonBoss, _defend, _summonElite, _powerUp, _angryAttack, _defeated, decide];
+        List<MonsterState> states = [_summonBoss, _defend, _summonElite, _defendEmpowered, _summonEliteEmpowered, _powerUp, _angryAttack, _defeated, decide];
         foreach (var move in states.OfType<MoveState>())
         {
             var captured = move;
@@ -251,8 +256,21 @@ public sealed class StrifeArchitect : CustomMonsterModel
         FightPhase.NeedBoss => NextBossIndex < BossCycle.Count ? _summonBoss : _defeated,
         FightPhase.PowerUp => _powerUp,
         FightPhase.Angry => _angryAttack,
-        _ => EliteTurn ? _summonElite : _defend,
+        _ => (EliteTurn, EmeraldPowerTurn) switch
+        {
+            (true, true) => _summonEliteEmpowered,
+            (true, false) => _summonElite,
+            (false, true) => _defendEmpowered,
+            _ => _defend,
+        },
     };
+
+    /// <summary>
+    /// Every <see cref="StrifeConfig.EmeraldPowerEveryTurns"/>th turn of a summon phase (on top of his defend or elite
+    /// summon), while the boss still carries emeralds.
+    /// </summary>
+    private bool EmeraldPowerTurn => EmeraldPowerEveryTurns > 0 && (_summonTurns + 1) % EmeraldPowerEveryTurns == 0
+                                     && (_bossColors?.Any(Seized.Contains) ?? false);
 
     /// <summary>From <see cref="StrifeConfig.ElitesFromRound"/>, every other turn of a summon phase is an elite summon.</summary>
     private bool EliteTurn => Round >= ElitesFromRound && EliteCycle.Count > 0
@@ -410,6 +428,49 @@ public sealed class StrifeArchitect : CustomMonsterModel
     {
         _summonTurns++;
         await GainSelfBlock();
+    }
+
+    private async Task DefendEmpoweredMove(IReadOnlyList<Creature> targets)
+    {
+        await DefendMove(targets);
+        await EmeraldPowerMove();
+    }
+
+    private async Task SummonEliteEmpoweredMove(IReadOnlyList<Creature> targets)
+    {
+        await SummonEliteMove(targets);
+        await EmeraldPowerMove();
+    }
+
+    /// <summary>
+    /// Emerald Power: each Emerald Challenge of the emeralds the current boss carries gains 1 stack (on players, or on
+    /// enemies for Purple). Red's challenge (Ritual) gains 1 on his summons that have it, not on him.
+    /// </summary>
+    private async Task EmeraldPowerMove()
+    {
+        if (!CombatState.IsLiveCombat() || Phase != FightPhase.Summons || _bossColors == null) return;
+        var colors = _bossColors.Where(Seized.Contains).ToList();
+        if (colors.Count == 0) return;
+        await CreatureCmd.TriggerAnim(Creature, "Cast", 0.3f);
+        var context = new ThrowingPlayerChoiceContext();
+        foreach (var color in colors)
+        {
+            if (color == ChaosEmeraldColor.Red)
+            {
+                foreach (var summon in CombatState.Enemies.Where(e => e != Creature && e.IsAlive && e.HasPower<RitualPower>()).ToList())
+                {
+                    await PowerCmd.Apply<RitualPower>(context, summon, EmeraldPowerStacks, Creature, null);
+                }
+                continue;
+            }
+            foreach (var creature in CombatState.Creatures.Where(c => c.IsAlive).ToList())
+            {
+                foreach (var challenge in creature.Powers.OfType<EmeraldChallengePower>().Where(c => c.Color == color).ToList())
+                {
+                    await PowerCmd.ModifyAmount(context, challenge, EmeraldPowerStacks, Creature, null);
+                }
+            }
+        }
     }
 
     private async Task SummonEliteMove(IReadOnlyList<Creature> _)

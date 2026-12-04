@@ -48,6 +48,14 @@ public static class StrifeConfig
     public const int ElitesFromRound = 1;
     public const int EliteEveryTurns = 2;
 
+    /// <summary>
+    /// Emerald Power (since 2026-12-04): every <see cref="EmeraldPowerEveryTurns"/>th turn of a summon phase (counted from
+    /// the turn after the summon, on top of his defend or elite summon), each Emerald Challenge of the boss's emeralds
+    /// gains <see cref="EmeraldPowerStacks"/>.
+    /// </summary>
+    public const int EmeraldPowerEveryTurns = 2;
+    public const int EmeraldPowerStacks = 1;
+
     public static readonly IReadOnlyList<Func<EncounterModel>> EliteCycle =
     [
         ModelDb.Encounter<BygoneEffigyElite>, ModelDb.Encounter<ByrdonisElite>,
@@ -76,7 +84,7 @@ public static class StrifeConfig
     public const int SummonBarHp = 450;
 
     /// <summary>His health bar when he's angry, per round.</summary>
-    public static readonly IReadOnlyList<int> AngryBarHp = [2000, 3000 /*todo : choose value*/, 4000];
+    public static readonly IReadOnlyList<int> AngryBarHp = [1000, 3000 /*todo : choose value*/, 4000];
 
     public const decimal BarHpPerExtraPlayer = 0.5m;
 
