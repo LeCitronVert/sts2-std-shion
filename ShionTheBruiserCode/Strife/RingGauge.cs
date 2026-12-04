@@ -1,25 +1,31 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
+using MegaCrit.Sts2.Core.ValueProps;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
 /// A player's Rings (<see cref="Rings"/>) as a straight yellow gauge above the head, like Gunvolt's EP gauge in the Copen
-/// and Gunvolt mod: fixed length (<see cref="FullScale"/> Rings fill it), a divider every <see cref="DividerStep"/>
-/// Rings, and the Rings the enemies' attack intents would use up this turn pulsing red at the end of the fill.
+/// and Gunvolt mod: fixed length, its max the higher of <see cref="MinScale"/> and the current Rings (so it's full from
+/// <see cref="MinScale"/> Rings up), a divider every <see cref="DividerStep"/> Rings on that scale (none past <see cref="MaxDividers"/> of them), and the Rings the
+/// enemies' attack intents would use up this turn pulsing red at the end of the fill.
 /// Shown in a fight while they have Rings or hold Super Form (like <see cref="RingTopBar"/>); greyed while Super Form
 /// has their protection turned off. Hidden with the health bar. Visual only (polled, no side effects).
 /// </summary>
 public sealed class RingGauge
 {
-    /// <summary>Rings that fill the gauge (it stays full above that; the number still shows them all).</summary>
-    public const int FullScale = 200;
+    /// <summary>The gauge's max when the Rings are below it; above it the max is the Rings themselves.</summary>
+    public const int MinScale = 100;
     public const int DividerStep = 50;
+    /// <summary>More dividers than this and none are drawn.</summary>
+    public const int MaxDividers = 20;
 
     private const float Length = 200f;
     private const float Thickness = 12f;
@@ -44,8 +50,9 @@ public sealed class RingGauge
     private readonly Node2D _canvas;
     private readonly Label _label;
 
-    private float _ratio;
-    private float _forecastRatio;
+    private int _rings;
+    private int _forecast;
+    private int _scale = MinScale;
     private bool _protecting;
     private (int Rings, int Forecast, bool Protecting)? _last;
 
@@ -121,9 +128,10 @@ public sealed class RingGauge
         if (_last == state) return;
         _last = state;
 
-        _ratio = Math.Clamp(rings / (float)FullScale, 0f, 1f);
+        _rings = rings;
         // The part of the fill the forecast takes, from its end, on the same scale (all of it when the Rings would run out)
-        _forecastRatio = Math.Min(_ratio, forecast / (float)FullScale);
+        _forecast = Math.Min(rings, forecast);
+        _scale = Math.Max(MinScale, rings);
         _protecting = protecting;
         _label.Text = $"RINGS {rings}";
         _canvas.QueueRedraw();
@@ -145,7 +153,7 @@ public sealed class RingGauge
             foreach (var intent in monster.NextMove.Intents.OfType<AttackIntent>())
             {
                 if (intent.DamageCalc == null) continue;
-                var damage = (int)intent.GetSingleDamage([creature], enemy);
+                var damage = SingleDamage(intent, creature, enemy);
                 for (var hit = 0; hit < Math.Max(1, intent.Repeats); hit++)
                 {
                     var unblocked = Math.Max(0, damage - block);
@@ -158,10 +166,23 @@ public sealed class RingGauge
         return rings - left;
     }
 
+    /// <summary>
+    /// One hit of the intent against this creature. Like <see cref="AttackIntent.GetSingleDamage"/>, but with this creature
+    /// as the target (that one always uses the local player, which is wrong for a teammate's gauge).
+    /// </summary>
+    private static int SingleDamage(AttackIntent intent, Creature target, Creature dealer)
+    {
+        var damage = intent.DamageCalc!();
+        if (target.Player is { } player)
+            damage = Hook.ModifyDamage(player.RunState, target.CombatState, target, dealer, damage, ValueProp.Move, null,
+                null, ModifyDamageHookType.All, CardPreviewMode.None, out _);
+        return Math.Max(0, (int)damage);
+    }
+
     private void Animate()
     {
         // Only the pulsing forecast needs redrawing every frame
-        if (_forecastRatio > 0f && GodotObject.IsInstanceValid(_canvas) && _root.Visible) _canvas.QueueRedraw();
+        if (_forecast > 0 && GodotObject.IsInstanceValid(_canvas) && _root.Visible) _canvas.QueueRedraw();
     }
 
     private static float Now => Time.GetTicksMsec() / 1000f;
@@ -178,22 +199,26 @@ public sealed class RingGauge
             Thickness + OutlineWidth * 2f), Outline);
         _canvas.DrawRect(Bar(0f, 1f, top, Thickness), Track);
 
-        if (_ratio > 0f)
+        if (_rings > 0)
         {
-            _canvas.DrawRect(Bar(0f, _ratio, top, Thickness), _protecting ? Fill : OffFill);
+            var ratio = _rings / (float)_scale;
+            _canvas.DrawRect(Bar(0f, ratio, top, Thickness), _protecting ? Fill : OffFill);
             // A lighter streak along the top edge, like the EP gauge's
-            _canvas.DrawRect(Bar(0f, _ratio, top + Thickness * 0.12f, Thickness * 0.3f), _protecting ? FillHighlight : OffHighlight);
+            _canvas.DrawRect(Bar(0f, ratio, top + Thickness * 0.12f, Thickness * 0.3f), _protecting ? FillHighlight : OffHighlight);
 
-            if (_forecastRatio > 0f)
+            if (_forecast > 0)
             {
                 var pulse = 0.5f - 0.5f * Mathf.Cos(Now * Mathf.Tau / ForecastPeriod);
-                _canvas.DrawRect(Bar(_ratio - _forecastRatio, _ratio, top, Thickness), Forecast with { A = pulse });
+                _canvas.DrawRect(Bar((_rings - _forecast) / (float)_scale, ratio, top, Thickness), Forecast with { A = pulse });
             }
         }
 
-        for (var rings = DividerStep; rings < FullScale; rings += DividerStep)
+        // Hidden when there would be too many of them to read (they'd just blacken the bar)
+        var dividers = (_scale - 1) / DividerStep;
+        if (dividers > MaxDividers) return;
+        for (var rings = DividerStep; rings < _scale; rings += DividerStep)
         {
-            var x = X(rings / (float)FullScale);
+            var x = X(rings / (float)_scale);
             _canvas.DrawLine(new Vector2(x, top), new Vector2(x, top + Thickness), Divider, 2f, true);
         }
     }
