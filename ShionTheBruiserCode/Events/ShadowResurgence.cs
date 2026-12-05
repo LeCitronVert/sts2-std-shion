@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Encounters;
+using ShionTheBruiser.ShionTheBruiserCode.Patches;
 using ShionTheBruiser.ShionTheBruiserCode.Relics;
 using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
@@ -29,7 +30,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Events;
 /// </summary>
 public sealed class ShadowResurgence : DreamersEventModel
 {
-    private const string GoldKey = "Gold";
+    private const string GoldKey = "LetHerGold";
 
     private enum Pov { Shion, Dreamer, Other }
 
@@ -70,13 +71,21 @@ public sealed class ShadowResurgence : DreamersEventModel
 
     public override LocString InitialDescription => Page("INITIAL");
 
-    protected override IReadOnlyList<EventOption> GenerateInitialOptions() =>
-    [
-        new(this, LetHerTakeItOut, $"{Id.Entry}.pages.INITIAL.options.LET_HER",
-            [..HoverTipFactory.FromRelic<AbbyTheAbsol>(), ..HoverTipFactory.FromRelic<MasterBall>()]),
-        new(this, TryToExhaustHer, $"{Id.Entry}.pages.INITIAL.options.EXHAUST",
-            [..HoverTipFactory.FromRelic<AbbyTheMegaAbsol>(), ..HoverTipFactory.FromRelic<MasterBall>()]),
-    ];
+    /// <summary>Singleplayer: the only player is a Shion (see IsAllowed), so nothing about other players shows.</summary>
+    private bool IsSolo => Owner is { } p && p.RunState.Players.Count <= 1;
+
+    protected override IReadOnlyList<EventOption> GenerateInitialOptions()
+    {
+        var solo = IsSolo;
+        IEnumerable<IHoverTip> masterBall = solo ? [] : HoverTipFactory.FromRelic<MasterBall>();
+        return
+        [
+            new(this, LetHerTakeItOut, $"{Id.Entry}.pages.INITIAL.options.{(solo ? "LET_HER_SOLO" : "LET_HER")}",
+                [..HoverTipFactory.FromRelic<AbbyTheAbsol>(), ..masterBall]),
+            new(this, TryToExhaustHer, $"{Id.Entry}.pages.INITIAL.options.EXHAUST",
+                [..HoverTipFactory.FromRelic<AbbyTheMegaAbsol>(), ..masterBall]),
+        ];
+    }
 
     private async Task LetHerTakeItOut()
     {
@@ -141,7 +150,7 @@ public sealed class ShadowResurgence : DreamersEventModel
         rewards.Add(new PotionReward(ModelDb.Potion<RegenPotion>().ToMutable(), player));
 
         if (combatRoom.ExtraRewards.TryGetValue(player, out var extras)) rewards.AddRange(extras);
-        await RewardsCmd.OfferCustom(player, rewards);
+        await RescuedRewardsHeaderPatch.Offer(player, () => RewardsCmd.OfferCustom(player, rewards));
     }
 
     private static async Task ObtainMasterBall(Player player)

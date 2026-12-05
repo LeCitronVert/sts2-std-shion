@@ -230,10 +230,10 @@ public class GentildonnasChallenge : ShionTheBruiserRelic, IHiddenRelic
             _ => 0m,
         }));
 
-        var color = progress.Fulfilled ? "[green]" : "[red]";
+        // The color tag is opened and closed here so the pair always matches (red/green close with [/red]/[/green])
+        var color = progress.Fulfilled ? "green" : "red";
         var status = new LocString("relics", $"{Id.Entry}.{(progress.IsComparison ? "progressMp" : "progress")}");
-        status.Add(new StringVar("Color", color));
-        status.Add(new DynamicVar("Value", progress.Value));
+        status.Add(new StringVar("Value", $"[{color}]{progress.Value:0}[/{color}]"));
         status.Add(new DynamicVar("Goal", progress.Goal));
         status.Add(new DynamicVar("Best", progress.BestTeammate));
 

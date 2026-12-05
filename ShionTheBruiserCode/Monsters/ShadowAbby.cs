@@ -20,8 +20,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Monsters;
 /// Abby's visuals with a purple Super Form-like aura. Infinite HP (<see cref="ShadowResurgencePower"/>), Super Luck.
 /// Three turns, like the Battleworn Dummy, but she attacks (damage by act):
 /// Turn 1: 2/4/5 x4. Turn 2: 4/6/8 x2. Turn 3: 13/15/17.
-/// After her third attack her aura fades, she comes up to the players and hops: "Rescued!", and she leaves (the fight
-/// is won, <see cref="ShadowAbbyEncounter.Rescued"/>).
+/// After her third attack her aura fades, she walks up to the nearest player creature and hops, and she leaves (the fight is won:
+/// "Rescued!" on the rewards screen, <see cref="ShadowAbbyEncounter.Rescued"/>).
 /// </summary>
 public class ShadowAbby : CustomMonsterModel
 {
@@ -49,10 +49,13 @@ public class ShadowAbby : CustomMonsterModel
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var act = ActIndex;
-        var first = new MoveState(FirstMoveId, targets => Attack(FirstDamage[act], FirstHits), new MultiAttackIntent(FirstDamage[act], FirstHits));
-        var second = new MoveState(SecondMoveId, targets => Attack(SecondDamage[act], SecondHits), new MultiAttackIntent(SecondDamage[act], SecondHits));
-        var last = new MoveState(LastMoveId, LastMove, new SingleAttackIntent(LastDamage[act]));
+        // The game also builds this on the template monster (asset preloading), before Creature is set:
+        // the act is only read lazily, once she's in combat.
+        var first = new MoveState(FirstMoveId, targets => Attack(FirstDamage[ActIndex], FirstHits),
+            new LazyMultiAttackIntent(() => FirstDamage[ActIndex], FirstHits));
+        var second = new MoveState(SecondMoveId, targets => Attack(SecondDamage[ActIndex], SecondHits),
+            new LazyMultiAttackIntent(() => SecondDamage[ActIndex], SecondHits));
+        var last = new MoveState(LastMoveId, LastMove, new SingleAttackIntent(() => LastDamage[ActIndex]));
         first.FollowUpState = second;
         second.FollowUpState = last;
         last.FollowUpState = last;
@@ -88,25 +91,33 @@ public class ShadowAbby : CustomMonsterModel
         await Rescue();
     }
 
-    /// <summary>She's herself again: the aura fades, she comes up to the players and hops, then the fight is won.</summary>
+    /// <summary>She's herself again: the aura fades, she walks up to the nearest player creature and hops, then the fight is won (the rewards screen reads "Rescued!", Patches/RescuedRewardsHeaderPatch.cs).</summary>
     private async Task Rescue()
     {
         if (CombatState.Encounter is ShadowAbbyEncounter encounter) encounter.Rescued = true;
 
         ShadowAbbyVisuals.Rescued(Creature);
         await Cmd.Wait(1.6f);
-        ProcurorVisuals.Message(new LocString("monsters", $"{Id.Entry}.RESCUED").GetFormattedText());
-        await Cmd.Wait(1.2f);
 
         await CreatureCmd.Escape(Creature);
         await CombatManager.Instance.CheckWinCondition();
     }
 
+    /// <summary>MultiAttackIntent whose per-hit damage is read when shown, not when built.</summary>
+    private sealed class LazyMultiAttackIntent : MultiAttackIntent
+    {
+        public LazyMultiAttackIntent(Func<decimal> damage, int repeat) : base(0, repeat) => DamageCalc = damage;
+    }
+
     public override NCreatureVisuals? CreateCustomVisuals()
     {
-        var visuals = NodeFactory<NCreatureVisuals>.CreateFromScene(Path.Join(MainFile.ResPath, "scenes", "abby_monster.tscn"));
-        // Abby's sprite faces right (she's normally a pet): as an enemy she faces the players
-        if (visuals?.GetNodeOrNull<AnimatedSprite2D>("%Visuals") is { } sprite) sprite.FlipH = true;
+        var visuals = AbbyVisuals.Create();
+        if (visuals == null || AbbyVisuals.Sprite(visuals) is not { } sprite) return visuals;
+        // Abby's sprite faces right (she's normally a pet): as an enemy she faces the players, centered on her spot,
+        // and lunges towards them (left)
+        sprite.FlipH = true;
+        AbbyVisuals.RemapX(sprite, x => AbbyVisuals.RestX - x);
+        AbbyVisuals.StandOnGround(visuals, sprite);
         return visuals;
     }
 }

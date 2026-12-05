@@ -319,7 +319,7 @@
   "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.challenges.GUTS_MP": "Lose more HP than any teammate.",
   "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.challenges.WIT": "Gain buffs and apply debuffs, at least [blue]{Goal}[/blue] in total.",
   "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.challenges.WIT_MP": "Apply more debuffs and gain more buffs than any teammate.",
-  "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.progress": "Progress: {Color}{Value}[/color] / {Goal}",
-  "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.progressMp": "You: {Color}{Value}[/color]. Best teammate: {Best}.",
+  "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.progress": "Progress: {Value} / {Goal}",
+  "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.progressMp": "You: {Value}. Best teammate: {Best}.",
   "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.reward": "Reward: [gold]Generous Rewards[/gold] (a [gold]Rare[/gold] card reward, [gold]{Gold} Gold[/gold], a random [gold]Rare[/gold] potion and a random relic)."
 }

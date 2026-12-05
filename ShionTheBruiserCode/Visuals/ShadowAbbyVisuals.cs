@@ -8,13 +8,14 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Visuals;
 
 /// <summary>
 /// Shadow Abby (Monsters/ShadowAbby.cs): Super Form's aura and glow in purple while she's a Shadow Pokémon; when
-/// she's rescued the aura fades, she walks up to the players and hops a few times. Purely visual.
+/// she's rescued the aura fades, she walks up to the nearest player creature and hops a few times. Purely visual.
 /// The aura is re-applied on a short poll: the game refuses to spawn the flames while the creature isn't ready yet.
 /// </summary>
 public static class ShadowAbbyVisuals
 {
     private const float PollInterval = 0.2f;
-    private const float ApproachDistance = 220f; //todo : choose value
+    /// <summary>Space left between her and the creature she walks up to.</summary>
+    private const float ApproachGap = 30f;
     private const float HopHeight = 40f;
     private const int Hops = 3;
 
@@ -68,7 +69,33 @@ public static class ShadowAbbyVisuals
         Poll();
     }
 
-    /// <summary>Rescued: the aura fades, she comes up to the players and hops.</summary>
+    /// <summary>
+    /// How far left she walks: up to the nearest living creature on the players' side (pets included), stopping just
+    /// in front of it. 0 when there's nobody to walk to.
+    /// </summary>
+    private static float ApproachDistance(Creature creature, Node2D body)
+    {
+        var room = NCombatRoom.Instance;
+        var own = room?.GetCreatureNode(creature)?.Visuals?.Bounds;
+        if (room == null || own == null || creature.CombatState is not { } combatState) return 0f;
+
+        var ownRect = own.GetGlobalRect();
+        var nearestRight = combatState.Allies
+            .Where(c => c.IsAlive)
+            .Select(c => room.GetCreatureNode(c)?.Visuals?.Bounds)
+            .Where(b => b != null && GodotObject.IsInstanceValid(b) && b.IsVisibleInTree())
+            .Select(b => b!.GetGlobalRect().End.X)
+            .Where(right => right < ownRect.Position.X)
+            .DefaultIfEmpty(float.NaN)
+            .Max();
+        if (float.IsNaN(nearestRight)) return 0f;
+
+        // Global distance between her left edge and their right edge, in her body's local units
+        var scale = body.GetGlobalTransform().Scale.X / body.Scale.X;
+        return Math.Max(0f, (ownRect.Position.X - nearestRight - ApproachGap) / Math.Abs(scale));
+    }
+
+    /// <summary>Rescued: the aura fades, she comes up to the nearest player creature and hops.</summary>
     public static void Rescued(Creature creature)
     {
         if (States.TryGetValue(creature, out var state))
@@ -83,7 +110,7 @@ public static class ShadowAbbyVisuals
 
         var start = body.Position;
         var tween = body.CreateTween();
-        tween.TweenProperty(body, "position:x", start.X - ApproachDistance, 0.6f)
+        tween.TweenProperty(body, "position:x", start.X - ApproachDistance(creature, body), 0.6f)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         for (var i = 0; i < Hops; i++)
         {

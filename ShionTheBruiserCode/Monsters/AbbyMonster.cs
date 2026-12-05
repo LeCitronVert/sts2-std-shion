@@ -1,7 +1,7 @@
 using BaseLib.Abstracts;
-using BaseLib.Utils.NodeFactories;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Monsters;
 
@@ -30,8 +30,7 @@ public class AbbyMonster: CustomMonsterModel
     
     public override NCreatureVisuals? CreateCustomVisuals()
     {
-        return NodeFactory<NCreatureVisuals>.CreateFromScene(Path.Join(MainFile.ResPath, "scenes",
-            "abby_monster.tscn"));
+        return AbbyVisuals.Create();
     }
 
 }
