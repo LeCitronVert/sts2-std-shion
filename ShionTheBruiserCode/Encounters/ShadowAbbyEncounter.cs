@@ -42,3 +42,22 @@ public sealed class ShadowAbbyEncounter() : CustomEncounterModel(RoomType.Monste
         if (state.TryGetValue(RescuedKey, out var rescued)) Rescued = bool.Parse(rescued);
     }
 }
+
+/// <summary>
+/// Game over text when Shadow Abby wins: "A critical hit! The wild {className} fainted!", {className} being the
+/// character's title without its leading "The" (The Bruiser: Bruiser, The Ironclad: Ironclad).
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(EncounterModel), nameof(EncounterModel.GetLossMessageFor))]
+public static class ShadowAbbyLossMessagePatch
+{
+    private const string Article = "The ";
+
+    [HarmonyLib.HarmonyPostfix]
+    public static void Postfix(EncounterModel __instance, CharacterModel character, MegaCrit.Sts2.Core.Localization.LocString __result)
+    {
+        if (__instance is not ShadowAbbyEncounter) return;
+        var title = character.Title.GetFormattedText().Trim();
+        if (title.StartsWith(Article, StringComparison.OrdinalIgnoreCase)) title = title[Article.Length..].TrimStart();
+        __result.Add("className", title);
+    }
+}

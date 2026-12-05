@@ -4,5 +4,5 @@
   "SHIONTHEBRUISER-PROCUROR_ENCOUNTER.title": "The Procuror",
   "SHIONTHEBRUISER-PROCUROR_ENCOUNTER.loss": "{character} completely ruined The Procuror's performance.",
   "SHIONTHEBRUISER-SHADOW_ABBY_ENCOUNTER.title": "Abby",
-  "SHIONTHEBRUISER-SHADOW_ABBY_ENCOUNTER.loss": "TODO"
+  "SHIONTHEBRUISER-SHADOW_ABBY_ENCOUNTER.loss": "A critical hit! The wild {className} fainted!"
 }
