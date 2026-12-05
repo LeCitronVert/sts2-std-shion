@@ -23,6 +23,7 @@ public partial class MainFile : Node
         Harmony harmony = new(ModId);
 
         harmony.PatchAll();
+        Helper.BaseLibRewardLoadFix.Apply(harmony);
 
         // Visual listeners (static events raised by the game logic)
         Strife.EmeraldOrbit.Init();

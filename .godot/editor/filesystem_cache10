@@ -7,7 +7,7 @@ ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
 ::res://bin/::1781941777
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1796467206
+::res://bin/ExportRelease/net9.0/publish/::1796468257
 ShionTheBruiser.deps.json::JSON::-1::1796466789::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
@@ -1721,7 +1721,7 @@ monsters.json::JSON::-1::1796466495::0::1::::<><><>0<>0<><>::
 orbs.json::JSON::-1::1795135848::0::1::::<><><>0<>0<><>::
 potions.json::JSON::-1::1793813903::0::1::::<><><>0<>0<><>::
 powers.json::JSON::-1::1796466495::0::1::::<><><>0<>0<><>::
-relics.json::JSON::-1::1796466495::0::1::::<><><>0<>0<><>::
+relics.json::JSON::-1::1796467549::0::1::::<><><>0<>0<><>::
 rest_site_ui.json::JSON::-1::1796022005::0::1::::<><><>0<>0<><>::
 static_hover_tips.json::JSON::-1::1795954395::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiser/materials/::1793893889
@@ -1827,7 +1827,7 @@ seels_transition.gdshader::Shader::2036952117233435370::1793894915::0::1::::<><>
 shion_transition.gdshader::Shader::8399508371254944682::1793894003::0::1::::<><><>0<>0<><>::
 slal_transition.gdshader::Shader::519783521250603426::1793894975::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiserCode/::1796215573
-MainFile.cs::CSharpScript::2954314548483070873::1795875845::0::1::::<><><>0<>0<><>::
+MainFile.cs::CSharpScript::2954314548483070873::1796467979::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiserCode/Ancients/::1795136433
 Cosmo.cs::CSharpScript::6842918864366238933::1795785727::0::1::::<><><>0<>0<><>::
 CosmoAccess.cs::CSharpScript::3844629896305559527::1794068234::0::1::::<><><>0<>0<><>::
@@ -2378,7 +2378,7 @@ DreamersEventModel.cs::CSharpScript::7089611983064730628::1794062082::0::1::::<>
 ImpromptuCall.cs::CSharpScript::5193727523789243577::1796466388::0::1::::<><><>0<>0<><>::
 MonsterSoul.cs::CSharpScript::5387253509491663435::1794598154::0::1::::<><><>0<>0<><>::
 NinjaTrialPatch.cs::CSharpScript::7970732125826455399::1796217338::0::1::::<><><>0<>0<><>::
-ShadowResurgence.cs::CSharpScript::343821668996884528::1796467187::0::1::::<><><>0<>0<><>::
+ShadowResurgence.cs::CSharpScript::343821668996884528::1796467580::0::1::::<><><>0<>0<><>::
 TeamBattle.cs::CSharpScript::2145944776590101777::1794063267::0::1::::<><><>0<>0<><>::
 TheGambler.cs::CSharpScript::2724165014916345818::1796213585::0::1::::<><><>0<>0<><>::
 TracenRivalry.cs::CSharpScript::694631006747462033::1796466610::0::1::::<><><>0<>0<><>::
@@ -2386,7 +2386,8 @@ TrialConsoleCmd.cs::CSharpScript::1251589990830629362::1796224484::0::1::::<><><
 WelcomeToPonyville.cs::CSharpScript::8376656507658718959::1796213626::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiserCode/Extensions/::1784594829
 StringExtensions.cs::CSharpScript::7657938563527260869::1796459731::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Helper/::1796466792
+::res://ShionTheBruiserCode/Helper/::1796468025
+BaseLibRewardLoadFix.cs::CSharpScript::6248571435243917827::1796468181::0::1::::<><><>0<>0<><>::
 ChaosEmeraldHelper.cs::CSharpScript::5035153769625751730::1796389513::0::1::::<><><>0<>0<><>::
 DreamersMechanicsHelper.cs::CSharpScript::1367708701330932763::1795710799::0::1::::<><><>0<>0<><>::
 FoolTeamUpHelper.cs::CSharpScript::8551773147155785701::1794661511::0::1::::<><><>0<>0<><>::
@@ -2408,18 +2409,18 @@ SlalMechanicsHelper.cs::CSharpScript::3955379173374721020::1796456527::0::1::::<
 Sts2Compat.cs::CSharpScript::7580616628398242031::1795020759::0::1::::<><><>0<>0<><>::
 TeamUpAttackHelper.cs::CSharpScript::4974467160017223561::1795020717::0::1::::<><><>0<>0<><>::
 TeamUpHelper.cs::CSharpScript::4276879372354178547::1794063267::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Monsters/::1796466792
-AbbyMonster.cs::CSharpScript::7065894295935417984::1794597728::0::1::::<><><>0<>0<><>::
+::res://ShionTheBruiserCode/Monsters/::1796467797
+AbbyMonster.cs::CSharpScript::7065894295935417984::1796467644::0::1::::<><><>0<>0<><>::
 BloodInklet.cs::CSharpScript::8588995559894159750::1794598190::0::1::::<><><>0<>0<><>::
 CorruptedPunchConstruct.cs::CSharpScript::8349731746302755542::1795135742::0::1::::<><><>0<>0<><>::
-MegaAbbyMonster.cs::CSharpScript::4011501719239597230::1796466193::0::1::::<><><>0<>0<><>::
-ShadowAbby.cs::CSharpScript::5394211071141525950::1796467176::0::1::::<><><>0<>0<><>::
+MegaAbbyMonster.cs::CSharpScript::4011501719239597230::1796467793::0::1::::<><><>0<>0<><>::
+ShadowAbby.cs::CSharpScript::5394211071141525950::1796467797::0::1::::<><><>0<>0<><>::
 Trixie.cs::CSharpScript::4310712136307560893::1796218685::0::1::::<><><>0<>0<><>::
 WhimsicalHatMonster.cs::CSharpScript::5683686092182540185::1796218217::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiserCode/Orbs/::1795136521
 MonsterOrb.cs::CSharpScript::6037243293034713646::1795020717::0::1::::<><><>0<>0<><>::
 ShippingOrb.cs::CSharpScript::4511629721900142351::1795135767::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Patches/::1796316746
+::res://ShionTheBruiserCode/Patches/::1796467830
 AfflictionHooks.cs::CSharpScript::1383593816546956163::1792845922::0::1::::<><><>0<>0<><>::
 ArgueHoverTipPatch.cs::CSharpScript::5050537303806851041::1795969357::0::1::::<><><>0<>0<><>::
 BerserkEndTurnPingPatch.cs::CSharpScript::6477938313587175322::1794356430::0::1::::<><><>0<>0<><>::
@@ -2443,6 +2444,7 @@ MaimDescriptionPatch.cs::CSharpScript::2665966658069200799::1793813250::0::1::::
 MemoryAutoChoicePatch.cs::CSharpScript::7440118670781962493::1793116174::0::1::::<><><>0<>0<><>::
 NeoTitlePatch.cs::CSharpScript::227327128344472416::1793193568::0::1::::<><><>0<>0<><>::
 PartyDialoguePatches.cs::CSharpScript::8789713102260541584::1793302231::0::1::::<><><>0<>0<><>::
+RescuedRewardsHeaderPatch.cs::CSharpScript::8228312093190294234::1796467579::0::1::::<><><>0<>0<><>::
 RestSiteHooks.cs::CSharpScript::3722907556398537321::1783323268::0::1::::<><><>0<>0<><>::
 RestSiteOptionPatches.cs::CSharpScript::5859460897548258494::1791501155::0::1::::<><><>0<>0<><>::
 SatedPatch.cs::CSharpScript::7062723142091543022::1793290483::0::1::::<><><>0<>0<><>::
@@ -2707,7 +2709,7 @@ WeakNextTurn.cs::CSharpScript::5782250778147587320::1792676641::0::1::::<><><>0<
 WeirdFlex.cs::CSharpScript::8875926172854278857::1793813722::0::1::::<><><>0<>0<><>::
 WizardDidIt.cs::CSharpScript::3441598820766030206::1792675405::0::1::::<><><>0<>0<><>::
 YellowEmeraldChallenge.cs::CSharpScript::9066026223788165407::1796389506::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Relics/::1796466793
+::res://ShionTheBruiserCode/Relics/::1796467555
 AbbyTheAbsol.cs::CSharpScript::4933717058365350120::1796466164::0::1::::<><><>0<>0<><>::
 AbbyTheMegaAbsol.cs::CSharpScript::5293683062601046904::1796466186::0::1::::<><><>0<>0<><>::
 AppleSauce.cs::CSharpScript::6128642512040451757::1793295307::0::1::::<><><>0<>0<><>::
@@ -2741,7 +2743,7 @@ ForceCursor.cs::CSharpScript::786263332502007810::1794068085::0::1::::<><><>0<>0
 FriendshipBracelet.cs::CSharpScript::3105056405437273178::1794068163::0::1::::<><><>0<>0<><>::
 FryTheCommanderRelic.cs::CSharpScript::5495083939032174270::1792675405::0::1::::<><><>0<>0<><>::
 GeniesAdvice.cs::CSharpScript::1026107048239556099::1792270085::0::1::::<><><>0<>0<><>::
-GentildonnasChallenge.cs::CSharpScript::6133422928537580944::1796466586::0::1::::<><><>0<>0<><>::
+GentildonnasChallenge.cs::CSharpScript::6133422928537580944::1796467555::0::1::::<><><>0<>0<><>::
 GreenChaosEmerald.cs::CSharpScript::1539822629802719759::1795710823::0::1::::<><><>0<>0<><>::
 GreyChaosEmerald.cs::CSharpScript::4038913498581029592::1795710823::0::1::::<><><>0<>0<><>::
 GrilledCarrot.cs::CSharpScript::8721297644806811372::1793012290::0::1::::<><><>0<>0<><>::
@@ -2871,7 +2873,8 @@ DamageCapVar.cs::CSharpScript::6621522850874298219::1782151646::0::1::::<><><>0<
 HasTargetVar.cs::CSharpScript::3245866986048990123::1794597728::0::1::::<><><>0<>0<><>::
 InCombatPowerAmountVar.cs::CSharpScript::2379550944823328950::1794597728::0::1::::<><><>0<>0<><>::
 PatchUpVar.cs::CSharpScript::3704163300152184645::1794938589::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Visuals/::1796466793
+::res://ShionTheBruiserCode/Visuals/::1796467830
+AbbyVisuals.cs::CSharpScript::5940923665403802232::1796467629::0::1::::<><><>0<>0<><>::
 AnimationRestartPatch.cs::CSharpScript::4570962197437255581::1794657725::0::1::::<><><>0<>0<><>::
 BloodHealthBarPatch.cs::CSharpScript::7948626422957363071::1794136669::0::1::::<><><>0<>0<><>::
 ChaosEmeraldsScreen.cs::CSharpScript::2715992751403064611::1796219545::0::1::::<><><>0<>0<><>::
@@ -2896,7 +2899,7 @@ NovelButterflyPatch.cs::CSharpScript::1135524859764315274::1794060428::0::1::::<
 ProcurorVisuals.cs::CSharpScript::6258607825531400039::1796218685::0::1::::<><><>0<>0<><>::
 RandomBlastIcons.cs::CSharpScript::6316672091646638551::1793721988::0::1::::<><><>0<>0<><>::
 RequestForecast.cs::CSharpScript::8125354919309458818::1795887541::0::1::::<><><>0<>0<><>::
-ShadowAbbyVisuals.cs::CSharpScript::5028818074951582151::1796466323::0::1::::<><><>0<>0<><>::
+ShadowAbbyVisuals.cs::CSharpScript::5028818074951582151::1796467793::0::1::::<><><>0<>0<><>::
 ShionArchitectEnergyPatch.cs::CSharpScript::3336754002251705411::1794598197::0::1::::<><><>0<>0<><>::
 ShionVfx.cs::CSharpScript::4005563270271299469::1796389352::0::1::::<><><>0<>0<><>::
 SlalIndicators.cs::CSharpScript::8404530992176008907::1796456739::0::1::::<><><>0<>0<><>::
