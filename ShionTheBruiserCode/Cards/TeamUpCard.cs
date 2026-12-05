@@ -1,4 +1,4 @@
-using BaseLib.Abstracts;
+﻿using BaseLib.Abstracts;
 using BaseLib.Extensions;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -24,9 +24,12 @@ public abstract class TeamUpCard(int cost, CardType type, TargetType target) :
     CustomCardModel(cost, type, CardRarity.Rare, target)
 {
     // ── Image paths ──────────────────────────────────────────────────────────
-    public override string CustomPortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".BigCardImagePath();
-    public override string PortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath();
-    public override string BetaPortraitPath => $"beta/{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath();
+    public override string CustomPortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".BigCardImagePath(PortraitPlaceholder);
+    public override string PortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath(PortraitPlaceholder);
+    public override string BetaPortraitPath => $"beta/{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath(PortraitPlaceholder);
+
+    /// <summary>The Initiator's card placeholder (card_portraits/placeholders), for a missing portrait. Null = default card.png.</summary>
+    protected virtual string? PortraitPlaceholder => null;
 
     /// <summary>The Partner's class. Null when any class can be the Partner.</summary>
     public abstract CharacterModel? PartnerCharacter { get; }

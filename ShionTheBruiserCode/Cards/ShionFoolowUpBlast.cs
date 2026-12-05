@@ -23,8 +23,8 @@ public class ShionFoolowUpBlast() : ShionTheBruiserCard(0,
     TargetType.AnyEnemy)
 {
     // Same art as Fool-ow Up Attack
-    public override string CustomPortraitPath => "shion_foolow_up_attack.png".BigCardImagePath();
-    public override string PortraitPath => "shion_foolow_up_attack.png".CardImagePath();
+    public override string CustomPortraitPath => "shion_foolow_up_attack.png".BigCardImagePath("shion");
+    public override string PortraitPath => "shion_foolow_up_attack.png".CardImagePath("shion");
 
     public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
 

@@ -10,22 +10,35 @@ public static class StringExtensions
         return Path.Join(MainFile.ResPath, "images", path);
     }
 
-    public static string CardImagePath(this string path)
+    /// <param name="placeholder">The character placeholder (card_portraits/placeholders/{placeholder}.png) used when the
+    /// portrait is missing. Null, or a missing placeholder, falls back to the default card.png.</param>
+    public static string CardImagePath(this string path, string? placeholder = null)
     {
         path = Path.Join(MainFile.ResPath, "images", "card_portraits", path);
         if (ResourceLoader.Exists(path)) return path;
 
         MainFile.Logger.Info("Could not find card image path: " + path);
-        return Path.Join(MainFile.ResPath, "images", "card_portraits", "card.png");
+        return CardPlaceholderPath(Path.Join(MainFile.ResPath, "images", "card_portraits"), placeholder);
     }
 
-    public static string BigCardImagePath(this string path)
+    /// <inheritdoc cref="CardImagePath"/>
+    public static string BigCardImagePath(this string path, string? placeholder = null)
     {
         path = Path.Join(MainFile.ResPath, "images", "card_portraits", "big", path);
         if (ResourceLoader.Exists(path)) return path;
 
         MainFile.Logger.Info("Could not find big card image path: " + path);
-        return Path.Join(MainFile.ResPath, "images", "card_portraits", "big", "card.png");
+        return CardPlaceholderPath(Path.Join(MainFile.ResPath, "images", "card_portraits", "big"), placeholder);
+    }
+
+    private static string CardPlaceholderPath(string folder, string? placeholder)
+    {
+        if (placeholder != null)
+        {
+            var path = Path.Join(folder, "placeholders", placeholder + ".png");
+            if (ResourceLoader.Exists(path)) return path;
+        }
+        return Path.Join(folder, "card.png");
     }
 
     public static string PowerImagePath(this string path)

@@ -21,9 +21,9 @@ public abstract class SlalTheEndlessCard(int cost, CardType type, CardRarity rar
     CustomCardModel(cost, type, rarity, target)
 {
     // ── Image paths ──────────────────────────────────────────────────────────
-    public override string CustomPortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".BigCardImagePath();
-    public override string PortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath();
-    public override string BetaPortraitPath => $"beta/{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath();
+    public override string CustomPortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".BigCardImagePath("slal");
+    public override string PortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath("slal");
+    public override string BetaPortraitPath => $"beta/{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath("slal");
 
     // Always Novel cards trigger through the Novel tracker, which the owner may not have yet (e.g. a Fresh Idea given to another character)
     public override async Task BeforeCardPlayed(CardPlay cardPlay)

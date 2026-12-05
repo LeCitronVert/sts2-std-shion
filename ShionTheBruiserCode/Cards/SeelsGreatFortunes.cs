@@ -22,9 +22,9 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 [Pool(typeof(CurseCardPool))]
 public class SeelsGreatFortunes() : CustomCardModel(-1, CardType.Curse, CardRarity.Curse, TargetType.None)
 {
-    public override string CustomPortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".BigCardImagePath();
-    public override string PortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath();
-    public override string BetaPortraitPath => $"beta/{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath();
+    public override string CustomPortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".BigCardImagePath("seels");
+    public override string PortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath("seels");
+    public override string BetaPortraitPath => $"beta/{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".CardImagePath("seels");
 
     public const int GoldAmount = 150;
 
