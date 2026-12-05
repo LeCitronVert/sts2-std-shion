@@ -1,12 +1,4 @@
 Name	Type	Character	Image suggestion	Done	Notes
-OverDrive	Power	Shion			
-Champagne	Relic	Slal			
-Evil Waffle	Relic	Slal			
-Genie's Advice	Relic	Slal			
-Juicer	Relic	Slal			
-Keyboard Key	Relic	Slal			Files are named slime_ribbon*.png (ID is still SlimeRibbon)
-White Ribbon	Relic	Slal			
-Kickstart Event	Power	Slal			
 Aggravating Demeanor	Power	Seels			
 Ace of Spade	Power	Seels			
 Beast Form	Power	Seels			
@@ -169,7 +161,6 @@ Field Experiment	Power	Act 4 (Architect)			Currently borrows ring_bounty.png
 Make Your Point	Power	Act 4 (Architect)			Currently borrows ring_bounty.png
 Growing Impatience	Power	Act 4 (Architect)			Currently borrows ring_bounty.png
 The Architect (boss map node)	Map	Act 4			Placeholder: grey Chaos Emerald icon in images/map/strife_architect_boss*.png
-Fool-ow Up Attack	Power	Shion + Fool (Team-Up)			Currently uses the generic power.png
 Royal Scheme	Power	Regent + anyone (Team-Up)			Currently uses the generic power.png
 Expy	Power	Necrobinder + anyone (Team-Up)			Currently uses the generic power.png
 CONNECT	Power	Defect + anyone (Team-Up)			Currently uses the generic power.png
@@ -180,9 +171,7 @@ Stock Valkyr Frame	Relic	Fry
 Inhibitor Ring	Relic	Fry			
 Broken Clockwatch	Relic	Fry			
 Old Wand	Relic	Fry			
-Powerful and Helpless	Power	Fry + Shion (Team-Up)			Currently uses the generic power.png
 Our Mages Are Different	Power	Fry + Seels (Team-Up)			Currently uses the generic power.png
-Made of Explodium	Power	Fry + Slal (Team-Up)			Currently uses the generic power.png
 Draw Sword, Draw Blood	Power	Fry + Ironclad (Team-Up)			Currently uses the generic power.png
 Perfect Poison	Power	Fry + Silent (Team-Up)			Currently uses the generic power.png
 Spell Blade	Power	Fry + Regent (Team-Up)			Currently uses the generic power.png
@@ -199,5 +188,3 @@ Perfected Design	Power	Act 4 (Architect)			On every Architect summon; currently 
 TODO (DreamersTodo1Epoch)	Epoch	Dreamers			
 Emerald Power (Architect intent)	Intent	Act 4			Generated placeholder in images/ui/intents/emerald_power.png (128x128, still image)
 Healing Winds	Power	Fry			Fry status: next Valkyr Strike heals ALL players (no icon yet)
-Crypted Lore	Power	Slal			Slal status: Fresh Idea → Confuse a random enemy (no icon yet)
-Shadow Resurgence	Power	Shion			Uses Abby the Absol's relic icon for now; the spec wants it with a purple tint (Abby's fight)
