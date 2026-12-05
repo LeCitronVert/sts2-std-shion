@@ -748,5 +748,11 @@
   "SHIONTHEBRUISER-TIME_MASTER_STRENGTH_DOWN.smartDescription": "Loses [blue]{Amount}[/blue] [gold]Strength[/gold] until the end of the turn.",
   "SHIONTHEBRUISER-TIME_MASTER_STRENGTH.title": "Time Master",
   "SHIONTHEBRUISER-TIME_MASTER_STRENGTH.description": "Gains [gold]Strength[/gold] until the end of the turn.",
-  "SHIONTHEBRUISER-TIME_MASTER_STRENGTH.smartDescription": "Gains [blue]{Amount}[/blue] [gold]Strength[/gold] until the end of the turn."
+  "SHIONTHEBRUISER-TIME_MASTER_STRENGTH.smartDescription": "Gains [blue]{Amount}[/blue] [gold]Strength[/gold] until the end of the turn.",
+  "SHIONTHEBRUISER-SHADOW_RESURGENCE_POWER.title": "Shadow Resurgence",
+  "SHIONTHEBRUISER-SHADOW_RESURGENCE_POWER.description": "Lost in her darkness. Survive her attacks until she comes back to her senses.",
+  "SHIONTHEBRUISER-SHADOW_RESURGENCE_POWER.smartDescription": "Lost in her darkness. She comes back to her senses after her attack in [blue]{Amount}[/blue] turn(s).",
+  "SHIONTHEBRUISER-SUPER_LUCK_POWER.title": "Super Luck",
+  "SHIONTHEBRUISER-SUPER_LUCK_POWER.description": "If Abby deals unblocked attack damage, she gains [blue]1[/blue] [gold]Vigor[/gold] next turn.",
+  "SHIONTHEBRUISER-SUPER_LUCK_POWER.smartDescription": "If Abby deals unblocked attack damage, she gains [blue]1[/blue] [gold]Vigor[/gold] next turn."
 }

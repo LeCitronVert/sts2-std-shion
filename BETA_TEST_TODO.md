@@ -3030,3 +3030,55 @@ Visuals (placeholders, MISSING_IMAGES.tsv)
 - TD Fact counts Novel cards played before it, not itself.
 - Crypted Lore's Confusion comes from the Fresh Idea (Random + Focus at that moment).
 - Crippling the Competition is now an Attack (your answer).
+
+## 54. New challenges: Shadow Resurgence, Impromptu Call, Tracen Rivalry (2026-12-05)
+
+Setup
+- [ ] Re-export the pck (new images: events/shadow_resurgence, impromptu_call, impromptu_call_2, tracen_rivalry; monsters/mega_abby; relics/abby_the_mega_absol + big; relics/gentildonnas_challenge + big; ui/gentildonna_challenge).
+- [ ] Reach each event (console or a run): SHIONTHEBRUISER-SHADOW_RESURGENCE, -IMPROMPTU_CALL, -TRACEN_RIVALRY.
+
+Orobas / Master Ball
+- [ ] Orobas no longer offers Master Ball to Shion, and it's gone from his option list.
+- [ ] Master Ball (new): when another player with Abby summoned deals a Critical Hit, you gain 1 Vigor, 1 Block and heal 1 HP. Nothing happens on your own Crits.
+
+Shadow Resurgence (collaborative, needs a Shion, every Shion above 50% HP)
+- [ ] Intro text matches the point of view: Shion / another Dreamer (Slal, Seels, Fry) / anyone else.
+- [ ] Let her take it out: Shion takes 15 damage and gains Abby the Absol (not a second one). Others gain 55 Gold and Master Ball.
+- [ ] Try and exhaust her → "Brace yourself" → Abby's fight.
+- [ ] Abby: purple aura, flipped to face the players, HP never goes down. Shadow Resurgence counter 3 → 2 → 1. Super Luck shows the Crit icon.
+- [ ] Attacks by act: 2/4/5 x4, then 4/6/8 x2, then 13/15/17. Each unblocked hit gives her 1 Vigor for her next turn only.
+- [ ] After her third attack: aura fades, she walks up and hops, "Rescued!", fight won with no regular rewards.
+- [ ] Back in the event: point-of-view ending. Shion: Abby, the Mega Absol (replaces Abby the Absol) + Regen Potion. Others: 140 Gold, Regen Potion, Master Ball.
+- [ ] Abby, the Mega Absol: Mega sprite as the pet (pixel art at 2x, check size/position), repeats Crits, then grants 3 Block and heals 1 HP.
+- [ ] MP: both players vote, Shion and the non-Shion each get their own rewards, no desync in Abby's fight.
+
+Impromptu Call (solo, Shion, Ascension 8+)
+- [ ] Picture 1 → Answer → picture 2 with his lines.
+- [ ] I'm good: heal 12. Not against a LITTLE help: 2 Colorless card rewards + Guilty.
+- [ ] With the Gunvolt mod installed: the third option has the Copen/Gunvolt icon before its title and adds Djinn's Wish. Without it, the option is gone.
+
+Tracen Rivalry (Ascension 2 cleared with Shion; Act 1-2, or Act 3 when everyone has Unity)
+- [ ] Shion sees Gentildonna's intro, others the "horse freak" one. Options show solo or multiplayer wording; Generous Rewards hover tip.
+- [ ] The challenge relic doesn't show in the relic bar.
+- [ ] Next Boss fight: Gentildonna's head above the energy counter (above Random/Crit), red → green when fulfilled; hover title "Gentildonna's Challenge" with the goal and progress.
+- [ ] Power (solo): one card dealing 20% of the boss' HP. Guts (solo): damage taken (Blocked too) = 200% Max HP. Wit (solo): 10/15/20 buff + debuff stacks.
+- [ ] MP: Power = 60% of the boss' HP dealt over the fight; Guts/Wit = strictly more than every teammate.
+- [ ] Win while fulfilled: the fight's rewards gain a Rare card reward, 150 Gold, a Rare potion and a relic. The relic is gone after the boss either way.
+
+Visuals (placeholders, MISSING_IMAGES.tsv)
+- [ ] Event portraits are the provided pictures on the left, fading to black under the text.
+- [ ] Shadow Resurgence power uses Abby's relic icon untinted (spec: purple tint). No outlines for Mega Abby / Gentildonna's Challenge.
+
+**Decisions I made**
+- Master Ball: given to non-Shion players by either Shadow Resurgence option (your pick). The old Orobas version (-20 Max HP, Abby + 2 cards) is replaced. Its Vigor goes straight to Vigor (safe: the owner isn't the attacker).
+- Abby the Absol is no longer gated by the Determination epoch in practice: the event gives it with no unlock check (the spec lists none).
+- A Shion who already has Abby / Mega Abby doesn't get a duplicate; the event is still offered (your pick).
+- Abby's fight: no regular combat rewards (your pick). Her move names are "TODO". The encounter's loss line is "TODO".
+- Super Luck counts each unblocked hit (turn 1 can give up to 4 Vigor). Her Vigor is wiped after each of her turns.
+- Shadow Resurgence intro: Dreamers = Shion, Slal, Seels, Fry. The "Let her take it out" ending has only Shion / not-Shion versions (as in the spec).
+- Impromptu Call: "Answer" button added between the two pictures (label invented). Any act.
+- Tracen Rivalry's "Ascension 2 cleared with Shion": solo = your profile; MP = any player's profile (sent with the lobby unlock data). After loading a saved MP run it's treated as not cleared.
+- "The boss' HP" = the highest Max HP among enemies at the start of the boss fight. Damage counts Blocked + unblocked, to any enemy. Power (solo) = one card play, including all its hits/targets.
+- Wit counts stack amounts from any source (your pick): buffs you gain and debuffs you apply to enemies. Hidden trackers (Crit, Random) don't count.
+- Gentildonna's challenge is a hidden relic; the indicator shows "value/goal" (or "you/best teammate" in MP comparisons).
+- Gunvolt link: no hard dependency. The card is found by its ID (STSGUNVOLTCOPEN-DJINNS_WISH); No code is called across mods yet, so there's no ModInterop class; Helper/GunvoltInterop.cs explains how to add one.

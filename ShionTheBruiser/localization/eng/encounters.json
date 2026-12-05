@@ -2,5 +2,7 @@
   "SHIONTHEBRUISER-STRIFE_ARCHITECT_ENCOUNTER.title": "The Architect",
   "SHIONTHEBRUISER-STRIFE_ARCHITECT_ENCOUNTER.loss": "{character} didn't measure up to the Architect's design.",
   "SHIONTHEBRUISER-PROCUROR_ENCOUNTER.title": "The Procuror",
-  "SHIONTHEBRUISER-PROCUROR_ENCOUNTER.loss": "{character} completely ruined The Procuror's performance."
+  "SHIONTHEBRUISER-PROCUROR_ENCOUNTER.loss": "{character} completely ruined The Procuror's performance.",
+  "SHIONTHEBRUISER-SHADOW_ABBY_ENCOUNTER.title": "Abby",
+  "SHIONTHEBRUISER-SHADOW_ABBY_ENCOUNTER.loss": "TODO"
 }

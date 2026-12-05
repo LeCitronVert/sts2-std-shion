@@ -14,7 +14,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Ancients;
 /// The lobby already sends every player's unlock state to everyone (that's how vanilla shares epochs), so this
 /// rides along with it: 7 bits for the unlocked Chaos Emeralds, 1 bit for "Cosmo next" (only the host's is read), then
 /// the ids of the characters that beat the Act 4 Architect on that profile (read once when the run's players are made,
-/// see <see cref="ChaosEmeraldHelper.CanSeekMultiple"/>).
+/// see <see cref="ChaosEmeraldHelper.CanSeekMultiple"/>), then Shion's highest unlocked Ascension (Tracen Rivalry).
 /// Every client then makes the same Cosmo decisions without any extra message.
 /// Not kept in the run save: after loading a run the extras are empty, the same on every client.
 /// </summary>
@@ -24,8 +24,11 @@ public sealed class CosmoUnlockExtras
     public bool CosmoNext { get; init; }
     /// <summary>Character id entries the player beat the Architect with (<see cref="Strife.StrifeScores"/>).</summary>
     public IReadOnlyList<string> ArchitectClearedBy { get; init; } = [];
+    /// <summary>Shion's max Ascension on that profile (Ascension N cleared = N + 1), see <see cref="ShionProgress"/>.</summary>
+    public int ShionMaxAscension { get; init; }
 
     private const int ClearedCountBits = 8;
+    private const int AscensionBits = 8;
 
     private const int Bits = 8;
     private const int CosmoNextBit = 1 << 7;
@@ -45,6 +48,7 @@ public sealed class CosmoUnlockExtras
         EmeraldMask = (byte)ChaosEmeraldHelper.UnlockedColors.Aggregate(0, (mask, color) => mask | 1 << (int)color),
         CosmoNext = CosmoSaveData.MultiplayerCosmoNext,
         ArchitectClearedBy = Strife.StrifeScores.ArchitectClearedBy.ToList(),
+        ShionMaxAscension = ShionProgress.LocalMaxAscension,
     };
 
     private static readonly CosmoUnlockExtras Empty = new();
@@ -64,6 +68,7 @@ public sealed class CosmoUnlockExtras
         var cleared = (extras?.ArchitectClearedBy ?? []).Take((1 << ClearedCountBits) - 1).ToList();
         writer.WriteInt(cleared.Count, ClearedCountBits);
         foreach (var id in cleared) writer.WriteString(id);
+        writer.WriteInt(Math.Clamp(extras?.ShionMaxAscension ?? 0, 0, (1 << AscensionBits) - 1), AscensionBits);
     }
 
     internal static CosmoUnlockExtras Read(PacketReader reader)
@@ -72,11 +77,13 @@ public sealed class CosmoUnlockExtras
         var count = reader.ReadInt(ClearedCountBits);
         var cleared = new List<string>(count);
         for (var i = 0; i < count; i++) cleared.Add(reader.ReadString());
+        var shionMaxAscension = reader.ReadInt(AscensionBits);
         return new CosmoUnlockExtras
         {
             EmeraldMask = packed.EmeraldMask,
             CosmoNext = packed.CosmoNext,
             ArchitectClearedBy = cleared,
+            ShionMaxAscension = shionMaxAscension,
         };
     }
 }

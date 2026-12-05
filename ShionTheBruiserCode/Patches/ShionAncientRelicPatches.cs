@@ -111,37 +111,6 @@ public static class TurtleHermitShellNeowOptionsPatch
 }
 
 /// <summary>
-/// Orobas: Master Ball joins his second pool (Alchemical Coffer, Driftwood, Radiant Pearl), so 1 in 4,
-/// once Abby the Absol is unlocked (Shion's Determination epoch).
-/// </summary>
-[HarmonyPatch(typeof(Orobas), "GenerateInitialOptions")]
-public static class MasterBallOrobasPatch
-{
-    [HarmonyPostfix]
-    public static void Postfix(Orobas __instance, ref IReadOnlyList<EventOption> __result)
-    {
-        if (__instance.Owner is not { } player || !ShionAncientRelics.IsShion(player)) return;
-        if (!EpochLocks.Filter(player.UnlockState, [ModelDb.Relic<AbbyTheAbsol>()]).Any()) return;
-
-        var maxHpLoss = ModelDb.Relic<MasterBall>().DynamicVars.HpLoss.BaseValue;
-        ShionAncientRelics.TryReplaceOption(__instance, ref __result, 1, 4, ModelDb.Relic<MasterBall>(),
-            configure: option => option.ThatDecreasesMaxHp(maxHpLoss));
-    }
-}
-
-[HarmonyPatch(typeof(Orobas), nameof(AncientEventModel.AllPossibleOptions), MethodType.Getter)]
-public static class MasterBallOrobasOptionsPatch
-{
-    [HarmonyPostfix]
-    public static void Postfix(Orobas __instance, ref IEnumerable<EventOption> __result)
-    {
-        var maxHpLoss = ModelDb.Relic<MasterBall>().DynamicVars.HpLoss.BaseValue;
-        __result = __result.Append(ShionAncientRelics.Option(__instance, ModelDb.Relic<MasterBall>(),
-            configure: option => option.ThatDecreasesMaxHp(maxHpLoss)));
-    }
-}
-
-/// <summary>
 /// Tanx: Star Rod joins his pool. He shows 3 of his 9 weapons (10 with Tri-Boomerang), so it shows up 3 times in 10,
 /// taking a random one of the 3 slots.
 /// </summary>

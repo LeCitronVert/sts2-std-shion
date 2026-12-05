@@ -48,8 +48,9 @@ public static class CompanionVisuals
 
     public static void PlayEdgeProc(Creature creature) => EdgeProcced?.Invoke(creature);
 
+    // Subclasses count: Abby, the Mega Absol is still Abby here (same companion art for now)
     private static bool Has<T>(Player player) where T : RelicModel =>
-        player.Relics.Any(r => r.Id == ModelDb.Relic<T>().Id);
+        player.Relics.Any(r => r is T);
 
     private static Node2D CreateEdge(EdgeMode mode)
     {

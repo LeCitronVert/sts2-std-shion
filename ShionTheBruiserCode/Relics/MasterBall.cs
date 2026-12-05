@@ -1,45 +1,54 @@
-using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using BaseLib.Utils;
 using MegaCrit.Sts2.Core.Commands;
-using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.RelicPools;
-using ShionTheBruiser.ShionTheBruiserCode.Cards;
+using MegaCrit.Sts2.Core.ValueProps;
+using ShionTheBruiser.ShionTheBruiserCode.Critical;
+using ShionTheBruiser.ShionTheBruiserCode.Monsters;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Relics;
 
 /// <summary>
-/// Shion's Orobas relic (ShionAncientRelicPatches). Gain Abby the Absol, Show of Strength and Press the Advantage.
-/// Lose 20 Max HP. Abby the Absol can't be obtained any other way.
+/// Master Ball (any character). Given to Shion's teammates by Shadow Resurgence (Events/ShadowResurgence.cs).
+/// "When another player with Abby summoned deals a Critical Hit, she grants you 1 Vigor, 1 Block and heals you
+/// for 1 HP." Once per critical hit (per hit of a multi-hit attack).
+/// It used to be Shion's Orobas relic (Abby the Absol + two cards, -20 Max HP); since 2026-12-05 Orobas doesn't
+/// offer it any more.
+/// Vigor goes straight to VigorPower: the owner isn't the one attacking, so it can't get caught by the attack in
+/// progress (memory "vigor-mid-attack" only concerns the attacker's own Vigor).
 /// </summary>
 [Pool(typeof(EventRelicPool))]
-public class MasterBall : ShionTheBruiserRelic
+public class MasterBall : ShionTheBruiserRelic, IOnCriticalHitListener
 {
-    public override RelicRarity Rarity => RelicRarity.Ancient;
+    public override RelicRarity Rarity => RelicRarity.Event;
 
-    public override bool HasUponPickupEffect => true;
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new HpLossVar(20)];
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        ..HoverTipFactory.FromRelic<AbbyTheAbsol>(),
-        HoverTipFactory.FromCard<ShionShowOfStrength>(),
-        HoverTipFactory.FromCard<ShionPressTheAdvantage>(),
+    protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new PowerVar<VigorPower>(1m),
+        new BlockVar(1, ValueProp.Unpowered),
+        new HealVar(1),
     ];
 
-    public override async Task AfterObtained()
-    {
-        await Sts2Compat.LoseMaxHp(new ThrowingPlayerChoiceContext(), Owner.Creature, DynamicVars.HpLoss.BaseValue, null);
-        await RelicCmd.Obtain(ModelDb.Relic<AbbyTheAbsol>().ToMutable(), Owner);
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.FromPower<VigorPower>(),
+        ..HoverTipFactory.FromRelic<AbbyTheAbsol>(),
+    ];
 
-        List<CardPileAddResult> results = [
-            await CardPileCmd.Add(Owner.RunState.CreateCard<ShionShowOfStrength>(Owner), PileType.Deck),
-            await CardPileCmd.Add(Owner.RunState.CreateCard<ShionPressTheAdvantage>(Owner), PileType.Deck),
-        ];
-        CardCmd.PreviewCardPileAdd(results, 2f);
+    public async Task OnCriticalHit(Creature attacker, Creature target, DamageResult damageResult, ValueProp props,
+        CardModel? sourceCard, PlayerChoiceContext? choiceContext)
+    {
+        if (attacker == Owner.Creature || Owner.Creature.IsDead) return;
+        if (attacker.Player?.PlayerCombatState?.GetPet<AbbyMonster>() == null) return;
+
+        Flash();
+        var context = choiceContext ?? new ThrowingPlayerChoiceContext();
+        await PowerCmd.Apply<VigorPower>(context, Owner.Creature, DynamicVars["VigorPower"].BaseValue, Owner.Creature, null);
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.BaseValue, ValueProp.Unpowered, null);
+        await CreatureCmd.Heal(Owner.Creature, DynamicVars.Heal.BaseValue);
     }
 }

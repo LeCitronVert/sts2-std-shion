@@ -17,7 +17,8 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Relics;
 
-// Only obtained from Master Ball (Orobas): out of Shion's pool, so no reward, shop or random relic gives it
+// Only obtained from the Shadow Resurgence event (Events/ShadowResurgence.cs): out of Shion's pool, so no reward,
+// shop or random relic gives it. Abby, the Mega Absol (AbbyTheMegaAbsol) replaces it.
 [Pool(typeof(EventRelicPool))]
 public class AbbyTheAbsol : CritContributorRelic, ICritHitRateContributor, IOnCriticalHitListener
 {
@@ -45,7 +46,7 @@ public class AbbyTheAbsol : CritContributorRelic, ICritHitRateContributor, IOnCr
 
     public override async Task BeforeCombatStart() => await this.SummonPet();
 
-    private async Task SummonPet()
+    protected virtual async Task SummonPet()
     {
         await PlayerCmd.AddPet<AbbyMonster>(this.Owner);
     }
@@ -70,10 +71,12 @@ public class AbbyTheAbsol : CritContributorRelic, ICritHitRateContributor, IOnCr
             .WithHitFx("vfx/vfx_attack_slash", Path.Join(MainFile.ResPath, "audio", "monsters", "abby_cry.mp3"))
             .Execute(choiceContext)
         ;
+        await AfterAbbyRepeated(choiceContext);
         await Cmd.Wait(0.3f);
-
-
     }
+
+    /// <summary>Right after Abby repeated a Critical hit (Mega Abby: Block and heal).</summary>
+    protected virtual Task AfterAbbyRepeated(PlayerChoiceContext? choiceContext) => Task.CompletedTask;
 
     public decimal GetCritHitRateBonus(CardModel? sourceCard)
     {
