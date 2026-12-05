@@ -101,7 +101,7 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
     /// <summary>
     /// A player (or their pet / Osty) who inflicts a debuff on him gains Rings equal to the amount inflicted. Debuffs
     /// that go negative (like Strength below 0) count the amount taken off. Ticking down and removal give nothing
-    /// (no applier, or the wrong direction).
+    /// (no applier, or the wrong direction). Since 2026-12-05 he plays the <see cref="RingScatter"/> for the Rings granted.
     /// </summary>
     public override async Task AfterPowerAmountChanged(PlayerChoiceContext choiceContext, PowerModel power, decimal amount,
         Creature? applier, CardModel? cardSource)
@@ -110,7 +110,10 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
         if ((applier?.Player ?? applier?.PetOwner) is not { } player || !player.Creature.IsAlive) return;
 
         var inflicted = (int)(power.Amount < 0 ? -amount : amount);
-        if (inflicted > 0) await Rings.Gain(choiceContext, player.Creature, inflicted);
+        if (inflicted <= 0) return;
+        // Visual only: the Rings burst out of him, as many as are granted
+        RingScatter.Play(Owner, inflicted);
+        await Rings.Gain(choiceContext, player.Creature, inflicted);
     }
 
     public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature,
