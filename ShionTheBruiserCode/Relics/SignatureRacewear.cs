@@ -15,7 +15,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Relics;
 public class SignatureRacewear() : ShionTheBruiserRelic
 {
     public override RelicRarity Rarity =>
-        RelicRarity.Rare;
+        RelicRarity.Shop;
 
     public const int BlockAmount = 4;
     

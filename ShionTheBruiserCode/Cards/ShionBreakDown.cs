@@ -73,4 +73,6 @@ public class ShionBreakDown() : ShionBerserkCard(1,
     }
     
     protected override bool ShouldGlowGoldInternal => ShionMechanicsHelper.IsBerserk(this.Owner.Creature) || ShionMechanicsHelper.IsGalvanised(this.Owner.Creature, GalvanisedThreshold) || ShionMechanicsHelper.GetDragonUniqueBuffCount(this.Owner.Creature) >= 3;
+    // Fixer la carte de dustytome ici parce que sinon Come What May proc aussi
+    CharacterModel TomeCharacter => ModelDb.Character<Character.ShionTheBruiser>();
 }
