@@ -1,5 +1,4 @@
 Name	Type	Character	Image suggestion	Done	Notes
-Battle Rags	Relic	Shion			Icon exists, outline missing
 OverDrive	Power	Shion			
 Champagne	Relic	Slal			
 Evil Waffle	Relic	Slal			
@@ -166,7 +165,6 @@ Trixie's Trial	UI	All			Placeholder file in place (events/author_trial.png, Trix
 Paninija Trial	UI	All			Placeholder file in place (events/ninja_trial.png, 600x338)
 Legion of Death	Power	All			Necrobinder Team Blast card
 Super Form	Power	Act 4 (all)			Power applied by the Super Form relic; no icon
-Super Form outline	Relic	Act 4 (all)			Currently uses generic relic_outline.png
 Field Experiment	Power	Act 4 (Architect)			Currently borrows ring_bounty.png
 Make Your Point	Power	Act 4 (Architect)			Currently borrows ring_bounty.png
 Growing Impatience	Power	Act 4 (Architect)			Currently borrows ring_bounty.png
@@ -197,12 +195,9 @@ Halloween Party	Relic	Cosmo			Cursed Cosmo MP-only relic (no art yet)
 Recon	Power	Fry			Fry status (ex-Command): Valkyr Strikes/Blocks deal/grant X more (no icon yet)
 Placeholder B (Act 4 shrine)	Relic	Act 4			StrifeShrineCard; uses the default relic.png
 Placeholder C (Act 4 shrine)	Relic	Act 4			StrifeShrineRelic; uses the default relic.png
-Placeholder A (Act 4 shrine) outline	Relic	Act 4			StrifeShrineRings uses the Ring icon (ui/ring.png); no outline
 Perfected Design	Power	Act 4 (Architect)			On every Architect summon; currently borrows ring_bounty.png
 TODO (DreamersTodo1Epoch)	Epoch	Dreamers			
 Emerald Power (Architect intent)	Intent	Act 4			Generated placeholder in images/ui/intents/emerald_power.png (128x128, still image)
 Healing Winds	Power	Fry			Fry status: next Valkyr Strike heals ALL players (no icon yet)
 Crypted Lore	Power	Slal			Slal status: Fresh Idea → Confuse a random enemy (no icon yet)
 Shadow Resurgence	Power	Shion			Uses Abby the Absol's relic icon for now; the spec wants it with a purple tint (Abby's fight)
-Abby, the Mega Absol	Relic	Shion			Icon from the event resources; outline missing (abby_the_mega_absol_outline.png). Merchant/rest site companion still uses regular Abby's art
-Gentildonna's Challenge	Relic	All			Hidden relic (Tracen Rivalry): icon = Gentildonna's challenge icon; outline missing (gentildonnas_challenge_outline.png), only seen in the compendium

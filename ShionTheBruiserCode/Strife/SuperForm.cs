@@ -29,8 +29,7 @@ public class SuperForm : ShionTheBruiserRelic
     public override RelicRarity Rarity => RelicRarity.Event;
 
     public override string PackedIconPath => "super_form.png".RelicImagePath();
-    // No outline drawn yet (MISSING_IMAGES.tsv)
-    protected override string PackedIconOutlinePath => "relic_outline.png".RelicImagePath();
+    protected override string PackedIconOutlinePath => "super_form_outline.png".RelicImagePath();
     protected override string BigIconPath => PackedIconPath;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<SuperFormPower>()];

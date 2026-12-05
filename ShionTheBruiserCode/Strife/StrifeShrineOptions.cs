@@ -25,7 +25,7 @@ public abstract class StrifeShrineOption : ShionTheBruiserRelic
 {
     public override RelicRarity Rarity => RelicRarity.Ancient;
 
-    // No outline drawn yet (MISSING_IMAGES.tsv)
+    // Placeholder B/C use the default relic.png, which matches relic_outline.png
     protected override string PackedIconOutlinePath => "relic_outline.png".RelicImagePath();
 }
 
@@ -33,6 +33,7 @@ public abstract class StrifeShrineOption : ShionTheBruiserRelic
 public class StrifeShrineRings : StrifeShrineOption
 {
     public override string PackedIconPath => RingVisuals.RingIconPath;
+    protected override string PackedIconOutlinePath => "strife_shrine_rings_outline.png".RelicImagePath();
     protected override string BigIconPath => RingVisuals.RingIconPath;
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Rings", 50M)];
