@@ -2932,3 +2932,101 @@ Follow-up: Trixie's poses
 - 200 Rings fill the gauge (`RingGauge.FullScale`). Above that it stays full and only the number goes up.
 - It's shown only on players, because only players hold Rings. It follows the same rule as the top bar counter: you have Rings, or you hold Super Form.
 - The forecast ignores Osty and anything else that cuts damage after Block, like Intangible, the same way GV's EP forecast does.
+
+## 53. Change Pending N: The Confuse and Hurry edition (2026-12-05)
+
+Setup
+- [ ] Re-export the pck for the localization (`cards.json`, `powers.json`, `card_keywords.json`) and the new card art: `images/card_portraits/fry_absurdly_sharp_claws.png`, `fry_chekhovs_volcano.png`, `fry_healing_winds.png`, `fry_indy_ploy.png` (+ `big/` versions). No new scenes.
+- [ ] Old saves: the Command power is now Recon (renamed class and ID). Saves taken mid-combat with Command may not load it back.
+
+New keywords
+- [ ] Confuse: apply Confusion equal to Random + Focus, at least 1. In-combat previews on every Confuse card show the amount.
+- [ ] Random no longer raises the Confusion your cards apply (Random Blast, Star Rod and Pirate Parrot are unchanged).
+- [ ] Hurry Up: ALL your Requested counters go down by 1.
+- [ ] Cool Down X: every card in your Hand with a Star cost costs X fewer Stars until it's played (also lowers the extra Star cost a Mana card has built up). Retained cards keep it.
+- [ ] Valkyr Strike: the Valkyrs deal 6 + Recon damage to ALL enemies. Valkyr Block: the Valkyrs grant 5 + Recon Block.
+- [ ] Command is now Recon everywhere (power, tooltips, the Valkyrs keyword, Summon Bigger Fish, Calling Your Attacks, Call on Me, Draw Aggro, Just in Time).
+
+Slal UI
+- [ ] Random is no longer in the buff row. It shows above the energy counter (Random icon + number) and pops when it changes. If you also have Crit (Shion team-up), it sits above the Crit indicator. Hover = Random's tip.
+- [ ] Flashback is no longer in the buff row. A yellow bulb with the number sits above the Discard Pile (above the Grey challenge indicator if that's shown). The bulbs over Slal are still there. Hover = Flashback's tip.
+
+Slal cards
+- [ ] Blooper: gain 1 energy, 1 (2) Dexterity, Weak = cards played this turn (Blooper counts itself).
+- [ ] Wall of Text: 2-cost, Confuse ALL, gain 11 (15) Block. No Exhaust.
+- [ ] Anglerfish Form: Gain 1 Dexterity instead of Slippery. Weak → Vulnerable part unchanged.
+- [ ] Creativity Unbound: Always Novel. Gives Genie / Sarcophagus / Sparrow / Television Form (Pinwheel left the token list).
+- [ ] Pinwheel Form: now a regular Uncommon 2-cost Power. Playing a Novel card gives 1 (2) Focus this turn.
+- [ ] Sarcophagus Form: 0-cost token Power. Shapeshift or Mimic → gain 1 (2) Focus and the created card's cost.
+- [ ] Surprise Shapeshift: Confuse, Shapeshift (twice). No more Flashback.
+- [ ] Elaborate Flourish: Confuse (upgraded: twice), again if you're Weak, again if the target is Weak. The preview shows the total.
+- [ ] Puzzling Tip: Gain 2 Weak, Confuse, Mimic 2 or Shapeshift.
+- [ ] Bold Announcement: Confuse ALL, 1 damage to ALL, Exhaust. Upgrade removes Exhaust. No more Flashback.
+- [ ] Frontflip and a Half: same values, no longer Exhausts.
+- [ ] Share Secrets: Confuse twice + the 3 Fresh Ideas.
+- [ ] False-Con Punch: Gain 2 Weak, Confuse a random enemy per different card in Hand.
+- [ ] Cartoony Dodge: Always Novel, 8 Block, gain 1 Focus per Flashback, then lose ALL Flashback.
+- [ ] Slime Hug: Slimy, 10 Block, double (triple) your Weak and the enemy's Weak. Exhaust. No Confusion anymore.
+- [ ] TD Fact: 2 (1)-cost, Always Novel, Confuse, then extra Confusion = Novel cards played earlier this combat (Always Novel ones included).
+- [ ] Crypted Lore: now a 2 (1)-cost Power. Whenever you play a Fresh Idea, Confuse a random enemy (once per stack). Fresh Idea shows a "Crypted Lore: Confuse a random enemy" line while you have it.
+- [ ] Gorilla Form: the first 2 Powers you play each turn give 1 Strength each.
+- [ ] True Size: Slal grows slowly until his eyes go off the top of the screen, snaps back with an elastic bounce, then the hit lands. Check it with Funny Gag's flattening too.
+
+Fry cards
+- [ ] Ruin Walk: 10 damage to ALL, gain 1 (2) Strength. Apocalypse Stroll: Mana 2, 20 damage to ALL, 3 (4) Strength.
+- [ ] Fireballs: 8 damage, then damage equal to its current Star cost to ALL enemies (preview).
+- [ ] Here We Go Again!: Uncommon, Ethereal, shuffled into the Draw Pile at a random spot after play.
+- [ ] Just in Time: Recon + Hurry Up, +2 damage on upgrade.
+- [ ] Crippling the Competition: now an Attack, 8 (9) x2, 2 (3) Vulnerable, Exhaust.
+- [ ] Blunt "No", Slap-On-The-Wrist Nuke, Punch Catch, Break Meter: Exhaust. Break Meter can only be played after 3 Attacks this turn (glows gold then).
+- [ ] Gratuitous English: 1 card. Master of All: 1 (2) cards, no more Innate upgrade.
+- [ ] Trashed (out of every pool, code kept): Double Tap, Faux Affably Evil, Bottomless Magazines, No Endor Holocaust.
+- [ ] Salt the Earth / Praetorian Guard: Request 2 and 4 (2, 4 and 6): Valkyr Strike / Valkyr Block.
+- [ ] Curb-Stomp Battle: 2 (1)-cost, Request 6: Valkyr Strike 8 times.
+- [ ] Attack Pattern Alpha: X-cost. Request 1: 1 Strike, Request 2: 2 Strikes... up to X (X+1).
+- [ ] Cape Swish: Rare Mana 1 card, 1 Star. 6 (9) Block, ALL existing Requested counters +1, then Request 1: Valkyr Strike + Valkyr Block.
+- [ ] Claw Strike (token, 1-cost, Exhaust): 7 (8) damage + 4 (5) per card with "Claw" in its name outside the Exhaust Pile.
+- [ ] New Absurdly Sharp Claws (Common Skill, 1): a Claw Strike (+) into Hand, Draw Pile and Discard Pile.
+- [ ] New Chekhov's Volcano (Common Attack, 1): 4 (6) Vigor, Request 3: 2 Valkyr Strikes.
+- [ ] New Indy Ploy (Common Attack, 2): 3 (4) x3, Request 3: 2 Valkyr Blocks.
+- [ ] New Healing Winds (Rare Skill, 3 (2)): Innate, Ethereal, Exhaust, never generated. Your next Valkyr Strike heals ALL players by 6 + Recon instead of hitting.
+- [ ] Mana Shield: 10 (14) Block, no Dexterity loss.
+- [ ] Chekhov's Gun: Common, upgrade = +1 energy.
+- [ ] Discarded, Not Delivered: does nothing without a Requested counter.
+- [ ] Meditation Powerup: 2 (1)-cost. End of turn without an Attack played: Cool Down 1.
+- [ ] Retcon: 2-cost, Cool Down 2, remove ALL Damage Debt, Exhaust (upgrade removes Exhaust).
+- [ ] Scotty Time: gain 1 (2) Recon, Hurry Up, Cool Down 1.
+- [ ] Time Master: Mana 2, 2 Stars. Hurry Up, ALL enemies -2 (3) Strength and you +2 (3) Strength this turn.
+- [ ] You Nuke 'Em: Star cost X, Exhaust. 10 + 10X (15 + 15X) damage to ALL.
+- [ ] Ultimate Form upgrade: +20 Bad Faith only.
+- [ ] Bare-Handed Blade Block: lose 2 HP first, then Block = HP. Upgrade adds Retain.
+- [ ] Mid-Season Upgrade: 3 Stars, upgrade adds Innate.
+- [ ] What Were You Thinking?: lose 4 HP, gain Recon = HP lost this combat, Hurry Up, Exhaust (upgrade removes Exhaust).
+- [ ] Removing the Earpiece: 2 (3) Strength per Requested counter and per Recon, then removes both.
+- [ ] Magic Missile Storm: Mana 1, 1 Star, 8 (11) damage to random enemies x2. Each play: +1 hit and -1 energy cost for the combat.
+- [ ] Option tokens (BFS, Narrative Shapeshifting, Friendly Ghost, I Can Do Better, Diagonal Speed Boost, Casting a Shadow, Signature Laugh, Comeback Mechanic, Heal Thyself, The Münchausen): no more Mana. Ethereal + Exhaust. Diagonal Speed Boost: discard 1, then give Sly to 1 (2) cards.
+- [ ] Anything You Can Do: Mana 3, 3 Stars. Your copy is free this turn.
+- [ ] Big Good: no Star cost upgrade anymore.
+- [ ] Bloody Handprint: gaining Damage Debt gives 1 (2) Recon.
+- [ ] Recycled Animation: each of the first X Stars spent each turn gives 1 energy.
+- [ ] All Your Powers Combined: your Valkyr Block Requests also give ALL other players the same Block. Doesn't stack.
+- [ ] MP: no desync with Healing Winds, Cool Down, Crypted Lore and the random Confuse targets.
+
+Visuals (placeholders, MISSING_IMAGES.tsv)
+- [ ] The 4 new Fry cards show their art (cropped to the card shape). No icons yet for the Healing Winds, Crypted Lore and Recon powers.
+
+**Decisions I made**
+- Fireballs: the AoE uses the Star cost the card has when played. Its upgrade stays +3 damage (`//todo`, the sheet gives none). Same for Magic Missile Storm's +3.
+- Cool Down X lowers Star costs by X (the sheet says 1 Star, the X is the keyword's). It's cleared when the card is played, and it also cuts a Mana card's built-up extra cost.
+- Healing Winds heals players only (not the Valkyrs' targets) and uses up one Valkyr Strike.
+- Claw Strike counts Claw cards in Hand, Draw and Discard, not in the Exhaust Pile.
+- Blooper counts itself in "cards played this turn".
+- Wall of Text, Frontflip and a Half: the sheet doesn't list Exhaust, so I removed it.
+- Cards whose sheet Star cost is 0 have no Star cost.
+- Recycled Animation counts per Star, not per spend.
+- Scotty Time's "Recon 1" = gain 1 Recon.
+- Magic Missile Storm is one multi-hit attack (Cast animation, no missile per hit).
+- Random and Flashback are hidden from the buff row, so "count your buffs" effects no longer count them.
+- TD Fact counts Novel cards played before it, not itself.
+- Crypted Lore's Confusion comes from the Fresh Idea (Random + Focus at that moment).
+- Crippling the Competition is now an Attack (your answer).

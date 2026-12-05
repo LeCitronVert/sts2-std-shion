@@ -30,6 +30,7 @@ public static class CritIndicatorPatch
         if (player == null) return;
 
         var indicator = GD.Load<PackedScene>(ScenePath).Instantiate<Control>();
+        indicator.Name = "CritIndicator"; // RandomIndicatorPatch stacks above it
         indicator.Visible = false;
         __instance.AddChild(indicator);
         // The indicator keeps itself centered on anchor_x whenever its number of digits changes

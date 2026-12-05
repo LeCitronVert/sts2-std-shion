@@ -27,7 +27,7 @@ public class FrySummonBiggerFish() : FryTheCommanderCard(0,
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<SummonBiggerFish>(2M)];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.Request), HoverTipFactory.FromPower<Command>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.Request), HoverTipFactory.FromPower<Recon>()];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {

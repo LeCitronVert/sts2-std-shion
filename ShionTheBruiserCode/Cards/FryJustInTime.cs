@@ -22,7 +22,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Deal 4 (5) damage. Gain 1 Command. Decrease ALL your Requested counters by 1.
+/// Deal 4 (6) damage. Gain 1 Recon. Hurry up.
 /// </summary>
 public class FryJustInTime() : FryTheCommanderCard(0,
     CardType.Attack, CardRarity.Common,
@@ -30,12 +30,12 @@ public class FryJustInTime() : FryTheCommanderCard(0,
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new DamageVar(4M, ValueProp.Move),
-        new PowerVar<Command>(1M),
+        new PowerVar<Recon>(1M),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<Command>(),
-        HoverTipFactory.FromKeyword(FryCardKeywords.Request),
+        HoverTipFactory.FromPower<Recon>(),
+        HoverTipFactory.FromKeyword(FryCardKeywords.HurryUp),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
@@ -46,12 +46,12 @@ public class FryJustInTime() : FryTheCommanderCard(0,
             .Targeting(play.Target)
             .WithHitFx("vfx/vfx_attack_slash")
             .Execute(choiceContext);
-        await FryMechanicsHelper.GainCommand(choiceContext, Owner.Creature, DynamicVars["Command"].BaseValue, this);
-        await FryMechanicsHelper.DecreaseAllRequests(choiceContext, Owner.Creature, 1);
+        await FryMechanicsHelper.GainRecon(choiceContext, Owner.Creature, DynamicVars["Recon"].BaseValue, this);
+        await FryMechanicsHelper.HurryUp(choiceContext, Owner.Creature);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(1M);
+        DynamicVars.Damage.UpgradeValueBy(2M);
     }
 }

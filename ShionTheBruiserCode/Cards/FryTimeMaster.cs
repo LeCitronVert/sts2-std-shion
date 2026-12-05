@@ -17,21 +17,33 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Reduce ALL your Requested counters by 1.
+/// Mana 2. Hurry up. ALL enemies lose 2 (3) Strength this turn. Gain 2 (3) Strength this turn.
 /// </summary>
-public class FryTimeMaster() : FryTheCommanderCard(2,
+public class FryTimeMaster() : FryManaCard(0,
     CardType.Skill, CardRarity.Uncommon,
-    TargetType.Self)
+    TargetType.AllEnemies)
 {
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.Request)];
+    public override int CanonicalStarCost => 2;
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override int BaseMana => 2;
+
+    protected override IEnumerable<CardKeyword> ExtraKeywords => [FryCardKeywords.HurryUp];
+
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new PowerVar<StrengthPower>(2M)];
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
+
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await FryMechanicsHelper.DecreaseAllRequests(choiceContext, Owner.Creature, 1);
+        await FryMechanicsHelper.HurryUp(choiceContext, Owner.Creature);
+        if (CombatState is null) return;
+        var amount = DynamicVars.Strength.BaseValue;
+        await PowerCmd.Apply<TimeMasterStrengthDown>(choiceContext, CombatState.HittableEnemies.ToList(), amount, Owner.Creature, this);
+        await PowerCmd.Apply<TimeMasterStrength>(choiceContext, Owner.Creature, amount, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
     {
-        AddKeyword(CardKeyword.Retain); //todo : upgrade not specified
+        DynamicVars.Strength.UpgradeValueBy(1M);
     }
 }

@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.ValueProps;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Helpers;
@@ -15,7 +16,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Apply 2 Weak. If you are Weak, double (triple) the enemy's Weak. Apply Confusion equal to the enemy's Weak.
+/// Slimy. Gain 10 Block. Double (triple) both your Weak and the enemy's Weak. Exhaust.
 /// </summary>
 public class SlalSlimeHug(): SlalSlimyCard(1,
     CardType.Skill, CardRarity.Uncommon,
@@ -24,59 +25,35 @@ public class SlalSlimeHug(): SlalSlimyCard(1,
     public const int NormalMultiplier = 2;
     public const int UpgradedMultiplier = 3;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new PowerVar<WeakPower>(2),
-        new HasTargetVar(),
-        new CalculationBaseVar(0),
-        new CalculationExtraVar(1),
-        new CalculatedVar("ConfusionAmount").WithMultiplier((card, target) =>
-        {
-            if (target is null) return 0;
-            var weak = target.GetPowerAmount<WeakPower>() + card.DynamicVars.Weak.BaseValue;
-            if (card.Owner.Creature.HasPower<WeakPower>())
-            {
-                weak *= card.IsUpgraded ? UpgradedMultiplier : NormalMultiplier;
-            }
-            return PreviewHelper.ModifiedConfusion(card, weak, target);
-        }),
-    ];
+    public override bool GainsBlock => true;
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<WeakPower>(),
-        HoverTipFactory.FromPower<Confusion>(),
-    ];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(10M, ValueProp.Move)];
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<WeakPower>()];
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SlalCardKeywords.Slimy, CardKeyword.Exhaust];
 
-    protected override bool ShouldGlowGoldInternal => CombatState != null && Owner.Creature.HasPower<WeakPower>();
+    private int Multiplier => IsUpgraded ? UpgradedMultiplier : NormalMultiplier;
 
     protected override async Task OnPlay(
         PlayerChoiceContext choiceContext,
         CardPlay play)
     {
-        var card = this;
+        var creature = Owner.Creature;
         ArgumentNullException.ThrowIfNull(play.Target);
 
         // Gunk Up's goop, visual only
         var goop = NGoopyImpactVfx.Create(play.Target);
         if (goop != null) NCombatRoom.Instance?.CombatVfxContainer.AddChildSafely(goop);
 
-        await PowerCmd.Apply<WeakPower>(choiceContext, play.Target, card.DynamicVars.Weak.BaseValue, card.Owner.Creature, card);
+        await CreatureCmd.GainBlock(creature, DynamicVars.Block, play);
 
-        if (card.Owner.Creature.HasPower<WeakPower>())
+        // Multiplying Weak = gaining (multiplier - 1) times what's there
+        foreach (var holder in new[] { creature, play.Target })
         {
-            var amountOfWeak = play.Target.GetPowerAmount<WeakPower>();
-            if (amountOfWeak > 0)
-            {
-                var amountToApply = amountOfWeak * (IsUpgraded ? UpgradedMultiplier : NormalMultiplier) - amountOfWeak;
-                await PowerCmd.Apply<WeakPower>(choiceContext, play.Target, amountToApply, card.Owner.Creature, card);
-            }
-        }
-
-        var confusion = play.Target.GetPowerAmount<WeakPower>();
-        if (confusion > 0 && play.Target.IsAlive)
-        {
-            await PowerCmd.Apply<Confusion>(choiceContext, play.Target, confusion, card.Owner.Creature, card);
+            var weak = holder.GetPowerAmount<WeakPower>();
+            if (weak <= 0 || !holder.IsAlive) continue;
+            await PowerCmd.Apply<WeakPower>(choiceContext, holder, weak * (Multiplier - 1), creature, this);
         }
     }
 

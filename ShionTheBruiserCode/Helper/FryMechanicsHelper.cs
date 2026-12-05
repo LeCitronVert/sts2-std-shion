@@ -1,4 +1,7 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
@@ -147,7 +150,7 @@ public static class FryMechanicsHelper
     /// Strategies Manual triggers once per Request (not per counter).
     /// </summary>
     public static async Task Request(PlayerChoiceContext choiceContext, CardModel card, IReadOnlyList<int> turns, RequestPreview preview,
-        Func<PlayerChoiceContext, Task> effect)
+        Func<PlayerChoiceContext, Task> effect, int repeats = 1)
     {
         var creature = card.Owner.Creature;
         var manual = card.Owner.GetRelic<StrategiesManual>();
@@ -166,7 +169,7 @@ public static class FryMechanicsHelper
             }
 
             var request = (Requested)ModelDb.Power<Requested>().ToMutable();
-            request.Setup(card, effect, preview);
+            request.Setup(card, effect, preview, repeats);
             await PowerCmd.Apply(choiceContext, request, creature, t, creature, card);
         }
     }
@@ -198,6 +201,90 @@ public static class FryMechanicsHelper
         }
     }
 
+    /// <summary>Increase ALL your Requested counters by X.</summary>
+    public static async Task IncreaseAllRequests(PlayerChoiceContext choiceContext, Creature creature, int amount)
+    {
+        foreach (var request in GetRequests(creature))
+        {
+            await request.Delay(choiceContext, amount);
+        }
+    }
+
+        /// <summary>Hurry up: reduce ALL your Requested counters by 1.</summary>
+    public static Task HurryUp(PlayerChoiceContext choiceContext, Creature creature) => DecreaseAllRequests(choiceContext, creature, 1);
+
+    // ── Valkyr Strike / Valkyr Block ────────────────────────────────────────
+
+    /// <summary>Valkyr Strike: the Valkyrs deal 6 damage to ALL enemies (plus Recon).</summary>
+    public const int ValkyrStrikeDamage = 6;
+
+    /// <summary>Valkyr Block: the Valkyrs grant 5 Block (plus Recon).</summary>
+    public const int ValkyrBlockAmount = 5;
+
+    /// <summary>What one Valkyr Strike deals (or heals, with Healing Winds) right now. Pure read, for previews.</summary>
+    public static int ValkyrStrikeAmount(Creature owner) => ValkyrStrikeDamage + GetRecon(owner);
+
+    /// <summary>What one Valkyr Block grants right now. Pure read, for previews.</summary>
+    public static int ValkyrBlockTotal(Creature owner) => ValkyrBlockAmount + GetRecon(owner);
+
+    /// <summary>
+    /// "Request a Valkyr Strike in X, Y and Z turns": one Requested counter per number, each resolving
+    /// <paramref name="strikes"/> Valkyr Strikes ("Request 2 Valkyr Strikes in 3 turns").
+    /// </summary>
+    public static Task RequestValkyrStrikes(PlayerChoiceContext choiceContext, CardModel card, IReadOnlyList<int> turns, int strikes = 1)
+    {
+        var owner = card.Owner.Creature;
+        return Request(choiceContext, card, turns,
+            RequestPreview.Of(RequestKind.Attack, RequestEntry.Damage(() => ValkyrStrikeAmount(owner), strikes)),
+            async ctx =>
+            {
+                for (var i = 0; i < strikes && owner.IsAlive; i++)
+                {
+                    await ValkyrStrike(ctx, owner);
+                }
+            }, strikes);
+    }
+
+    /// <summary>"Request a Valkyr Block in X, Y and Z turns" (<paramref name="blocks"/> Valkyr Blocks per counter).</summary>
+    public static Task RequestValkyrBlocks(PlayerChoiceContext choiceContext, CardModel card, IReadOnlyList<int> turns, int blocks = 1)
+    {
+        var owner = card.Owner.Creature;
+        return Request(choiceContext, card, turns,
+            RequestPreview.Of(RequestKind.Block, RequestEntry.Block(() => ValkyrBlockTotal(owner) * blocks)),
+            async ctx =>
+            {
+                for (var i = 0; i < blocks && owner.IsAlive; i++)
+                {
+                    await ValkyrBlock(owner);
+                }
+            }, blocks);
+    }
+
+    /// <summary>
+    /// One Valkyr Strike: the Valkyrs deal 6 (+ Recon) damage to ALL enemies.
+    /// With Healing Winds, it heals EVERY player by that amount instead (and uses up one Healing Winds).
+    /// </summary>
+    public static async Task ValkyrStrike(PlayerChoiceContext choiceContext, Creature owner)
+    {
+        if (owner.CombatState is not { } combatState) return;
+
+        if (owner.GetPower<HealingWinds>() is { } winds)
+        {
+            await winds.UseOne(choiceContext);
+            var heal = ValkyrStrikeAmount(owner);
+            foreach (var player in combatState.GetTeammatesOf(owner).Where(c => c.IsPlayer && c.IsAlive).ToList())
+            {
+                await CreatureCmd.Heal(player, heal);
+            }
+            return;
+        }
+
+        await ValkyrsDamage(choiceContext, owner, combatState.HittableEnemies, ValkyrStrikeDamage);
+    }
+
+    /// <summary>One Valkyr Block: the Valkyrs grant you 5 (+ Recon) Block (All Your Powers Combined: every player).</summary>
+    public static Task ValkyrBlock(Creature owner) => ValkyrsBlock(owner, owner, ValkyrBlockAmount);
+
     // ── The Valkyrs ─────────────────────────────────────────────────────────
 
     /// <summary>
@@ -207,11 +294,11 @@ public static class FryMechanicsHelper
 
     /// <summary>
     /// The Valkyrs deal damage: it is not affected by any of your modifiers (no dealer, no card source) except
-    /// Command, which adds to it. The target's own modifiers (like Vulnerable) still apply.
+    /// Recon, which adds to it. The target's own modifiers (like Vulnerable) still apply.
     /// </summary>
     public static async Task ValkyrsDamage(PlayerChoiceContext choiceContext, Creature owner, IEnumerable<Creature> targets, decimal amount)
     {
-        amount += GetCommand(owner);
+        amount += GetRecon(owner);
         var targetList = targets.Where(t => t.IsAlive).ToList();
         if (amount <= 0 || targetList.Count == 0) return;
 
@@ -228,25 +315,46 @@ public static class FryMechanicsHelper
     }
 
     /// <summary>
-    /// The Valkyrs grant Block: not affected by any of your modifiers (except Command).
+    /// The Valkyrs grant Block: not affected by any of your modifiers (except Recon).
     /// </summary>
     public static async Task ValkyrsBlock(Creature owner, Creature target, decimal amount)
     {
-        amount += GetCommand(owner);
+        amount += GetRecon(owner);
         if (amount <= 0) return;
         await CreatureCmd.GainBlock(target, amount, ValueProp.Unpowered, null);
+
+        // All Your Powers Combined: when you gain Block from your Valkyr Block Requests, ALL other players gain it too
+        if (target != owner || owner.GetPower<FryAllYourPowersCombinedPower>() is not { } combined || owner.CombatState is null) return;
+        combined.Trigger();
+        foreach (var ally in owner.CombatState.GetTeammatesOf(owner).Where(c => c.IsPlayer && c.IsAlive && c != owner).ToList())
+        {
+            await CreatureCmd.GainBlock(ally, amount, ValueProp.Unpowered, null);
+        }
     }
 
-    /// <summary>Command: added to each instance of damage and Block the Valkyrs deal or grant for this player.</summary>
-    public static int GetCommand(Creature owner) => owner.GetPowerAmount<Command>();
+    /// <summary>Recon: added to each instance of damage and Block the Valkyrs deal or grant for this player.</summary>
+    public static int GetRecon(Creature owner) => owner.GetPowerAmount<Recon>();
 
-    public static async Task GainCommand(PlayerChoiceContext choiceContext, Creature creature, decimal amount, CardModel? source)
+    public static async Task LoseAllRecon(Creature creature)
+    {
+        if (creature.GetPower<Recon>() is { } recon) await PowerCmd.Remove(recon);
+    }
+
+    public static async Task GainRecon(PlayerChoiceContext choiceContext, Creature creature, decimal amount, CardModel? source)
     {
         if (amount <= 0) return;
-        await PowerCmd.Apply<Command>(choiceContext, creature, amount, creature, source);
+        await PowerCmd.Apply<Recon>(choiceContext, creature, amount, creature, source);
     }
 
     // ── Misc ────────────────────────────────────────────────────────────────
+
+    /// <summary>Cool Down X: reduce the Star cost of ALL cards in your Hand by X until played.</summary>
+    public static void CoolDown(Player player, int x) => ManaMechanic.CoolDown(player, x);
+
+    /// <summary>The player has played an Attack this turn.</summary>
+    public static bool PlayedAttackThisTurn(Player player) => player.Creature.CombatState is { } combatState
+        && CombatManager.Instance.History.CardPlaysFinished
+            .Any(e => e.CardPlay.Card.Owner == player && e.CardPlay.Card.Type == CardType.Attack && e.HappenedThisTurn(combatState));
 
     public static bool IntendsToAttack(Creature? enemy)
     {

@@ -26,21 +26,22 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 3. Channel 1 Dark. (Upgrade: also gain 1 Focus.) (Defect)
+/// Ethereal. Channel 1 Dark. Exhaust. (Upgrade: also gain 1 Focus.) (Defect)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryCastingAShadow() : FryManaCard(1,
+public class FryCastingAShadow() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseMana => 3;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [new PowerVar<FocusPower>(1M)];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal, CardKeyword.Exhaust];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FocusPower>(1M)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromOrb<DarkOrb>(), HoverTipFactory.FromPower<FocusPower>()];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await OrbCmd.Channel<DarkOrb>(choiceContext, Owner);
         if (IsUpgraded)

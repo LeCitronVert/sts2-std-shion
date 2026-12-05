@@ -22,7 +22,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 7 (9) Block. Gain 1 (2) Command. If the enemy intends to attack, decrease ALL your Requested counters by 1.
+/// Gain 7 (9) Block. Gain 1 (2) Recon. If the enemy intends to attack, decrease ALL your Requested counters by 1.
 /// </summary>
 public class FryCallOnMe() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Common,
@@ -32,18 +32,18 @@ public class FryCallOnMe() : FryTheCommanderCard(1,
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new BlockVar(7M, ValueProp.Move),
-        new PowerVar<Command>(1M),
+        new PowerVar<Recon>(1M),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<Command>(),
+        HoverTipFactory.FromPower<Recon>(),
         HoverTipFactory.FromKeyword(FryCardKeywords.Request),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
-        await FryMechanicsHelper.GainCommand(choiceContext, Owner.Creature, DynamicVars["Command"].BaseValue, this);
+        await FryMechanicsHelper.GainRecon(choiceContext, Owner.Creature, DynamicVars["Recon"].BaseValue, this);
         if (FryMechanicsHelper.IntendsToAttack(play.Target))
         {
             await FryMechanicsHelper.DecreaseAllRequests(choiceContext, Owner.Creature, 1);
@@ -53,6 +53,6 @@ public class FryCallOnMe() : FryTheCommanderCard(1,
     protected override void OnUpgrade()
     {
         DynamicVars.Block.UpgradeValueBy(2M);
-        DynamicVars["Command"].UpgradeValueBy(1M);
+        DynamicVars["Recon"].UpgradeValueBy(1M);
     }
 }

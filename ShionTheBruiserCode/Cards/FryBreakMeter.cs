@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -17,13 +18,24 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Deal 52 (62) damage. Apply 3 Vulnerable.
+/// Deal 52 (62) damage. Apply 3 Vulnerable. Exhaust. Can only be played if you played 3 Attacks or more this turn.
 /// </summary>
 public class FryBreakMeter() : FryTheCommanderCard(0,
     CardType.Attack, CardRarity.Rare,
     TargetType.AnyEnemy)
 {
     public override int CanonicalStarCost => 5;
+
+    private const int RequiredAttacks = 3;
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
+    private int AttacksPlayedThisTurn() => CombatState is null ? 0 : CombatManager.Instance.History.CardPlaysFinished
+        .Count(e => e.CardPlay.Card.Owner == Owner && e.CardPlay.Card.Type == CardType.Attack && e.HappenedThisTurn(CombatState));
+
+    protected override bool IsPlayable => AttacksPlayedThisTurn() >= RequiredAttacks;
+
+    protected override bool ShouldGlowGoldInternal => IsPlayable;
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new DamageVar(52M, ValueProp.Move),

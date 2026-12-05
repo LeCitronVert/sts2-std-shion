@@ -17,7 +17,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 2. Deal 12 damage to ALL enemies.
+/// Mana 2. Deal 10 damage to ALL enemies. Gain 1 (2) Strength.
 /// </summary>
 public class FryRuinWalk() : FryManaCard(0,
     CardType.Attack, CardRarity.Basic,
@@ -27,7 +27,12 @@ public class FryRuinWalk() : FryManaCard(0,
 
     protected override int BaseMana => 2;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [new DamageVar(12M, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [
+        new DamageVar(10M, ValueProp.Move),
+        new PowerVar<StrengthPower>(1M),
+    ];
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
 
     protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -37,10 +42,11 @@ public class FryRuinWalk() : FryManaCard(0,
             .TargetingAllOpponents(CombatState)
             .WithHitFx("vfx/vfx_heavy_blunt")
             .Execute(choiceContext);
+        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner.Creature, DynamicVars.Strength.BaseValue, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(4M); //todo : upgrade not specified
+        DynamicVars.Strength.UpgradeValueBy(1M);
     }
 }

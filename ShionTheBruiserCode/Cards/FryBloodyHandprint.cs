@@ -17,15 +17,15 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// You deal 5% (10%) more damage per Damage Debt you have.
+/// Whenever you gain Damage Debt, gain 1 (2) Recon.
 /// </summary>
 public class FryBloodyHandprint() : FryTheCommanderCard(1,
     CardType.Power, CardRarity.Uncommon,
     TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<BloodyHandprint>(5M)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<BloodyHandprint>(1M)];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<DamageDebt>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<DamageDebt>(), HoverTipFactory.FromPower<Recon>()];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -34,6 +34,6 @@ public class FryBloodyHandprint() : FryTheCommanderCard(1,
 
     protected override void OnUpgrade()
     {
-        DynamicVars["BloodyHandprint"].UpgradeValueBy(5M);
+        DynamicVars["BloodyHandprint"].UpgradeValueBy(1M);
     }
 }

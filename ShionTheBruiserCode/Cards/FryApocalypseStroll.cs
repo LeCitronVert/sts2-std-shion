@@ -17,42 +17,37 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 1. Deal 20 damage. Deal 12 damage to ALL enemies.
+/// Mana 2. Deal 20 damage to ALL enemies. Gain 3 (4) Strength.
 /// </summary>
 public class FryApocalypseStroll() : FryManaCard(0,
     CardType.Attack, CardRarity.Ancient,
-    TargetType.AnyEnemy)
+    TargetType.AllEnemies)
 {
     public override int CanonicalStarCost => 1;
 
-    protected override int BaseMana => 1;
+    protected override int BaseMana => 2;
 
     protected override IEnumerable<DynamicVar> ManaCardVars => [
         new DamageVar(20M, ValueProp.Move),
-        new DynamicVar("AllDamage", 12M),
+        new PowerVar<StrengthPower>(3M),
     ];
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
 
     protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        ArgumentNullException.ThrowIfNull(play.Target);
         if (CombatState is null) return;
 
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, play)
-            .Targeting(play.Target)
+            .TargetingAllOpponents(CombatState)
             .WithHitFx("vfx/vfx_heavy_blunt")
             .Execute(choiceContext);
-
-        await DamageCmd.Attack(DynamicVars["AllDamage"].BaseValue)
-            .FromCard(this, play)
-            .TargetingAllOpponents(CombatState)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(choiceContext);
+        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner.Creature, DynamicVars.Strength.BaseValue, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(6M); //todo : upgrade not specified
-        DynamicVars["AllDamage"].UpgradeValueBy(4M);
+        DynamicVars.Strength.UpgradeValueBy(1M);
     }
 }

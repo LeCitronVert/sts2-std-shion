@@ -21,7 +21,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Apply 2 (3) Weak to ALL enemies. Gain 3 (5) Command.
+/// Apply 2 (3) Weak to ALL enemies. Gain 3 (5) Recon.
 /// </summary>
 
 public class FryDrawAggro() : FryTheCommanderCard(2,
@@ -30,24 +30,24 @@ public class FryDrawAggro() : FryTheCommanderCard(2,
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new PowerVar<WeakPower>(2M),
-        new PowerVar<Command>(3M),
+        new PowerVar<Recon>(3M),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromPower<WeakPower>(),
-        HoverTipFactory.FromPower<Command>(),
+        HoverTipFactory.FromPower<Recon>(),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is null) return;
         await PowerCmd.Apply<WeakPower>(choiceContext, CombatState.HittableEnemies.ToList(), DynamicVars.Weak.BaseValue, Owner.Creature, this);
-        await FryMechanicsHelper.GainCommand(choiceContext, Owner.Creature, DynamicVars["Command"].BaseValue, this);
+        await FryMechanicsHelper.GainRecon(choiceContext, Owner.Creature, DynamicVars["Recon"].BaseValue, this);
     }
 
     protected override void OnUpgrade()
     {
         DynamicVars.Weak.UpgradeValueBy(1M);
-        DynamicVars["Command"].UpgradeValueBy(2M);
+        DynamicVars["Recon"].UpgradeValueBy(2M);
     }
 }

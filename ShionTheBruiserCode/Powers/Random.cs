@@ -1,3 +1,4 @@
+using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -14,6 +15,17 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 public class Random : SlalTheEndlessPower
 {
+    // Shown by its own indicator instead of the buff row (SlalIndicators.cs); its hover tips stay.
+    protected override bool IsVisibleInternal => false;
+
+    /// <summary>The indicator's hover tip: this power's text with its current amount.</summary>
+    public HoverTip CreateIndicatorHoverTip()
+    {
+        var description = SmartDescription;
+        DynamicVars.AddTo(description);
+        return new HoverTip(this, description.GetFormattedText(), true);
+    }
+
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
@@ -21,7 +33,7 @@ public class Random : SlalTheEndlessPower
     public const int MemoryPerThreshold = 1;
     
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<Confusion>(),
+        HoverTipFactory.FromKeyword(SlalCardKeywords.Confuse),
         HoverTipFactory.FromPower<Memory>(),
     ];
 
@@ -44,16 +56,6 @@ public class Random : SlalTheEndlessPower
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new DynamicVar("DisplayAmount", 0)
     ];
-
-    /// <summary>
-    /// Confusion applied directly by the owner's cards is increased by the current Random (per application).
-    /// Confusion applied by powers isn't: they pass no card source.
-    /// </summary>
-    public override decimal ModifyPowerAmountGivenAdditive(PowerModel power, Creature giver, decimal amount, Creature? target, CardModel? cardSource)
-    {
-        if (power is not Confusion || amount <= 0 || giver != Owner || cardSource?.Owner?.Creature != Owner) return 0m;
-        return GetCurrentAmount();
-    }
 
     public int GetCurrentAmount()
     {

@@ -38,7 +38,7 @@ public class PirateParrotForm : SlalTheEndlessPower
 
             var lostHp = targetResults.Any(r => r.UnblockedDamage > 0);
             Flash();
-            // No card source: Confusion from powers isn't increased by Random
+            // No card source (Random no longer changes applied Confusion; Confuse = Random + Focus is a card effect)
             await PowerCmd.Apply<Confusion>(choiceContext, target, lostHp ? Amount : Amount * 2, Owner, null);
         }
     }

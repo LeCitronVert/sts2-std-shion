@@ -11,7 +11,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 2 Weak. Apply 5 Confusion. Choose to Mimic 2 or Shapeshift (upgraded: and upgrade that card, i.e. the offered cards are upgraded).
+/// Gain 2 Weak. Confuse. Choose to Mimic 2 or Shapeshift (upgraded: and upgrade that card, i.e. the offered cards are upgraded).
 /// Not written: when Flashback plays it, it always Shapeshifts (see <see cref="SlalMechanicsHelper.MimicOrShapeshift"/>).
 /// </summary>
 public class SlalPuzzlingTip() : SlalTheEndlessCard(1,
@@ -20,14 +20,17 @@ public class SlalPuzzlingTip() : SlalTheEndlessCard(1,
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new PowerVar<WeakPower>(2),
-        new PowerVar<Confusion>(5),
         new CardsVar(2),
+        new CalculationBaseVar(0),
+        new CalculationExtraVar(1),
+        new CalculatedVar("ConfuseAmount").WithMultiplier((card, target) => SlalMechanicsHelper.ConfusePreview(card, target)),
     ];
 
     protected override HashSet<CardTag> CanonicalTags => [SlalCardTags.Shapeshift, SlalCardTags.Mimic];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromPower<WeakPower>(),
+        HoverTipFactory.FromKeyword(SlalCardKeywords.Confuse),
         HoverTipFactory.FromPower<Confusion>(),
         HoverTipFactory.FromKeyword(SlalCardKeywords.Mimic),
         HoverTipFactory.FromKeyword(SlalCardKeywords.Shapeshift),
@@ -41,7 +44,7 @@ public class SlalPuzzlingTip() : SlalTheEndlessCard(1,
         var card = this;
         ArgumentNullException.ThrowIfNull(play.Target);
         await PowerCmd.Apply<WeakPower>(choiceContext, card.Owner.Creature, card.DynamicVars.Weak.BaseValue, card.Owner.Creature, card);
-        await PowerCmd.Apply<Confusion>(choiceContext, play.Target, card.DynamicVars["Confusion"].BaseValue, card.Owner.Creature, card);
+        await SlalMechanicsHelper.Confuse(choiceContext, card, play.Target);
         await SlalMechanicsHelper.MimicOrShapeshift(choiceContext, card.Owner, card.DynamicVars.Cards.IntValue, IsUpgraded, card);
     }
 

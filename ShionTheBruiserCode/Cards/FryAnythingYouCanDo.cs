@@ -26,14 +26,19 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Choose another player. Choose a card to add to both of your Hands (upgraded: upgraded card).
+/// Mana 3. Choose another player. Choose a card to add to both of your Hands (upgraded: upgraded card).
+/// Yours is free to play this turn.
 /// The options depend on the characters present: each one's own option, plus The Münchausen (default) always.
 /// </summary>
-public class FryAnythingYouCanDo() : FryTheCommanderCard(0,
+public class FryAnythingYouCanDo() : FryManaCard(0,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.AnyAlly)
 {
-    public override int CanonicalStarCost => 2;
+    public override int CanonicalStarCost => 3;
+
+    protected override int BaseMana => 3;
+
+    protected override IEnumerable<DynamicVar> ManaCardVars => [];
 
     public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
 
@@ -64,7 +69,7 @@ public class FryAnythingYouCanDo() : FryTheCommanderCard(0,
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         Options(Owner).Select(c => HoverTipFactory.FromCard(c, IsUpgraded)).ToList();
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target?.Player);
         if (CombatState is null) return;
@@ -83,6 +88,12 @@ public class FryAnythingYouCanDo() : FryTheCommanderCard(0,
         {
             var copy = CombatState.CreateCard(chosen.CanonicalInstance, player);
             if (IsUpgraded) CardCmd.Upgrade(copy);
+            if (player == Owner)
+            {
+                // Yours is free to play this turn
+                copy.EnergyCost.SetThisTurn(0);
+                copy.SetStarCostThisTurn(0);
+            }
             await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, player);
         }
     }

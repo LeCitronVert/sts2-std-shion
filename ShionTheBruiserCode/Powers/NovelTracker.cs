@@ -18,6 +18,9 @@ public class NovelTracker : SlalTheEndlessPower
     
     public List<ModelId> CardsUsedThisFight = [];
 
+    /// <summary>Novel cards (Always Novel included) the owner played this combat (TD Fact).</summary>
+    public int NovelCardsPlayed { get; private set; }
+
     // MemberwiseClone shares the list with the canonical model, so give each instance its own.
     protected override void DeepCloneFields()
     {
@@ -33,6 +36,7 @@ public class NovelTracker : SlalTheEndlessPower
         // Only a triggered Novel locks identical cards out of Novel for the rest of the combat (Always Novel cards keep it).
         if (SlalMechanicsHelper.IsNovel(card))
         {
+            NovelCardsPlayed++;
             if (!card.Keywords.Contains(SlalCardKeywords.AlwaysNovel) && !CardsUsedThisFight.Contains(card.Id)) CardsUsedThisFight.Add(card.Id);
             await SlalMechanicsHelper.TriggerNovel(choiceContext, card, Owner);
         }

@@ -17,13 +17,13 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 3. Double your Strength.
+/// Mana 3. Double your Strength. (Innate.)
 /// </summary>
 public class FryMidSeasonUpgrade() : FryManaCard(0,
     CardType.Skill, CardRarity.Rare,
     TargetType.Self)
 {
-    public override int CanonicalStarCost => 2;
+    public override int CanonicalStarCost => 3;
 
     protected override int BaseMana => 3;
 
@@ -44,6 +44,6 @@ public class FryMidSeasonUpgrade() : FryManaCard(0,
 
     protected override void OnUpgrade()
     {
-        DynamicVars[ManaKey].UpgradeValueBy(-1M); //todo : upgrade not specified
+        AddKeyword(CardKeyword.Innate);
     }
 }

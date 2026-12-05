@@ -13,45 +13,33 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Token power created by Creativity Unbound.
-/// Whenever you Shapeshift or Mimic, apply 4 Confusion to ALL enemies, and gain the created card's cost.
+/// Whenever you play a Novel card, gain 1 (2) Focus this turn.
+/// Was a Creativity Unbound token; now a regular Uncommon (Sarcophagus Form took its token spot).
 /// </summary>
-[Pool(typeof(TokenCardPool))]
-public class SlalPinwheelForm() : SlalTheEndlessCard(0,
-    CardType.Power, CardRarity.Token,
+public class SlalPinwheelForm() : SlalTheEndlessCard(2,
+    CardType.Power, CardRarity.Uncommon,
     TargetType.Self)
 {
     protected override HashSet<CardTag> CanonicalTags => [SlalCardTags.Form];
 
-    public override bool CanBeGeneratedInCombat => false;
-
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new PowerVar<PinwheelForm>(4),
+        new PowerVar<PinwheelForm>(1),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<Confusion>(),
-        HoverTipFactory.FromKeyword(SlalCardKeywords.Shapeshift),
-        HoverTipFactory.FromKeyword(SlalCardKeywords.Mimic),
+        HoverTipFactory.FromKeyword(SlalCardKeywords.Novel),
+        HoverTipFactory.FromPower<FocusPower>(),
     ];
 
     protected override async Task OnPlay(
         PlayerChoiceContext choiceContext,
         CardPlay play)
     {
-        var card = this;
-        await PowerCmd.Apply<PinwheelForm>(
-            choiceContext,
-            card.Owner.Creature,
-            card.DynamicVars["PinwheelForm"].BaseValue,
-            card.Owner.Creature,
-            card
-        );
+        await PowerCmd.Apply<PinwheelForm>(choiceContext, Owner.Creature, DynamicVars["PinwheelForm"].BaseValue, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
     {
-        // Doubles the stacks.
-        DynamicVars["PinwheelForm"].UpgradeValueBy(4);
+        DynamicVars["PinwheelForm"].UpgradeValueBy(1);
     }
 }

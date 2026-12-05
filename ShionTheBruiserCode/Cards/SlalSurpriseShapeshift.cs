@@ -11,7 +11,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Apply 2 (3) Confusion. Gain 1 Flashback. Shapeshift (twice).
+/// Confuse. Shapeshift (twice).
 /// </summary>
 public class SlalSurpriseShapeshift() : SlalTheEndlessCard(1,
     CardType.Skill, CardRarity.Common,
@@ -33,16 +33,17 @@ public class SlalSurpriseShapeshift() : SlalTheEndlessCard(1,
     }
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new PowerVar<Confusion>(2),
-        new PowerVar<Flashback>(1),
         new CardsVar(1),
+        new CalculationBaseVar(0),
+        new CalculationExtraVar(1),
+        new CalculatedVar("ConfuseAmount").WithMultiplier((card, target) => SlalMechanicsHelper.ConfusePreview(card, target)),
     ];
 
     protected override HashSet<CardTag> CanonicalTags => [SlalCardTags.Shapeshift];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.FromKeyword(SlalCardKeywords.Confuse),
         HoverTipFactory.FromPower<Confusion>(),
-        HoverTipFactory.FromPower<Flashback>(),
         HoverTipFactory.FromKeyword(SlalCardKeywords.Shapeshift),
         HoverTipFactory.FromKeyword(SlalCardKeywords.GoofballTokenPower),
     ];
@@ -54,8 +55,7 @@ public class SlalSurpriseShapeshift() : SlalTheEndlessCard(1,
         var card = this;
         ArgumentNullException.ThrowIfNull(play.Target);
 
-        await PowerCmd.Apply<Confusion>(choiceContext, play.Target, card.DynamicVars["Confusion"].BaseValue, card.Owner.Creature, card);
-        await SlalMechanicsHelper.GainFlashback(choiceContext, card.Owner.Creature, card.DynamicVars["Flashback"].BaseValue, card);
+        await SlalMechanicsHelper.Confuse(choiceContext, card, play.Target);
 
         for (var i = 0; i < card.DynamicVars.Cards.IntValue; i++)
         {
@@ -67,7 +67,6 @@ public class SlalSurpriseShapeshift() : SlalTheEndlessCard(1,
 
     protected override void OnUpgrade()
     {
-        DynamicVars["Confusion"].UpgradeValueBy(1);
         DynamicVars.Cards.UpgradeValueBy(1);
     }
 }

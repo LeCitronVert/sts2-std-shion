@@ -27,6 +27,7 @@ public class SlalFreshIdea(): SlalTheEndlessCard(0,
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new InCombatPowerAmountVar<CreativeSpirit>("InCombatHasCreativeSpirit"),
+        new InCombatPowerAmountVar<CryptedLore>("InCombatCryptedLore"),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [

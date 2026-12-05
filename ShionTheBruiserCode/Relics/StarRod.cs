@@ -94,7 +94,7 @@ public class StarRod : ShionTheBruiserRelic
 
         Flash();
         var owner = Owner.Creature;
-        // Powers and relics apply Confusion with no card source, so Random doesn't boost it
+        // Powers and relics apply Confusion with no card source
         switch (Owner.RunState.Rng.Niche.NextInt(5))
         {
             case 0:

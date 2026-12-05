@@ -17,7 +17,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain Block equal to your HP. Block is not removed at the start of your next turn. Exhaust. (Loses Exhaust.)
+/// Lose 2 HP. Gain Block equal to your HP. Block is not removed at the start of your next turn. Exhaust. (Retain.)
 /// </summary>
 public class FryBareHandedBladeBlock() : FryTheCommanderCard(2,
     CardType.Skill, CardRarity.Rare,
@@ -28,9 +28,12 @@ public class FryBareHandedBladeBlock() : FryTheCommanderCard(2,
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new HpLossVar(2),
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
-        new CalculatedBlockVar(ValueProp.Move).WithMultiplier((card, _) => card.Owner.Creature.CurrentHp),
+        // The Block is the HP left after losing the HP
+        new CalculatedBlockVar(ValueProp.Move).WithMultiplier((card, _) =>
+            Math.Max(card.Owner.Creature.CurrentHp - card.DynamicVars.HpLoss.IntValue, 0)),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<BlurPower>()];
@@ -38,12 +41,15 @@ public class FryBareHandedBladeBlock() : FryTheCommanderCard(2,
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var creature = Owner.Creature;
+        await CreatureCmd.Damage(choiceContext, creature, DynamicVars.HpLoss.BaseValue,
+            ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, play);
+        if (creature.IsDead) return;
         await CreatureCmd.GainBlock(creature, creature.CurrentHp, ValueProp.Move, play);
         await PowerCmd.Apply<BlurPower>(choiceContext, creature, 1, creature, this);
     }
 
     protected override void OnUpgrade()
     {
-        RemoveKeyword(CardKeyword.Exhaust);
+        AddKeyword(CardKeyword.Retain);
     }
 }

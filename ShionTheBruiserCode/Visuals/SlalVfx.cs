@@ -15,6 +15,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Visuals;
 /// Challenge drops a blue light bulb the same way (<see cref="EmeraldChallengeVfx"/>).</item>
 /// <item>Forms: Slal spins Paper Mario style, turns white and morphs into the Form's icon, holds it in color, then all backwards
 /// (scenes/fx/form_shift.tscn, played by SlalFormShiftSingleton).</item>
+/// <item>True Size: Slal slowly grows until his eyes are above the top of the screen, then snaps back to his size with an
+/// elastic bounce (a Godot tween on his body, no scene).</item>
 /// </list>
 /// </summary>
 public static class SlalVfx
@@ -103,6 +105,41 @@ public static class SlalVfx
         var node = Spawn(visuals, "falling_gag");
         node.Call("play", kind, head, fallHeight, squashOnLand);
         return node;
+    }
+
+    /// <summary>True Size: how long Slal takes to grow, then to snap back (with the bounce).</summary>
+    public const float TrueSizeGrowTime = 1.5f;
+    public const float TrueSizeShrinkTime = 0.45f;
+
+    /// <summary>How far above the top of the screen the top of Slal's head goes (so the eyes are out of view too).</summary>
+    private const float TrueSizeAboveScreen = 120f;
+
+    /// <summary>
+    /// True Size: Slal grows very, very big (eyes above the top of the screen), then shrinks back so fast he bounces a bit:
+    /// slightly smaller, slightly bigger, slightly smaller, then settles. Scales his body from its feet (its origin), from
+    /// whatever scale it has now (Funny Gag's flattening is kept). Returns false if nothing was shown.
+    /// </summary>
+    public static bool PlayTrueSize(Creature creature)
+    {
+        if (Locate(creature) is not { } located) return false;
+        var (visuals, bounds) = located;
+        if (visuals.GetCurrentBody() is not Node2D body || !GodotObject.IsInstanceValid(body)) return false;
+
+        var rest = body.Scale;
+        var feet = body.GlobalPosition.Y;
+        var headTop = visuals.ToGlobal(bounds.Position).Y;
+        var screenTop = (visuals.GetCanvasTransform().AffineInverse() * visuals.GetViewportRect().Position).Y;
+        var height = feet - headTop;
+        var factor = height > 1f ? Mathf.Clamp((feet - screenTop + TrueSizeAboveScreen) / height, 2.5f, 12f) : 5f;
+
+        var tween = body.CreateTween();
+        tween.TweenProperty(body, "scale", rest * factor, TrueSizeGrowTime).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.In);
+        // Snaps back, overshoots, and settles in an elastic way
+        tween.TweenProperty(body, "scale", rest * 0.82f, 0.14f).SetTrans(Tween.TransitionType.Expo).SetEase(Tween.EaseType.In);
+        tween.TweenProperty(body, "scale", rest * 1.1f, 0.11f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(body, "scale", rest * 0.96f, 0.1f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        tween.TweenProperty(body, "scale", rest, 0.1f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        return true;
     }
 
     /// <summary>Squashes the creature a gag spawned with squashOnLand = false landed on (Funny Gag's lasting flattening).</summary>

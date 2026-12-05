@@ -22,32 +22,41 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Apply 2 (3) Vulnerable. Gain 1 (2) Strength.
+/// Deal 8 (9) damage twice. Apply 2 (3) Vulnerable. Exhaust.
+/// The sheet lists it as a Skill; it's an Attack since it deals damage (your answer).
 /// </summary>
 public class FryCripplingTheCompetition() : FryTheCommanderCard(2,
-    CardType.Skill, CardRarity.Common,
+    CardType.Attack, CardRarity.Common,
     TargetType.AnyEnemy)
 {
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new DamageVar(8M, ValueProp.Move),
+        new RepeatVar(2),
         new PowerVar<VulnerablePower>(2M),
-        new PowerVar<StrengthPower>(1M),
     ];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<VulnerablePower>(),
-        HoverTipFactory.FromPower<StrengthPower>(),
-    ];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<VulnerablePower>()];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
-        await PowerCmd.Apply<VulnerablePower>(choiceContext, play.Target, DynamicVars.Vulnerable.BaseValue, Owner.Creature, this);
-        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner.Creature, DynamicVars.Strength.BaseValue, Owner.Creature, this);
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+            .WithHitCount(DynamicVars.Repeat.IntValue)
+            .FromCard(this, play)
+            .Targeting(play.Target)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
+        if (play.Target.IsAlive)
+        {
+            await PowerCmd.Apply<VulnerablePower>(choiceContext, play.Target, DynamicVars.Vulnerable.BaseValue, Owner.Creature, this);
+        }
     }
 
     protected override void OnUpgrade()
     {
+        DynamicVars.Damage.UpgradeValueBy(1M);
         DynamicVars.Vulnerable.UpgradeValueBy(1M);
-        DynamicVars.Strength.UpgradeValueBy(1M);
     }
 }

@@ -26,21 +26,22 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 3. Forge 15 (20). Put Sovereign Blade from ANYWHERE into your Hand. (Regent)
+/// Ethereal. Forge 12 (16). Put Sovereign Blade from ANYWHERE into your Hand. Exhaust. (Regent)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryBfs() : FryManaCard(1,
+public class FryBfs() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseMana => 3;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [new ForgeVar(15)];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal, CardKeyword.Exhaust];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new ForgeVar(12)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<SovereignBlade>()];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await ForgeCmd.Forge(DynamicVars.Forge.BaseValue, Owner, this);
         var blade = SeelsMechanicsHelper.GetAllCombatCards(Owner)
@@ -54,6 +55,6 @@ public class FryBfs() : FryManaCard(1,
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Forge.UpgradeValueBy(5M);
+        DynamicVars.Forge.UpgradeValueBy(4M);
     }
 }

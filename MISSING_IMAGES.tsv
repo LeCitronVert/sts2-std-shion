@@ -209,10 +209,12 @@ Shipping Delivery	Power	Fry + Defect (Team-Up)	A delivery box with a star	Curren
 Shipping Orb	Orb	Fry + Defect (Team-Up)	Uses the Requested icon (see Requested)	Dark Orb tinted Fry's red; shows no icon until requested.png exists
 Balance in All Things	Power	Act 4 Architect	A balanced scale		Currently uses the generic power.png
 Halloween Party	Relic	Cosmo	A small pumpkin-shaped costume mask		Cursed Cosmo MP-only relic (no art yet)
-Command	Power	Fry	A Valkyr insignia / officer badge		Fry status: Valkyrs deal/grant X more (no icon yet)
+Recon	Power	Fry	A Valkyr insignia / officer badge		Fry status (ex-Command): Valkyr Strikes/Blocks deal/grant X more (no icon yet)
 Placeholder B (Act 4 shrine)	Relic	Act 4	A Chaos Emerald over a glowing card		StrifeShrineCard; uses the default relic.png
 Placeholder C (Act 4 shrine)	Relic	Act 4	A Chaos Emerald over a relic and potion		StrifeShrineRelic; uses the default relic.png
 Placeholder A (Act 4 shrine) outline	Relic	Act 4			StrifeShrineRings uses the Ring icon (ui/ring.png); no outline
 Perfected Design	Power	Act 4 (Architect)	A glowing blueprint or a flawless geometric crystal, dark grey with gold lines		On every Architect summon; currently borrows ring_bounty.png
 TODO (DreamersTodo1Epoch)	Epoch	Dreamers	Beating the Act 4 Architect (story not written yet; uses the placeholder portrait for now)		
 Emerald Power (Architect intent)	Intent	Act 4	A shadowed Chaos Emerald wrapped in a fiery aura		Generated placeholder in images/ui/intents/emerald_power.png (128x128, still image)
+Healing Winds	Power	Fry	A green swirl of wind with a small cross		Fry status: next Valkyr Strike heals ALL players (no icon yet)
+Crypted Lore	Power	Slal	A sealed scroll with cryptic glyphs		Slal status: Fresh Idea → Confuse a random enemy (no icon yet)

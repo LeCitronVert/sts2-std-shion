@@ -22,30 +22,30 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 10 (15) Block. Request 1, 3 and 5. Decrease ALL your Requested counters by 1.
-/// (In practice Request 1, 2 and 3: the counters speed each other up.)
+/// Gain 1 (2) Recon. Hurry up. Cool Down 1.
 /// </summary>
 public class FryScottyTime() : FryTheCommanderCard(2,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
-    private static readonly int[] Requests = [1, 3, 5];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.HurryUp, FryCardKeywords.CoolDown];
 
-    public override bool GainsBlock => true;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new PowerVar<Recon>(1M),
+        new DynamicVar("CoolDown", 1M),
+    ];
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request];
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(10M, ValueProp.Move)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<Recon>()];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
-        await FryMechanicsHelper.Request(choiceContext, this, Requests, RequestPreview.Of(RequestKind.Support, RequestEntry.Buff(RequestEntry.None)), ctx =>
-            FryMechanicsHelper.DecreaseAllRequests(ctx, Owner.Creature, 1));
+        await FryMechanicsHelper.GainRecon(choiceContext, Owner.Creature, DynamicVars["Recon"].BaseValue, this);
+        await FryMechanicsHelper.HurryUp(choiceContext, Owner.Creature);
+        FryMechanicsHelper.CoolDown(Owner, DynamicVars["CoolDown"].IntValue);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(5M);
+        DynamicVars["Recon"].UpgradeValueBy(1M);
     }
 }

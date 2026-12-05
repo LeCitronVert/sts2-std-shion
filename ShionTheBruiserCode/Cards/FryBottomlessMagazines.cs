@@ -24,10 +24,14 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// <summary>
 /// Request 1. Draw cards until your Hand is full.
 /// </summary>
+// Trashed (sheet strikes it out): kept as a Token, out of rewards, shops and random generation
+[Pool(typeof(TokenCardPool))]
 public class FryBottomlessMagazines() : FryTheCommanderCard(0,
-    CardType.Skill, CardRarity.Common,
+    CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
+    public override bool CanBeGeneratedInCombat => false;
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Request", 1M)];

@@ -33,6 +33,10 @@ public class SlalCardKeywords
     [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
     public static CardKeyword Mimic;
 
+    /// <summary>Confuse: apply Confusion equal to your Random plus your Focus (at least 1).</summary>
+    [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
+    public static CardKeyword Confuse;
+
     /// <summary>Lists the Goofball Token Powers.</summary>
     [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
     public static CardKeyword GoofballTokenPower;

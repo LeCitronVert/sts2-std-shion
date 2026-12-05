@@ -54,6 +54,36 @@ public static class ManaMechanic
         StarCostChangedRef(card)?.Invoke();
     }
 
+    // ── Cool Down X ─────────────────────────────────────────────────────────
+
+    private static readonly SpireField<CardModel, int> CoolDownDiscount = new(() => 0);
+
+    /// <summary>The Star discount Cool Down put on this card (until it's played).</summary>
+    public static int CoolDownDiscountOf(CardModel card) => Math.Max(CoolDownDiscount.Get(card), 0);
+
+    /// <summary>
+    /// Cool Down X: the Star cost of ALL cards in the owner's Hand goes down by X until they're played. Mana's extra cost
+    /// counts (it's reduced too); the cost never drops below 0. Cards with no Star cost or a Star cost of X are skipped.
+    /// </summary>
+    public static void CoolDown(Player player, int x)
+    {
+        if (x <= 0) return;
+        foreach (var card in PileType.Hand.GetPile(player).Cards.ToList())
+        {
+            if (card.HasStarCostX || card.CurrentStarCost <= 0) continue;
+            CoolDownDiscount.Set(card, CoolDownDiscountOf(card) + x);
+            StarCostChangedRef(card)?.Invoke();
+        }
+    }
+
+    /// <summary>Played: the Cool Down discount is gone (called once the play has paid its cost).</summary>
+    internal static void ClearCoolDown(CardModel card)
+    {
+        if (CoolDownDiscountOf(card) <= 0) return;
+        CoolDownDiscount.Set(card, 0);
+        StarCostChangedRef(card)?.Invoke();
+    }
+
     /// <summary>
     /// The owner has fewer Stars than this Mana card costs: playing it would fizzle. Pure read: used by SpendResources
     /// (synced play action) and by the visuals.
@@ -84,7 +114,19 @@ public static class ManaStarCostPatch
         if (__instance.HasStarCostX) return;
         var extra = ManaMechanic.ExtraCostOf(__instance);
         if (extra > 0) __result = Math.Max(__result, 0) + extra;
+
+        // Cool Down: only lowers a card that has a Star cost
+        var discount = ManaMechanic.CoolDownDiscountOf(__instance);
+        if (discount > 0 && __result > 0) __result = Math.Max(__result - discount, 0);
     }
+}
+
+/// <summary>Cool Down lasts until the card is played: cleared as the play starts (its cost is already paid).</summary>
+[HarmonyPatch(typeof(CardModel), nameof(CardModel.OnPlayWrapper))]
+public static class CoolDownClearPatch
+{
+    [HarmonyPrefix]
+    public static void Prefix(CardModel __instance) => ManaMechanic.ClearCoolDown(__instance);
 }
 
 /// <summary>A Mana card you lack the Stars for can still be played (it will fizzle). Lifts the energy check too.</summary>

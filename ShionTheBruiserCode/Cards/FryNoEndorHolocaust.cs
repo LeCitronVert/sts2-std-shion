@@ -25,10 +25,14 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// <summary>
 /// Request 10. Deal 100 damage.
 /// </summary>
+// Trashed (sheet strikes it out): kept as a Token, out of rewards, shops and random generation
+[Pool(typeof(TokenCardPool))]
 public class FryNoEndorHolocaust() : FryTheCommanderCard(1,
-    CardType.Attack, CardRarity.Rare,
+    CardType.Attack, CardRarity.Token,
     TargetType.AnyEnemy)
 {
+    public override bool CanBeGeneratedInCombat => false;
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [

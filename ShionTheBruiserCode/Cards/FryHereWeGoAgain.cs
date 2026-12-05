@@ -17,12 +17,14 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Deal 8 (10) damage. Next turn, gain 1 (2) energy. Put this card on top of your Draw Pile.
+/// Ethereal. Deal 8 (10) damage. Next turn, gain 1 (2) energy. Put this card into your Draw Pile (at a random position).
 /// </summary>
 public class FryHereWeGoAgain() : FryTheCommanderCard(1,
-    CardType.Attack, CardRarity.Common,
+    CardType.Attack, CardRarity.Uncommon,
     TargetType.AnyEnemy)
 {
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal];
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new DamageVar(8M, ValueProp.Move),
         new EnergyVar(1),
@@ -49,7 +51,7 @@ public class FryHereWeGoAgain() : FryTheCommanderCard(1,
 
     private (PileType, CardPilePosition) ModifyResultPile(CardModel card, PileType pileType, CardPilePosition position)
     {
-        return card == this && pileType == PileType.Discard ? (PileType.Draw, CardPilePosition.Top) : (pileType, position);
+        return card == this && pileType == PileType.Discard ? (PileType.Draw, CardPilePosition.Random) : (pileType, position);
     }
 
     protected override void OnUpgrade()

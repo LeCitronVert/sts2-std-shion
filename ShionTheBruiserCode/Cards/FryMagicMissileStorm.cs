@@ -18,54 +18,39 @@ using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 1. Deal 8 damage. After being played, this card is free to play until it is discarded.
+/// Mana 1. Deal 8 damage to a random enemy 2 times. For this combat, increase this card's number of hits by 1 and
+/// reduce its cost by 1 energy.
 /// </summary>
 public class FryMagicMissileStorm() : FryManaCard(1,
     CardType.Attack, CardRarity.Rare,
-    TargetType.AnyEnemy)
+    TargetType.RandomEnemy)
 {
-    public override int CanonicalStarCost => 2;
+    public override int CanonicalStarCost => 1;
 
     protected override int BaseMana => 1;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [new DamageVar(8M, ValueProp.Move)];
-
-    private bool _isFree;
+    protected override IEnumerable<DynamicVar> ManaCardVars => [
+        new DamageVar(8M, ValueProp.Move),
+        new RepeatVar(2),
+    ];
 
     protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        ArgumentNullException.ThrowIfNull(play.Target);
-        // Comet: cast, a small magic missile falls on the target, then the hit
+        if (CombatState is null) return;
+
         await CreatureCmd.TriggerAnim(Owner.Creature, "Cast", Owner.Character.CastAnimDelay);
-        await VanillaVfx.SmallMagicMissile(play.Target);
+        // One multi-hit attack (a new random target per hit) so Vigor and the like apply to every hit
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, play)
-            .Targeting(play.Target)
+            .TargetingRandomOpponents(CombatState)
+            .WithHitCount(DynamicVars.Repeat.IntValue)
             .WithNoAttackerAnim()
+            .WithHitFx("vfx/vfx_attack_blunt")
             .Execute(choiceContext);
-        _isFree = true;
-    }
 
-    public override Task AfterCardChangedPiles(CardModel card, PileType oldPileType, AbstractModel? clonedBy)
-    {
-        if (card == this && card.Pile?.Type == PileType.Discard) _isFree = false;
-        return Task.CompletedTask;
-    }
-
-    public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
-    {
-        if (base.TryModifyEnergyCostInCombat(card, originalCost, out modifiedCost)) return true;
-        if (card != this || !_isFree) return false;
-        modifiedCost = 0;
-        return true;
-    }
-
-    public override bool TryModifyStarCost(CardModel card, decimal originalCost, out decimal modifiedCost)
-    {
-        if (base.TryModifyStarCost(card, originalCost, out modifiedCost)) return true;
-        if (card != this || !_isFree) return false;
-        modifiedCost = 0;
-        return true;
+        // Combat-only: combat cards are clones of the deck cards
+        DynamicVars.Repeat.BaseValue += 1;
+        if (EnergyCost.GetWithModifiers(CostModifiers.None) > 0) EnergyCost.AddThisCombat(-1);
     }
 
     protected override void OnUpgrade()

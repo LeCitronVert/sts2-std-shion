@@ -1,3 +1,4 @@
+using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -11,53 +12,25 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Deal 8 damage and double the enemy's Confusion. If it has 40 Confusion or more, Stun it. Exhaust.
+/// Power. Whenever you play a Fresh Idea, Confuse a random enemy (once per stack). Costs 2 (1).
+/// Fresh Idea shows a reminder line while you have it.
 /// </summary>
-public class SlalCryptedLore() : SlalTheEndlessCard(1,
-    CardType.Attack, CardRarity.Rare,
-    TargetType.AnyEnemy)
+public class SlalCryptedLore() : SlalTheEndlessCard(2,
+    CardType.Power, CardRarity.Rare,
+    TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [SlalCardKeywords.Confuse];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new DamageVar(8M, ValueProp.Move),
-        new DynamicVar("StunThreshold", 40),
-        new HasTargetVar(),
-        new CalculationBaseVar(0),
-        new CalculationExtraVar(1),
-        new CalculatedVar("ConfusionAmount").WithMultiplier((card, target) => PreviewHelper.ModifiedConfusion(card, target?.GetPowerAmount<Confusion>() ?? 0, target)),
-    ];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<CryptedLore>(1)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.FromCard<SlalFreshIdea>(),
         HoverTipFactory.FromPower<Confusion>(),
-        HoverTipFactory.Static(StaticHoverTip.Stun),
     ];
 
-    protected override async Task OnPlay(
-        PlayerChoiceContext choiceContext,
-        CardPlay play)
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        var card = this;
-        ArgumentNullException.ThrowIfNull(play.Target);
-
-        await DamageCmd.Attack(card.DynamicVars.Damage.BaseValue)
-            .FromCard(card, play)
-            .Targeting(play.Target)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(choiceContext);
-
-        if (!play.Target.IsAlive) return;
-
-        var confusion = play.Target.GetPowerAmount<Confusion>();
-        if (confusion > 0)
-        {
-            await PowerCmd.Apply<Confusion>(choiceContext, play.Target, confusion, card.Owner.Creature, card);
-        }
-
-        if (play.Target.IsAlive && play.Target.GetPowerAmount<Confusion>() >= card.DynamicVars["StunThreshold"].BaseValue)
-        {
-            await CreatureCmd.Stun(play.Target);
-        }
+        await PowerCmd.Apply<CryptedLore>(choiceContext, Owner.Creature, DynamicVars["CryptedLore"].BaseValue, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()

@@ -1,3 +1,4 @@
+using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -12,7 +13,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 2 Weak. Apply 2 Confusion to a random enemy for each different card in your Hand.
+/// Gain 2 Weak. Confuse a random enemy for each different card in your Hand.
 /// </summary>
 public class SlalFalseConPunch() : SlalTheEndlessCard(2,
     CardType.Skill, CardRarity.Uncommon,
@@ -21,14 +22,15 @@ public class SlalFalseConPunch() : SlalTheEndlessCard(2,
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new PowerVar<WeakPower>(2),
-        new PowerVar<Confusion>(2),
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
+        new CalculatedVar("ConfuseAmount").WithMultiplier((card, _) => SlalMechanicsHelper.ConfusePreview(card)),
         new CalculatedVar("Hits").WithMultiplier((card, _) => SlalMechanicsHelper.CountDifferentCards(PreviewHelper.OtherCardsInHand(card))),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromPower<WeakPower>(),
+        HoverTipFactory.FromKeyword(SlalCardKeywords.Confuse),
         HoverTipFactory.FromPower<Confusion>(),
     ];
 
@@ -48,7 +50,7 @@ public class SlalFalseConPunch() : SlalTheEndlessCard(2,
             var enemy = card.Owner.RunState.Rng.CombatTargets.NextItem(card.CombatState.HittableEnemies);
             if (enemy == null) break;
 
-            await PowerCmd.Apply<Confusion>(choiceContext, enemy, card.DynamicVars["Confusion"].BaseValue, card.Owner.Creature, card);
+            await SlalMechanicsHelper.Confuse(choiceContext, card, enemy);
         }
     }
 

@@ -18,22 +18,26 @@ using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 1. Deal 20 damage to ALL enemies.
+/// X Stars. Deal 10 (15) damage to ALL enemies. Increase this damage by 10 (15) per X. Exhaust.
 /// </summary>
-public class FryYouNukeEm() : FryManaCard(0,
+public class FryYouNukeEm() : FryTheCommanderCard(0,
     CardType.Attack, CardRarity.Rare,
     TargetType.AllEnemies)
 {
-    public override int CanonicalStarCost => 3;
+    public override bool HasStarCostX => true;
 
-    protected override int BaseMana => 1;
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [new DamageVar(30M, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new DamageVar(10M, ValueProp.Move),
+        new DynamicVar("PerX", 10M),
+    ];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is null) return;
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+        var damage = DynamicVars.Damage.BaseValue + DynamicVars["PerX"].BaseValue * ResolveStarXValue();
+        await DamageCmd.Attack(damage)
             .FromCard(this, play)
             .TargetingAllOpponents(CombatState)
             .BeforeDamage(() => VanillaVfx.FireSmokePuffs(CombatState.HittableEnemies.ToList()))
@@ -42,6 +46,7 @@ public class FryYouNukeEm() : FryManaCard(0,
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(10M);
+        DynamicVars.Damage.UpgradeValueBy(5M);
+        DynamicVars["PerX"].UpgradeValueBy(5M);
     }
 }

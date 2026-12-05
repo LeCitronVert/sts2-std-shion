@@ -10,14 +10,14 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Whenever you play a Power, gain 1 Strength.
+/// The first 2 Powers you play each turn each give 1 Strength.
 /// </summary>
 public class SlalGorillaForm(): SlalTheEndlessCard(2,
     CardType.Power, CardRarity.Rare,
     TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new PowerVar<GorillaForm>(1),
+        new PowerVar<GorillaForm>(2),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [

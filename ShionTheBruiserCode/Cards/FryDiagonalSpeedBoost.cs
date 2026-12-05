@@ -26,48 +26,49 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 4 (3). Gain 1 Dexterity for each type of card you played this turn (Attack, Skill, Power, Status, Curse). (Silent)
+/// Ethereal. Discard 1 card. Add Sly to 1 (2) card(s) in your Hand. Exhaust. (Silent)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryDiagonalSpeedBoost() : FryManaCard(1,
+public class FryDiagonalSpeedBoost() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseMana => 4;
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal, CardKeyword.Exhaust];
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [
-        new PowerVar<DexterityPower>(1M),
-        new CalculationBaseVar(0),
-        new CalculationExtraVar(1),
-        new CalculatedVar("TypesAmount").WithMultiplier((card, _) => TypesPlayedThisTurn(card)),
-    ];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<DexterityPower>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(CardKeyword.Sly)];
 
-    private static readonly CardType[] Types = [CardType.Attack, CardType.Skill, CardType.Power, CardType.Status, CardType.Curse];
-
-    // This card's own play counts too (it's a Skill)
-    private static int TypesPlayedThisTurn(CardModel card)
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        if (card.CombatState is null) return 0;
-        var played = CombatManager.Instance.History.CardPlaysStarted
-            .Where(e => e.CardPlay.Card.Owner == card.Owner && e.HappenedThisTurn(card.CombatState))
-            .Select(e => e.CardPlay.Card.Type)
-            .Append(card.Type)
-            .ToHashSet();
-        return Types.Count(played.Contains);
-    }
+        var toDiscard = (await CardSelectCmd.FromHand(
+            choiceContext,
+            Owner,
+            new CardSelectorPrefs(CardSelectorPrefs.DiscardSelectionPrompt, 1),
+            c => c != this,
+            this
+        )).ToList();
+        if (toDiscard.Count > 0)
+        {
+            await CardCmd.Discard(choiceContext, toDiscard);
+        }
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
-    {
-        var types = TypesPlayedThisTurn(this);
-        if (types <= 0) return;
-        await PowerCmd.Apply<DexterityPower>(choiceContext, Owner.Creature, DynamicVars.Dexterity.BaseValue * types, Owner.Creature, this);
+        var chosen = await CardSelectCmd.FromHand(
+            choiceContext,
+            Owner,
+            new CardSelectorPrefs(SelectionScreenPrompt, DynamicVars.Cards.IntValue),
+            c => c != this && !c.Keywords.Contains(CardKeyword.Sly),
+            this
+        );
+        foreach (var card in chosen)
+        {
+            card.AddKeyword(CardKeyword.Sly);
+        }
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars[ManaKey].UpgradeValueBy(-1M);
+        DynamicVars.Cards.UpgradeValueBy(1M);
     }
 }

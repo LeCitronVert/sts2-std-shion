@@ -10,13 +10,12 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 2 Weak. Apply 1 Weak, and Confusion equal to your Block, to ALL enemies. Lose all your Block. Exhaust.
+/// Gain 2 Weak. Apply 1 Weak, and Confusion equal to your Block, to ALL enemies. Lose all your Block. (No longer Exhausts.)
 /// </summary>
 public class SlalFrontflipAndAHalf() : SlalTheEndlessCard(1,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.AllEnemies)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new PowerVar<WeakPower>(1),

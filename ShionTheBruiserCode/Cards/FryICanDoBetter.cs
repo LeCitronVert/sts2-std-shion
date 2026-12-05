@@ -26,27 +26,28 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 4 (3). The next card you play this turn is played an additional time. (Fry)
+/// Ethereal. Costs 2 (1). The next card you play this turn is played an additional time. Exhaust. (Fry)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryICanDoBetter() : FryManaCard(1,
+public class FryICanDoBetter() : FryTheCommanderCard(2,
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseMana => 4;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal, CardKeyword.Exhaust];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<DuplicationPower>()];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await PowerCmd.Apply<DuplicationPower>(choiceContext, Owner.Creature, 1M, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars[ManaKey].UpgradeValueBy(-1M);
+        EnergyCost.UpgradeBy(-1);
     }
 }

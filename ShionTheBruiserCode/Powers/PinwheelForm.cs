@@ -1,19 +1,26 @@
+using BaseLib.Abstracts;
+using ShionTheBruiser.ShionTheBruiserCode.Cards;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Cards;
+using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Whenever you Shapeshift or Mimic, apply X Confusion to ALL enemies, and gain the created card's cost:
-/// the energy and/or stars needed to play it at its unmodified cost (upgrades count, but not "free this turn",
-/// so a Goofball Token Power made free by another effect still refunds its cost). X costs give nothing.
-/// Called by <see cref="SlalMechanicsHelper"/> after each Shapeshift / Mimic.
+/// Whenever you play a Novel card, gain X Focus this turn.
+/// The card is checked before it resolves (Novel is removed when played); the Focus comes after it resolves.
+/// Repeated plays of the same card (Echo Form...) count once.
 /// </summary>
 public class PinwheelForm : SlalTheEndlessPower
 {
@@ -21,32 +28,34 @@ public class PinwheelForm : SlalTheEndlessPower
     public override PowerStackType StackType => PowerStackType.Counter;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<Confusion>(),
-        HoverTipFactory.FromKeyword(SlalCardKeywords.Shapeshift),
-        HoverTipFactory.FromKeyword(SlalCardKeywords.Mimic),
+        HoverTipFactory.FromKeyword(SlalCardKeywords.Novel),
+        HoverTipFactory.FromPower<FocusPower>(),
     ];
 
-    /// <param name="created">The card the Shapeshift or Mimic added (null if the Mimic was skipped).</param>
-    public async Task AfterShapeshiftOrMimic(PlayerChoiceContext choiceContext, CardModel? created)
+    private class Data
     {
-        if (CombatState is null || Owner.Player is not { } player) return;
+        public readonly HashSet<CardModel> pending = [];
+    }
+
+    protected override object InitInternalData() => new Data();
+
+    public override Task BeforeCardPlayed(CardPlay cardPlay)
+    {
+        if (cardPlay.Card.Owner == Owner.Player && cardPlay.IsFirstInSeries && SlalMechanicsHelper.IsNovel(cardPlay.Card))
+        {
+            GetInternalData<Data>().pending.Add(cardPlay.Card);
+        }
+        return Task.CompletedTask;
+    }
+
+    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        if (!cardPlay.IsLastInSeries || !GetInternalData<Data>().pending.Remove(cardPlay.Card) || Owner.IsDead) return;
 
         Flash();
-        // No card source: Confusion from powers isn't increased by Random
-        await SlalMechanicsHelper.ApplyToAllEnemies<Confusion>(choiceContext, Owner, Amount, null);
-
-        if (created is null) return;
-
-        var energy = created.EnergyCost.CostsX ? 0 : created.EnergyCost.GetWithModifiers(CostModifiers.None);
-        if (energy > 0)
-        {
-            await PlayerCmd.GainEnergy(energy, player);
-        }
-
-        var stars = created.HasStarCostX ? 0 : created.BaseStarCost;
-        if (stars > 0)
-        {
-            await PlayerCmd.GainStars(stars, player);
-        }
+        await PowerCmd.Apply<PinwheelFormFocus>(choiceContext, Owner, Amount, Owner, null);
     }
 }
+
+/// <summary>Pinwheel Form: Focus until the end of the turn.</summary>
+public class PinwheelFormFocus : CustomTemporaryPowerModelWrapper<SlalPinwheelForm, FocusPower>;

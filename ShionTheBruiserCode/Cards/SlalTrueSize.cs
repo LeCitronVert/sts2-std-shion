@@ -1,3 +1,4 @@
+using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -62,6 +63,12 @@ public class SlalTrueSize() : SlalTheEndlessCard(3,
         if (slimed.Count > 0)
         {
             CardCmd.PreviewCardPileAdd(await CardPileCmd.AddGeneratedCardsToCombat(slimed, PileType.Discard, card.Owner));
+        }
+
+        // Slal grows huge then snaps back (visual only); the hit lands as he snaps back
+        if (SlalVfx.PlayTrueSize(card.Owner.Creature))
+        {
+            await Cmd.Wait(SlalVfx.TrueSizeGrowTime + 0.14f);
         }
 
         // Not the CalculatedDamage var: it would count the new Slimed twice

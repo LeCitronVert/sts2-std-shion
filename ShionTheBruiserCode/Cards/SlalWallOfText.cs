@@ -1,3 +1,5 @@
+using ShionTheBruiser.ShionTheBruiserCode.Helper;
+using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -8,45 +10,35 @@ using MegaCrit.Sts2.Core.ValueProps;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Add a copy of ALL cards in your Hand into your Draw Pile.
-/// Gain Block equal to double (triple) the number of cards created this way. Exhaust.
+/// Confuse ALL enemies. Gain 11 (15) Block. Costs 2.
 /// </summary>
-public class SlalWallOfText(): SlalTheEndlessCard(1,
+public class SlalWallOfText(): SlalTheEndlessCard(2,
     CardType.Skill, CardRarity.Uncommon,
-    TargetType.Self)
+    TargetType.AllEnemies)
 {
     public override bool GainsBlock => true;
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [SlalCardKeywords.Confuse];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new BlockVar(11M, ValueProp.Move),
         new CalculationBaseVar(0),
-        new CalculationExtraVar(2),
-        // This card isn't copied (it's being played)
-        new CalculatedBlockVar(ValueProp.Move).WithMultiplier((model, _) =>
-            PileType.Hand.GetPile(model.Owner).Cards.Count(c => c != model)
-        ),
+        new CalculationExtraVar(1),
+        new CalculatedVar("ConfuseAmount").WithMultiplier((card, _) => SlalMechanicsHelper.ConfusePreview(card)),
     ];
 
     protected override async Task OnPlay(
         PlayerChoiceContext choiceContext,
         CardPlay play)
     {
-        var card = this;
-        await CreatureCmd.TriggerAnim(card.Owner.Creature, "Cast", card.Owner.Character.CastAnimDelay);
-
-        var copies = PileType.Hand.GetPile(card.Owner).Cards.Where(c => c != card).Select(c => c.CreateClone()).ToList();
-        if (copies.Count == 0) return;
-
-        CardCmd.PreviewCardPileAdd(await CardPileCmd.AddGeneratedCardsToCombat(copies, PileType.Draw, card.Owner, CardPilePosition.Random));
-
-        var block = copies.Count * card.DynamicVars.CalculationExtra.BaseValue;
-        await CreatureCmd.GainBlock(card.Owner.Creature, block, card.DynamicVars.CalculatedBlock.Props, play);
+        await CreatureCmd.TriggerAnim(Owner.Creature, "Cast", Owner.Character.CastAnimDelay);
+        await SlalMechanicsHelper.ConfuseAll(choiceContext, this);
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.CalculationExtra.UpgradeValueBy(1);
+        DynamicVars.Block.UpgradeValueBy(4);
     }
 
     public CardModel GetTranscendenceTransformedCard() => ModelDb.Card<SlalAnvilGag>();

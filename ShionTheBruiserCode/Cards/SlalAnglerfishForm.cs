@@ -11,8 +11,8 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 1 Slippery. Whenever you apply Weak to an enemy, also apply 1 Vulnerable to it.
-/// Anglerfish Form doesn't stack: playing it again only gives the Slippery.
+/// Gain 1 Dexterity. Whenever you apply Weak to an enemy, also apply 1 Vulnerable to it.
+/// Anglerfish Form doesn't stack: playing it again only gives the Dexterity.
 /// </summary>
 public class SlalAnglerfishForm() : SlalTheEndlessCard(2,
     CardType.Power, CardRarity.Rare,
@@ -22,11 +22,11 @@ public class SlalAnglerfishForm() : SlalTheEndlessCard(2,
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new PowerVar<AnglerfishForm>(1),
-        new PowerVar<SlipperyPower>(1),
+        new PowerVar<DexterityPower>(1),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<SlipperyPower>(),
+        HoverTipFactory.FromPower<DexterityPower>(),
         HoverTipFactory.FromPower<WeakPower>(),
         HoverTipFactory.FromPower<VulnerablePower>(),
     ];
@@ -36,7 +36,7 @@ public class SlalAnglerfishForm() : SlalTheEndlessCard(2,
         CardPlay play)
     {
         var card = this;
-        await PowerCmd.Apply<SlipperyPower>(choiceContext, card.Owner.Creature, card.DynamicVars["SlipperyPower"].BaseValue, card.Owner.Creature, card);
+        await PowerCmd.Apply<DexterityPower>(choiceContext, card.Owner.Creature, card.DynamicVars.Dexterity.BaseValue, card.Owner.Creature, card);
         await PowerCmd.Apply<AnglerfishForm>(
             choiceContext,
             card.Owner.Creature,

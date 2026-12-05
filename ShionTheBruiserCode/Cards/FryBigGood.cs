@@ -44,7 +44,6 @@ public class FryBigGood() : FryTheCommanderCard(0,
 
     protected override void OnUpgrade()
     {
-        UpgradeStarCostBy(-1);
         DynamicVars["NextTurnEnergy"].UpgradeValueBy(1M);
     }
 }

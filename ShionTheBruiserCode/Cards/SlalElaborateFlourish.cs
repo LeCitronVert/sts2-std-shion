@@ -1,3 +1,4 @@
+using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -14,22 +15,22 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Apply 3 (4) Confusion. If you are Weak, apply it again. If the target is Weak, apply it again.
+/// Confuse (upgraded: Confuse twice). If you are Weak, Confuse again. If the target is Weak, Confuse again.
 /// </summary>
 public class SlalElaborateFlourish() : SlalTheEndlessCard(1,
     CardType.Skill, CardRarity.Common,
     TargetType.AnyEnemy)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new PowerVar<Confusion>(3),
         new HasTargetVar(),
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
-        new CalculatedVar("ConfusionAmount").WithMultiplier((card, target) =>
-            target is null ? 0 : PreviewHelper.ModifiedConfusion(card, card.DynamicVars["Confusion"].BaseValue, target) * TimesApplied(card, target)),
+        new CalculatedVar("ConfuseAmount").WithMultiplier((card, target) =>
+            target is null ? 0 : SlalMechanicsHelper.ConfusePreview(card, target) * TimesApplied(card, target)),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.FromKeyword(SlalCardKeywords.Confuse),
         HoverTipFactory.FromPower<Confusion>(),
         HoverTipFactory.FromPower<WeakPower>(),
     ];
@@ -38,7 +39,7 @@ public class SlalElaborateFlourish() : SlalTheEndlessCard(1,
 
     private static int TimesApplied(CardModel card, Creature target)
     {
-        var times = 1;
+        var times = card.IsUpgraded ? 2 : 1;
         if (card.Owner.Creature.HasPower<WeakPower>()) times++;
         if (target.HasPower<WeakPower>()) times++;
         return times;
@@ -60,12 +61,12 @@ public class SlalElaborateFlourish() : SlalTheEndlessCard(1,
         var times = TimesApplied(card, play.Target);
         for (var i = 0; i < times && play.Target.IsAlive; i++)
         {
-            await PowerCmd.Apply<Confusion>(choiceContext, play.Target, card.DynamicVars["Confusion"].BaseValue, card.Owner.Creature, card);
+            await SlalMechanicsHelper.Confuse(choiceContext, card, play.Target);
         }
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars["Confusion"].UpgradeValueBy(1);
+
     }
 }

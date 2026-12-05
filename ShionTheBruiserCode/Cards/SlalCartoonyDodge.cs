@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -12,8 +13,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Always Novel. Gain 8 Block. Apply 4 Confusion to ALL enemies for each Flashback
-/// (one separate application per Flashback, so Random increases each of them).
+/// Always Novel. Gain 8 Block. Gain 1 Focus for each Flashback. Lose ALL Flashbacks.
 /// </summary>
 public class SlalCartoonyDodge() : SlalTheEndlessCard(1,
     CardType.Skill, CardRarity.Uncommon,
@@ -25,15 +25,15 @@ public class SlalCartoonyDodge() : SlalTheEndlessCard(1,
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new BlockVar(8M, ValueProp.Move),
-        new PowerVar<Confusion>(4),
+        new DynamicVar("FocusPerFlashback", 1M),
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
-        new CalculatedVar("ConfusionAmount").WithMultiplier((card, _) =>
-            PreviewHelper.ModifiedConfusion(card, card.DynamicVars["Confusion"].BaseValue) * SlalMechanicsHelper.GetFlashback(card.Owner.Creature)),
+        new CalculatedVar("FocusAmount").WithMultiplier((card, _) =>
+            card.DynamicVars["FocusPerFlashback"].BaseValue * SlalMechanicsHelper.GetFlashback(card.Owner.Creature)),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<Confusion>(),
+        HoverTipFactory.FromPower<FocusPower>(),
         HoverTipFactory.FromPower<Flashback>(),
     ];
 
@@ -44,12 +44,10 @@ public class SlalCartoonyDodge() : SlalTheEndlessCard(1,
         var card = this;
         await CreatureCmd.GainBlock(card.Owner.Creature, card.DynamicVars.Block, play);
 
-        var times = SlalMechanicsHelper.GetFlashback(card.Owner.Creature);
-        for (var i = 0; i < times; i++)
-        {
-            if (CombatManager.Instance.IsOverOrEnding) break;
-            await SlalMechanicsHelper.ApplyToAllEnemies<Confusion>(choiceContext, card.Owner.Creature, card.DynamicVars["Confusion"].BaseValue, card);
-        }
+        var flashback = SlalMechanicsHelper.GetFlashback(card.Owner.Creature);
+        if (flashback <= 0) return;
+        await PowerCmd.Apply<FocusPower>(choiceContext, card.Owner.Creature, card.DynamicVars["FocusPerFlashback"].BaseValue * flashback, card.Owner.Creature, card);
+        await SlalMechanicsHelper.LoseAllFlashback(card.Owner.Creature);
     }
 
     protected override void OnUpgrade()

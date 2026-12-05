@@ -26,17 +26,18 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 1. Lose 3 HP. Gain 1 Strength. Deal damage equal to the HP you lost this combat twice (3 times). (Ironclad)
+/// Ethereal. Lose 3 HP. Gain 1 Strength. Deal damage equal to the HP you lost this combat twice (3 times). Exhaust. (Ironclad)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryComebackMechanic() : FryManaCard(1,
+public class FryComebackMechanic() : FryTheCommanderCard(1,
     CardType.Attack, CardRarity.Token,
     TargetType.AnyEnemy)
 {
-    protected override int BaseMana => 1;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal, CardKeyword.Exhaust];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [
         new HpLossVar(3),
         new PowerVar<StrengthPower>(1M),
         new RepeatVar(2),
@@ -47,7 +48,7 @@ public class FryComebackMechanic() : FryManaCard(1,
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
 
-    private static int HpLostThisCombat(Creature creature)
+    public static int HpLostThisCombat(Creature creature)
     {
         if (creature.CombatState is null || !CombatManager.Instance.IsInProgress) return 0;
         return CombatManager.Instance.History.Entries
@@ -56,7 +57,7 @@ public class FryComebackMechanic() : FryManaCard(1,
             .Sum(e => e.Result.UnblockedDamage);
     }
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         var creature = Owner.Creature;

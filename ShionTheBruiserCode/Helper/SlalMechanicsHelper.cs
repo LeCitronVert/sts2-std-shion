@@ -337,6 +337,40 @@ public static class SlalMechanicsHelper
     // ── Confusion ───────────────────────────────────────────────────────────
 
     /// <summary>
+    /// Confuse: Confusion equal to your current Random (1 to 10, 0 without Random) plus your Focus, at least 1.
+    /// Pure read: also used for card previews.
+    /// </summary>
+    public static int ConfuseAmount(Creature creature)
+    {
+        var random = creature.GetPower<Powers.Random>()?.GetCurrentAmount() ?? 0;
+        var focus = creature.GetPowerAmount<FocusPower>();
+        return Math.Max(1, random + focus);
+    }
+
+    /// <summary>Confuse the target: apply <see cref="ConfuseAmount"/> Confusion (the card is the source).</summary>
+    public static async Task Confuse(PlayerChoiceContext choiceContext, CardModel card, Creature target)
+    {
+        if (!target.IsAlive) return;
+        var owner = card.Owner.Creature;
+        await PowerCmd.Apply<Confusion>(choiceContext, target, ConfuseAmount(owner), owner, card);
+    }
+
+    /// <summary>Confuse ALL enemies (one application each, same amount).</summary>
+    public static async Task ConfuseAll(PlayerChoiceContext choiceContext, CardModel card)
+    {
+        var owner = card.Owner.Creature;
+        if (owner.CombatState is null) return;
+        await PowerCmd.Apply<Confusion>(choiceContext, owner.CombatState.HittableEnemies.ToList(), ConfuseAmount(owner), owner, card);
+    }
+
+    /// <summary>
+    /// What one Confuse from this card would apply to the target right now, with the giver's modifiers
+    /// (Memory's Flashback bonus...). For the in-combat previews.
+    /// </summary>
+    public static decimal ConfusePreview(CardModel card, Creature? target = null) =>
+        PreviewHelper.ModifiedConfusion(card, ConfuseAmount(card.Owner.Creature), target);
+
+    /// <summary>
     /// Applies a power to ALL hittable enemies.
     /// </summary>
     public static async Task ApplyToAllEnemies<T>(PlayerChoiceContext choiceContext, Creature applier, decimal amount, CardModel? source) where T : PowerModel
@@ -512,7 +546,7 @@ public static class SlalMechanicsHelper
     /// <summary>
     /// Shapeshift: adds <paramref name="count"/> random Goofball Token Powers into the Hand (all different if possible).
     /// Shapeshift+ (<paramref name="upgraded"/>): they are upgraded.
-    /// Each one counts as a separate Shapeshift (Pinwheel Form).
+    /// Each one counts as a separate Shapeshift (Sarcophagus Form).
     /// </summary>
     public static async Task<List<CardModel>> Shapeshift(PlayerChoiceContext choiceContext, Player player, int count = 1, bool upgraded = false)
     {
@@ -540,9 +574,9 @@ public static class SlalMechanicsHelper
     /// </summary>
     private static async Task AfterShapeshiftOrMimic(PlayerChoiceContext choiceContext, Player player, CardModel? created)
     {
-        if (player.Creature.GetPower<PinwheelForm>() is { } pinwheelForm)
+        if (player.Creature.GetPower<SarcophagusForm>() is { } sarcophagusForm)
         {
-            await pinwheelForm.AfterShapeshiftOrMimic(choiceContext, created);
+            await sarcophagusForm.AfterShapeshiftOrMimic(choiceContext, created);
         }
     }
 
@@ -596,7 +630,7 @@ public static class SlalMechanicsHelper
     /// </summary>
     public static IReadOnlyList<CardModel> CreativityUnboundTokenPowers => [
         ModelDb.Card<SlalGenieForm>(),
-        ModelDb.Card<SlalPinwheelForm>(),
+        ModelDb.Card<SlalSarcophagusForm>(),
         ModelDb.Card<SlalSparrowForm>(),
         ModelDb.Card<SlalTelevisionForm>(),
     ];

@@ -7,7 +7,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Whenever one of your Requested counters reaches 0, gain X Command.
+/// Whenever one of your Requested counters reaches 0, gain X Recon.
 /// </summary>
 public class SummonBiggerFish : FryTheCommanderPower, IFryListener
 {
@@ -16,13 +16,13 @@ public class SummonBiggerFish : FryTheCommanderPower, IFryListener
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromKeyword(FryCardKeywords.Request),
-        HoverTipFactory.FromPower<Command>(),
+        HoverTipFactory.FromPower<Recon>(),
     ];
 
     public async Task AfterRequestCounterReachedZero(PlayerChoiceContext choiceContext, Requested request)
     {
         if (request.Owner != Owner || Owner.IsDead) return;
         Flash();
-        await FryMechanicsHelper.GainCommand(choiceContext, Owner, Amount, null);
+        await FryMechanicsHelper.GainRecon(choiceContext, Owner, Amount, null);
     }
 }

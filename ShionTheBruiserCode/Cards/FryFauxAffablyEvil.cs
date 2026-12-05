@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Models.CardPools;
+using BaseLib.Utils;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -19,10 +21,14 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// <summary>
 /// Gain 8 Block. Discard 1 card.
 /// </summary>
+// Trashed (sheet strikes it out): kept as a Token, out of rewards, shops and random generation
+[Pool(typeof(TokenCardPool))]
 public class FryFauxAffablyEvil() : FryTheCommanderCard(1,
-    CardType.Skill, CardRarity.Common,
+    CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
+    public override bool CanBeGeneratedInCombat => false;
+
     public override bool GainsBlock => true;
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [

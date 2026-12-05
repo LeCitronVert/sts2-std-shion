@@ -26,23 +26,24 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 1. Shapeshift (Shapeshift+). (Slal)
+/// Ethereal. Shapeshift twice (Shapeshift+ twice). Exhaust. (Slal)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryNarrativeShapeshifting() : FryManaCard(1,
+public class FryNarrativeShapeshifting() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseMana => 1;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal, CardKeyword.Exhaust];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(IsUpgraded ? SlalCardKeywords.ShapeshiftPlus : SlalCardKeywords.Shapeshift), HoverTipFactory.FromKeyword(SlalCardKeywords.GoofballTokenPower)];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await SlalMechanicsHelper.Shapeshift(choiceContext, Owner, 1, IsUpgraded);
+        await SlalMechanicsHelper.Shapeshift(choiceContext, Owner, 2, IsUpgraded);
     }
 
     protected override void OnUpgrade()

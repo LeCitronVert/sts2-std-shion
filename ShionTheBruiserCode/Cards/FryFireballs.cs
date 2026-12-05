@@ -18,7 +18,7 @@ using MegaCrit.Sts2.Core.Nodes.Vfx;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 1. Deal 14 (17) damage. Deal 3 (6) damage to ALL other enemies.
+/// Mana 1. Deal 8 (11) damage. Deal damage equal to this card's Star cost to ALL enemies.
 /// </summary>
 public class FryFireballs() : FryManaCard(0,
     CardType.Attack, CardRarity.Rare,
@@ -29,8 +29,10 @@ public class FryFireballs() : FryManaCard(0,
     protected override int BaseMana => 1;
 
     protected override IEnumerable<DynamicVar> ManaCardVars => [
-        new DamageVar(14M, ValueProp.Move),
-        new DynamicVar("OtherDamage", 3M),
+        new DamageVar(8M, ValueProp.Move),
+        new CalculationBaseVar(0M),
+        new CalculationExtraVar(1M),
+        new CalculatedVar("StarDamage").WithMultiplier((card, _) => card.GetStarCostWithModifiers()),
     ];
 
     protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
@@ -44,11 +46,14 @@ public class FryFireballs() : FryManaCard(0,
             .WithHitVfxNode(t => NFireBurstVfx.Create(t, 0.75f))
             .Execute(choiceContext);
 
-        foreach (var other in CombatState.HittableEnemies.Where(e => e != play.Target).ToList())
+        // The Star cost this play paid (Mana adds to it only after the play)
+        var starDamage = Math.Max(GetStarCostWithModifiers(), 0);
+        if (starDamage <= 0) return;
+        foreach (var enemy in CombatState.HittableEnemies.ToList())
         {
-            await DamageCmd.Attack(DynamicVars["OtherDamage"].BaseValue)
+            await DamageCmd.Attack(starDamage)
                 .FromCard(this, play)
-                .Targeting(other)
+                .Targeting(enemy)
                 .WithHitVfxNode(t => NFireBurstVfx.Create(t, 0.5f))
                 .Execute(choiceContext);
         }
@@ -56,7 +61,6 @@ public class FryFireballs() : FryManaCard(0,
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(3M);
-        DynamicVars["OtherDamage"].UpgradeValueBy(3M);
+        DynamicVars.Damage.UpgradeValueBy(3M); //todo : upgrade not specified
     }
 }

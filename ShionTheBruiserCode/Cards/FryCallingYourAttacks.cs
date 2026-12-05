@@ -22,7 +22,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 6 (8) Vigor. Gain 2 (3) Command. Lose 1 Strength.
+/// Gain 6 (8) Vigor. Gain 2 (3) Recon. Lose 1 Strength.
 /// </summary>
 public class FryCallingYourAttacks() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Uncommon,
@@ -30,13 +30,13 @@ public class FryCallingYourAttacks() : FryTheCommanderCard(1,
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new PowerVar<VigorPower>(6M),
-        new PowerVar<Command>(2M),
+        new PowerVar<Recon>(2M),
         new PowerVar<StrengthPower>(1M),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromPower<VigorPower>(),
-        HoverTipFactory.FromPower<Command>(),
+        HoverTipFactory.FromPower<Recon>(),
         HoverTipFactory.FromPower<StrengthPower>(),
     ];
 
@@ -44,13 +44,13 @@ public class FryCallingYourAttacks() : FryTheCommanderCard(1,
     {
         var creature = Owner.Creature;
         await PowerCmd.Apply<VigorPower>(choiceContext, creature, DynamicVars["VigorPower"].BaseValue, creature, this);
-        await FryMechanicsHelper.GainCommand(choiceContext, creature, DynamicVars["Command"].BaseValue, this);
+        await FryMechanicsHelper.GainRecon(choiceContext, creature, DynamicVars["Recon"].BaseValue, this);
         await PowerCmd.Apply<StrengthPower>(choiceContext, creature, -DynamicVars.Strength.BaseValue, creature, this);
     }
 
     protected override void OnUpgrade()
     {
         DynamicVars["VigorPower"].UpgradeValueBy(2M);
-        DynamicVars["Command"].UpgradeValueBy(1M);
+        DynamicVars["Recon"].UpgradeValueBy(1M);
     }
 }

@@ -8,7 +8,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 /// Fry's status: the Valkyrs deal X more damage and grant X more Block (each instance), for the rest of the combat.
 /// Applied in <see cref="Helper.FryMechanicsHelper.ValkyrsDamage"/> / <see cref="Helper.FryMechanicsHelper.ValkyrsBlock"/>.
 /// </summary>
-public class Command : FryTheCommanderPower
+public class Recon : FryTheCommanderPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;

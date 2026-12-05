@@ -16,6 +16,17 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 /// </summary>
 public class Flashback : SlalTheEndlessPower
 {
+    // Shown by its own indicator instead of the buff row (SlalIndicators.cs); its hover tips stay.
+    protected override bool IsVisibleInternal => false;
+
+    /// <summary>The indicator's hover tip: this power's text with its current amount.</summary>
+    public HoverTip CreateIndicatorHoverTip()
+    {
+        var description = SmartDescription;
+        DynamicVars.AddTo(description);
+        return new HoverTip(this, description.GetFormattedText(), true);
+    }
+
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 

@@ -42,7 +42,7 @@
   "SHIONTHEBRUISER-ARGUE.title": "Argue X",
   "SHIONTHEBRUISER-ARGUE.description": "Lose up to X [gold]Damage Debt[/gold]. Gain the rest of X as [gold]Bad Faith[/gold].",
   "SHIONTHEBRUISER-VALKYRS.title": "The Valkyrs",
-  "SHIONTHEBRUISER-VALKYRS.description": "The Valkyrs' effects are not affected by any of your modifiers, except [gold]Command[/gold].",
+  "SHIONTHEBRUISER-VALKYRS.description": "The Valkyrs' effects are not affected by any of your modifiers, except [gold]Recon[/gold].",
   "SHIONTHEBRUISER-WOUNDING.title": "Wounding",
   "SHIONTHEBRUISER-WOUNDING.description": "When played, add a [gold]Wound[/gold] into your [gold]Hand[/gold].",
   "SHIONTHEBRUISER-ERRATIC.title": "Erratic",
@@ -70,5 +70,15 @@
   "SHIONTHEBRUISER-TEAMUP.class.SHIONTHEBRUISER-SEELS_THE_RECKLESS": "Reckless",
   "SHIONTHEBRUISER-TEAMUP.class.SHIONTHEBRUISER-FRY_THE_COMMANDER": "Commander",
   "SHIONTHEBRUISER-BLOODYSHIV.title": "Blood Bend X",
-  "SHIONTHEBRUISER-BLOODYSHIV.description": "Deals X additional damage, X being your [gold]Blood[/gold]. Then consumes ALL your [gold]Blood[/gold] and heals that much HP."
+  "SHIONTHEBRUISER-BLOODYSHIV.description": "Deals X additional damage, X being your [gold]Blood[/gold]. Then consumes ALL your [gold]Blood[/gold] and heals that much HP.",
+  "SHIONTHEBRUISER-CONFUSE.title": "Confuse",
+  "SHIONTHEBRUISER-CONFUSE.description": "Apply [gold]Confusion[/gold] equal to your [gold]Random[/gold] plus your [gold]Focus[/gold] (at least [blue]1[/blue]).",
+  "SHIONTHEBRUISER-HURRYUP.title": "Hurry Up",
+  "SHIONTHEBRUISER-HURRYUP.description": "Reduce ALL your [gold]Requested[/gold] counters by [blue]1[/blue].",
+  "SHIONTHEBRUISER-COOLDOWN.title": "Cool Down X",
+  "SHIONTHEBRUISER-COOLDOWN.description": "Reduce the Star cost of ALL cards in your [gold]Hand[/gold] by X until they are played.",
+  "SHIONTHEBRUISER-VALKYRSTRIKE.title": "Valkyr Strike",
+  "SHIONTHEBRUISER-VALKYRSTRIKE.description": "[gold]The Valkyrs[/gold] deal [blue]6[/blue] damage to ALL enemies. This damage is increased by [gold]Recon[/gold].",
+  "SHIONTHEBRUISER-VALKYRBLOCK.title": "Valkyr Block",
+  "SHIONTHEBRUISER-VALKYRBLOCK.description": "[gold]The Valkyrs[/gold] grant [blue]5[/blue] [gold]Block[/gold]. This [gold]Block[/gold] is increased by [gold]Recon[/gold]."
 }

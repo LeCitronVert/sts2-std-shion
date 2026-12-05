@@ -17,13 +17,13 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Exhaust a card. Choose 2 cards in your Draw Pile to put on top of your Draw Pile. (Innate.)
+/// Exhaust a card. Choose 1 (2) card(s) in your Draw Pile to put on top of your Draw Pile.
 /// </summary>
 public class FryMasterOfAll() : FryTheCommanderCard(0,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -50,6 +50,6 @@ public class FryMasterOfAll() : FryTheCommanderCard(0,
 
     protected override void OnUpgrade()
     {
-        AddKeyword(CardKeyword.Innate);
+        DynamicVars.Cards.UpgradeValueBy(1M);
     }
 }

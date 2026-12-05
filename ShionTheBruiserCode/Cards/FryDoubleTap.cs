@@ -24,10 +24,14 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// <summary>
 /// Deal 5 (8) damage twice. The Valkyrs deal double damage to this enemy this combat.
 /// </summary>
+// Trashed (sheet strikes it out): kept as a Token, out of rewards, shops and random generation
+[Pool(typeof(TokenCardPool))]
 public class FryDoubleTap() : FryTheCommanderCard(0,
-    CardType.Attack, CardRarity.Rare,
+    CardType.Attack, CardRarity.Token,
     TargetType.AnyEnemy)
 {
+    public override bool CanBeGeneratedInCombat => false;
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Valkyrs];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [

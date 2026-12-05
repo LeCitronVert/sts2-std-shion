@@ -22,7 +22,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Request 2 and 4 (1, 2 and 4). Choose 2 cards in your Draw Pile to put into your Hand.
+/// Request 2 and 4 (1, 2 and 4). Choose 1 card in your Draw Pile to put into your Hand.
 /// </summary>
 public class FryGratuitousEnglish() : FryTheCommanderCard(0,
     CardType.Skill, CardRarity.Uncommon,
@@ -30,7 +30,7 @@ public class FryGratuitousEnglish() : FryTheCommanderCard(0,
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
 
     private int[] Requests => IsUpgraded ? [1, 2, 4] : [2, 4];
 

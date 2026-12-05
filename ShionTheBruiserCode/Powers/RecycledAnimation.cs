@@ -7,27 +7,30 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// The first X times you spend Stars in a turn, gain 1 energy.
+/// The first X Stars you spend in a turn each give 1 energy.
 /// </summary>
 public class RecycledAnimation : FryTheCommanderPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    private int _triggersThisTurn;
+    private int _starsCountedThisTurn;
 
     public override async Task AfterStarsSpent(int amount, Player spender)
     {
-        if (spender != Owner.Player || amount <= 0 || _triggersThisTurn >= Amount) return;
+        if (spender != Owner.Player || amount <= 0) return;
 
-        _triggersThisTurn++;
+        var energy = Math.Min(amount, (int)Amount - _starsCountedThisTurn);
+        if (energy <= 0) return;
+
+        _starsCountedThisTurn += energy;
         Flash();
-        await PlayerCmd.GainEnergy(1, spender);
+        await PlayerCmd.GainEnergy(energy, spender);
     }
 
     public override Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (side == Owner.Side) _triggersThisTurn = 0;
+        if (side == Owner.Side) _starsCountedThisTurn = 0;
         return Task.CompletedTask;
     }
 }

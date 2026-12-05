@@ -1,28 +1,31 @@
-using MegaCrit.Sts2.Core.Commands;
-using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
-using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Powers;
+using ShionTheBruiser.ShionTheBruiserCode.Enums;
+using ShionTheBruiser.ShionTheBruiserCode.Helper;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Whenever you Retain a card, gain X Vigor.
+/// At the end of your turn, if you have not played any Attack this turn, reduce the Star cost of ALL cards in your Hand
+/// by X until played (Cool Down X). Runs before the Hand is discarded, so Retained cards keep the discount.
 /// </summary>
 public class MeditationPowerup : FryTheCommanderPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<VigorPower>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.CoolDown)];
 
-    public override async Task AfterFlush(PlayerChoiceContext choiceContext, Player player, IReadOnlyCollection<CardModel> flushedCards, IReadOnlyCollection<CardModel> retainedCards)
+    public override Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
     {
-        if (player != Owner.Player || retainedCards.Count == 0) return;
+        if (!participants.Contains(Owner) || Owner.Player is not { } player) return Task.CompletedTask;
+        if (FryMechanicsHelper.PlayedAttackThisTurn(player)) return Task.CompletedTask;
 
         Flash();
-        await PowerCmd.Apply<VigorPower>(choiceContext, Owner, retainedCards.Count * Amount, Owner, null);
+        FryMechanicsHelper.CoolDown(player, Amount);
+        return Task.CompletedTask;
     }
 }

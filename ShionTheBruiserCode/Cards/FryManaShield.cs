@@ -17,7 +17,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 2. Gain 15 (20) Block. Lose 1 Dexterity.
+/// Mana 2. Gain 10 (14) Block.
 /// </summary>
 public class FryManaShield() : FryManaCard(0,
     CardType.Skill, CardRarity.Uncommon,
@@ -30,18 +30,16 @@ public class FryManaShield() : FryManaCard(0,
     protected override int BaseMana => 2;
 
     protected override IEnumerable<DynamicVar> ManaCardVars => [
-        new BlockVar(15M, ValueProp.Move),
-        new PowerVar<DexterityPower>(1M),
+        new BlockVar(10M, ValueProp.Move),
     ];
 
     protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
-        await PowerCmd.Apply<DexterityPower>(choiceContext, Owner.Creature, -DynamicVars.Dexterity.BaseValue, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(5M);
+        DynamicVars.Block.UpgradeValueBy(4M);
     }
 }

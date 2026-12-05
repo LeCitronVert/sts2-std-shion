@@ -17,7 +17,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// The first time you spend Stars each turn, gain 1 energy.
+/// The first Star you spend each turn gives 1 energy (each stack: one more Star).
 /// </summary>
 public class FryRecycledAnimation() : FryTheCommanderCard(2,
     CardType.Power, CardRarity.Uncommon,

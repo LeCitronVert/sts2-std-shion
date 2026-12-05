@@ -22,33 +22,24 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Request 3. ALL enemies lose 5 Strength this turn. The Valkyrs deal 33 damage to ALL enemies.
+/// Request 8 Valkyr Strikes in 6 turns. Costs 2 (1).
 /// </summary>
-public class FryCurbStompBattle() : FryTheCommanderCard(0,
+public class FryCurbStompBattle() : FryTheCommanderCard(2,
     CardType.Skill, CardRarity.Rare,
     TargetType.AllEnemies)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request, FryCardKeywords.Valkyrs];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request, FryCardKeywords.ValkyrStrike];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new DynamicVar("Request", 3M),
-        new PowerVar<StrengthPower>(5M),
-        new DamageVar(33M, ValueProp.Unpowered),
+        new DynamicVar("Request", 6M),
+        new DynamicVar("Strikes", 8M),
     ];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
-    {
-        await FryMechanicsHelper.Request(choiceContext, this, DynamicVars["Request"].IntValue, RequestPreview.Of(RequestKind.Attack,
-            RequestEntry.Debuff(RequestEntry.Fixed(DynamicVars.Strength.BaseValue)), RequestEntry.Damage(() => (int)DynamicVars.Damage.BaseValue + FryMechanicsHelper.GetCommand(Owner.Creature))), async ctx =>
-        {
-            if (CombatState is null) return;
-            await PowerCmd.Apply<FryCurbStompBattleStrengthDown>(ctx, CombatState.HittableEnemies.ToList(), DynamicVars.Strength.BaseValue, Owner.Creature, this);
-            await FryMechanicsHelper.ValkyrsDamage(ctx, Owner.Creature, CombatState.HittableEnemies, DynamicVars.Damage.BaseValue);
-        });
-    }
+    protected override Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play) =>
+        FryMechanicsHelper.RequestValkyrStrikes(choiceContext, this, [DynamicVars["Request"].IntValue], DynamicVars["Strikes"].IntValue);
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(7M); //todo : upgrade not specified
+        EnergyCost.UpgradeBy(-1);
     }
 }

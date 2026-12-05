@@ -17,7 +17,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Refuse 2 (3). Gain 40 Bad Faith. After 2 (3) turns, lose ALL Bad Faith.
+/// Refuse 2. Argue 40 (60). After 2 turns, lose ALL Bad Faith.
 /// </summary>
 public class FryUltimateForm() : FryTheCommanderCard(3,
     CardType.Power, CardRarity.Rare,
@@ -46,7 +46,6 @@ public class FryUltimateForm() : FryTheCommanderCard(3,
 
     protected override void OnUpgrade()
     {
-        DynamicVars["Refuse"].UpgradeValueBy(1M);
-        DynamicVars["UltimateForm"].UpgradeValueBy(1M);
+        DynamicVars["BadFaith"].UpgradeValueBy(20M);
     }
 }

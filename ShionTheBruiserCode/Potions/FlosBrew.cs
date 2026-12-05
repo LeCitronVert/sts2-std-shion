@@ -12,7 +12,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Potions;
 
 /// <summary>
 /// Add 3 random Rare Form cards of any color into your Hand. Choose one to be free to play this turn.
-/// The Form token powers from Creativity Unbound (Genie, Pinwheel, Sparrow, Television, Walking Encyclopedia) can also be picked.
+/// The Form token powers from Creativity Unbound (Genie, Sarcophagus, Sparrow, Television) can also be picked.
 /// </summary>
 public class FlosBrew : SlalTheEndlessPotion
 {

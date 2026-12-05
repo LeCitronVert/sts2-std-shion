@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Models.CardPools;
+using BaseLib.Utils;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -11,20 +13,24 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Whenever you apply Confusion to a Weak enemy, apply 6 (9) more.
+/// Token power created by Creativity Unbound.
+/// Whenever you Shapeshift or Mimic, gain 1 (2) Focus and gain the created card's cost.
 /// </summary>
-public class SlalSarcophagusForm() : SlalTheEndlessCard(1,
-    CardType.Power, CardRarity.Uncommon,
+[Pool(typeof(TokenCardPool))]
+public class SlalSarcophagusForm() : SlalTheEndlessCard(0,
+    CardType.Power, CardRarity.Token,
     TargetType.Self)
 {
     protected override HashSet<CardTag> CanonicalTags => [SlalCardTags.Form];
 
-    // Plain var: a PowerVar<Confusion> would show the card-only Random bonus.
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("SarcophagusForm", 6)];
+    public override bool CanBeGeneratedInCombat => false;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<SarcophagusForm>(1)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<Confusion>(),
-        HoverTipFactory.FromPower<WeakPower>(),
+        HoverTipFactory.FromPower<FocusPower>(),
+        HoverTipFactory.FromKeyword(SlalCardKeywords.Shapeshift),
+        HoverTipFactory.FromKeyword(SlalCardKeywords.Mimic),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
@@ -34,6 +40,6 @@ public class SlalSarcophagusForm() : SlalTheEndlessCard(1,
 
     protected override void OnUpgrade()
     {
-        DynamicVars["SarcophagusForm"].UpgradeValueBy(3);
+        DynamicVars["SarcophagusForm"].UpgradeValueBy(1);
     }
 }

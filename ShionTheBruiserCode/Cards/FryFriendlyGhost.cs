@@ -26,21 +26,22 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 3. Summon 14 (18). (Necrobinder)
+/// Ethereal. Summon 10 (14). Exhaust. (Necrobinder)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FryFriendlyGhost() : FryManaCard(1,
+public class FryFriendlyGhost() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseMana => 3;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [new SummonVar(14M)];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal, CardKeyword.Exhaust];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new SummonVar(10M)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await OstyCmd.Summon(choiceContext, Owner, DynamicVars.Summon.BaseValue, this);
     }

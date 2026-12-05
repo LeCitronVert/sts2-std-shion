@@ -23,7 +23,7 @@ public class SlalRandomBlast() : SlalTheEndlessCard(0,
     public override IEnumerable<CardKeyword> CanonicalKeywords => [DreamersKeywords.TeamBlast];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        // Not a PowerVar: the power applies it, so Random doesn't increase it (a PowerVar preview would show the bonus)
+        // Not a PowerVar: the power applies it, not the card
         new DynamicVar("Confusion", 1),
         new DynamicVar("Increase", RandomBlast.BaseIncrease),
     ];

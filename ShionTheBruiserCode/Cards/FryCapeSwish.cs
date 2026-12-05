@@ -17,43 +17,33 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Request X. Deal 8 (10) damage to ALL enemies and gain 4 (5) Strength this turn. Repeat X times.
+/// Mana 1. Gain 6 (9) Block. Increase ALL your Requested counters by 1. Request a Valkyr Strike and a Valkyr Block in 1 turn.
 /// </summary>
-public class FryCapeSwish() : FryTheCommanderCard(0,
+public class FryCapeSwish() : FryManaCard(0,
     CardType.Skill, CardRarity.Rare,
-    TargetType.AllEnemies)
+    TargetType.Self)
 {
-    protected override bool HasEnergyCostX => true;
+    public override int CanonicalStarCost => 1;
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request];
+    protected override int BaseMana => 1;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new DamageVar(8M, ValueProp.Move),
-        new PowerVar<StrengthPower>(4M),
-    ];
+    public override bool GainsBlock => true;
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override IEnumerable<CardKeyword> ExtraKeywords => [FryCardKeywords.Request, FryCardKeywords.ValkyrStrike, FryCardKeywords.ValkyrBlock];
+
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new BlockVar(6M, ValueProp.Move)];
+
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        var x = ResolveEnergyXValue();
-        if (x <= 0) return;
-
-        await FryMechanicsHelper.Request(choiceContext, this, x, RequestPreview.Of(RequestKind.Attack, RequestEntry.Damage(RequestEntry.Fixed(DynamicVars.Damage.BaseValue), x)), async ctx =>
-        {
-            for (var i = 0; i < x && CombatState is not null; i++)
-            {
-                await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-                    .FromCard(this, play)
-                    .TargetingAllOpponents(CombatState)
-                    .WithHitFx("vfx/vfx_giant_horizontal_slash")
-                    .Execute(ctx);
-                await PowerCmd.Apply<CapeSwishStrength>(ctx, Owner.Creature, DynamicVars.Strength.BaseValue, Owner.Creature, this);
-            }
-        });
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
+        // The counters already there are pushed back; the two made by this card aren't
+        await FryMechanicsHelper.IncreaseAllRequests(choiceContext, Owner.Creature, 1);
+        await FryMechanicsHelper.RequestValkyrStrikes(choiceContext, this, [1]);
+        await FryMechanicsHelper.RequestValkyrBlocks(choiceContext, this, [1]);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(2M);
-        DynamicVars.Strength.UpgradeValueBy(1M);
+        DynamicVars.Block.UpgradeValueBy(3M);
     }
 }

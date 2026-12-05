@@ -117,6 +117,13 @@ public class Requested : FryTheCommanderPower
         }
     }
 
+    /// <summary>Pushes the counter back by X (Cape Swish).</summary>
+    public async Task Delay(PlayerChoiceContext choiceContext, int amount)
+    {
+        if (_triggered || amount <= 0) return;
+        await PowerCmd.ModifyAmount(choiceContext, this, amount, Owner, null, true);
+    }
+
     /// <summary>
     /// Removes this counter without triggering its effect.
     /// </summary>

@@ -26,21 +26,22 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 1. Gloat 2 (3). (Seels)
+/// Ethereal. Gloat 2 (3). Exhaust. (Seels)
 /// Token: one of Anything You Can Do's options (<see cref="FryAnythingYouCanDo"/>).
 /// </summary>
 [Pool(typeof(TokenCardPool))]
-public class FrySignatureLaugh() : FryManaCard(1,
+public class FrySignatureLaugh() : FryTheCommanderCard(1,
     CardType.Attack, CardRarity.Token,
     TargetType.Self)
 {
-    protected override int BaseMana => 1;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [new PowerVar<Gloat>(2M)];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal, CardKeyword.Exhaust];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<Gloat>(2M)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<Gloat>()];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await SeelsMechanicsHelper.Gloat(choiceContext, Owner.Creature, DynamicVars["Gloat"].BaseValue, this);
     }

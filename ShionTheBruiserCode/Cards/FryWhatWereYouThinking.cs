@@ -22,47 +22,37 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Request 5, 6 and 7, minus 1 for each 10 Damage Debt you have. The Valkyrs deal 20 damage to ALL enemies.
-/// Apply 1 Weak to ALL enemies.
+/// Lose 4 HP. Gain Recon equal to the HP you lost this combat. Hurry up. Exhaust (upgraded: no Exhaust).
 /// </summary>
 public class FryWhatWereYouThinking() : FryTheCommanderCard(0,
     CardType.Skill, CardRarity.Rare,
-    TargetType.AllEnemies)
+    TargetType.Self)
 {
-    public const int DebtPerTurn = 10;
-    private static readonly int[] Requests = [5, 6, 7];
-
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request, FryCardKeywords.Valkyrs];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust, FryCardKeywords.HurryUp];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new DamageVar(20M, ValueProp.Unpowered),
-        new PowerVar<WeakPower>(1M),
+        new HpLossVar(4),
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
-        new CalculatedVar("RequestReduction").WithMultiplier((card, _) => GetReduction(card)),
+        // Including the HP this card makes you lose (preview: assumes all of it is lost)
+        new CalculatedVar("ReconAmount").WithMultiplier((card, _) =>
+            FryComebackMechanic.HpLostThisCombat(card.Owner.Creature) + Math.Min(card.DynamicVars.HpLoss.IntValue, card.Owner.Creature.CurrentHp)),
     ];
 
-    private static int GetReduction(CardModel card) => FryMechanicsHelper.GetDamageDebt(card.Owner.Creature) / DebtPerTurn;
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<DamageDebt>(),
-        HoverTipFactory.FromPower<WeakPower>(),
-    ];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<Recon>()];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        var reduction = GetReduction(this);
-        await FryMechanicsHelper.Request(choiceContext, this, Requests.Select(r => r - reduction).ToList(), RequestPreview.Of(RequestKind.Attack,
-            RequestEntry.Damage(() => (int)DynamicVars.Damage.BaseValue + FryMechanicsHelper.GetCommand(Owner.Creature)), RequestEntry.Debuff(RequestEntry.Fixed(DynamicVars.Weak.BaseValue))), async ctx =>
-        {
-            if (CombatState is null) return;
-            await FryMechanicsHelper.ValkyrsDamage(ctx, Owner.Creature, CombatState.HittableEnemies, DynamicVars.Damage.BaseValue);
-            await PowerCmd.Apply<WeakPower>(ctx, CombatState.HittableEnemies.ToList(), DynamicVars.Weak.BaseValue, Owner.Creature, this);
-        });
+        var creature = Owner.Creature;
+        await CreatureCmd.Damage(choiceContext, creature, DynamicVars.HpLoss.BaseValue,
+            ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, play);
+        if (creature.IsDead) return;
+        await FryMechanicsHelper.GainRecon(choiceContext, creature, FryComebackMechanic.HpLostThisCombat(creature), this);
+        await FryMechanicsHelper.HurryUp(choiceContext, creature);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(6M); //todo : upgrade not specified
+        RemoveKeyword(CardKeyword.Exhaust);
     }
 }

@@ -17,10 +17,10 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Add Retain and Exhaust to a card in your Hand. Next turn, gain 1 energy.
+/// Add Retain and Exhaust to a card in your Hand. Next turn, gain 1 (2) energy.
 /// </summary>
 public class FryChekhovsGun() : FryTheCommanderCard(1,
-    CardType.Skill, CardRarity.Uncommon,
+    CardType.Skill, CardRarity.Common,
     TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [new EnergyVar(1)];
@@ -51,6 +51,6 @@ public class FryChekhovsGun() : FryTheCommanderCard(1,
 
     protected override void OnUpgrade()
     {
-        EnergyCost.UpgradeBy(-1); //todo : upgrade not specified
+        DynamicVars.Energy.UpgradeValueBy(1M);
     }
 }

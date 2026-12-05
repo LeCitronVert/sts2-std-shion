@@ -18,12 +18,14 @@ using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Deal 30 damage. Deal 1 damage to ALL other enemies.
+/// Deal 30 (40) damage. Deal 1 damage to ALL other enemies. Exhaust.
 /// </summary>
 public class FrySlapOnTheWristNuke() : FryTheCommanderCard(3,
     CardType.Attack, CardRarity.Uncommon,
     TargetType.AnyEnemy)
 {
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new DamageVar(30M, ValueProp.Move),
         new DynamicVar("OtherDamage", 1M),

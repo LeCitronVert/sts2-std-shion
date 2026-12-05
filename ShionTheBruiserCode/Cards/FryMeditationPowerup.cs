@@ -17,15 +17,16 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Whenever you Retain a card, gain 1 (2) Vigor.
+/// At the end of your turn, if you have not played any Attack this turn, reduce the cost of ALL cards in your Hand by 1 Star
+/// until played. Costs 2 (1).
 /// </summary>
-public class FryMeditationPowerup() : FryTheCommanderCard(1,
+public class FryMeditationPowerup() : FryTheCommanderCard(2,
     CardType.Power, CardRarity.Uncommon,
     TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<MeditationPowerup>(1M)];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<VigorPower>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.CoolDown)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -34,6 +35,6 @@ public class FryMeditationPowerup() : FryTheCommanderCard(1,
 
     protected override void OnUpgrade()
     {
-        DynamicVars["MeditationPowerup"].UpgradeValueBy(1M);
+        EnergyCost.UpgradeBy(-1);
     }
 }

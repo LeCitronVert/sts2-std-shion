@@ -17,13 +17,15 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 20 (30) Block. If the enemy intends to attack, it gains Imbalanced for 1 turn.
+/// Gain 20 (30) Block. If the enemy intends to attack, it gains Imbalanced for 1 turn. Exhaust.
 /// </summary>
 public class FryPunchCatch() : FryTheCommanderCard(2,
     CardType.Skill, CardRarity.Rare,
     TargetType.AnyEnemy)
 {
     public override bool GainsBlock => true;
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(20M, ValueProp.Move)];
 

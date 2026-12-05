@@ -22,24 +22,18 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Request 2 and 4 (2, 4 and 6). The Valkyrs grant 10 Block.
+/// Request a Valkyr Block in 2 and 4 (2, 4 and 6) turns.
 /// </summary>
 public class FryPraetorianGuard() : FryTheCommanderCard(0,
     CardType.Skill, CardRarity.Common,
     TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request, FryCardKeywords.Valkyrs];
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(10M, ValueProp.Unpowered)];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request, FryCardKeywords.ValkyrBlock];
 
     private int[] Requests => IsUpgraded ? [2, 4, 6] : [2, 4];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
-    {
-        var creature = Owner.Creature;
-        await FryMechanicsHelper.Request(choiceContext, this, Requests, RequestPreview.Of(RequestKind.Block, RequestEntry.Block(() => (int)DynamicVars.Block.BaseValue + FryMechanicsHelper.GetCommand(Owner.Creature))), ctx =>
-            FryMechanicsHelper.ValkyrsBlock(creature, creature, DynamicVars.Block.BaseValue));
-    }
+    protected override Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play) =>
+        FryMechanicsHelper.RequestValkyrBlocks(choiceContext, this, Requests);
 
     protected override void OnUpgrade()
     {

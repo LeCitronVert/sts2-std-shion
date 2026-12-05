@@ -22,7 +22,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Remove a random Requested counter. Gain 2 (3) Dexterity and 2 energy next turn.
+/// Remove a random Requested counter. If you do, gain 2 (3) Dexterity and 2 energy next turn.
 /// </summary>
 public class FryDiscardedNotDelivered() : FryTheCommanderCard(0,
     CardType.Skill, CardRarity.Uncommon,
@@ -43,10 +43,9 @@ public class FryDiscardedNotDelivered() : FryTheCommanderCard(0,
     {
         var creature = Owner.Creature;
         var request = Owner.RunState.Rng.CombatCardSelection.NextItem(FryMechanicsHelper.GetRequests(creature));
-        if (request is not null)
-        {
-            await request.Cancel();
-        }
+        if (request is null) return;
+
+        await request.Cancel();
         await PowerCmd.Apply<DexterityPower>(choiceContext, creature, DynamicVars.Dexterity.BaseValue, creature, this);
         await PowerCmd.Apply<EnergyNextTurnPower>(choiceContext, creature, DynamicVars.Energy.BaseValue, creature, this);
     }

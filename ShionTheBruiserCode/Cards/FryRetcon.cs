@@ -22,31 +22,26 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 3. Gain 3 (5) Command. Remove ALL your Damage Debt.
+/// Cool Down 2. Remove ALL your Damage Debt. Exhaust (upgraded: no Exhaust).
 /// </summary>
-public class FryRetcon() : FryManaCard(0,
+public class FryRetcon() : FryTheCommanderCard(2,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
-    public override int CanonicalStarCost => 2;
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust, FryCardKeywords.CoolDown];
 
-    protected override int BaseMana => 3;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("CoolDown", 2M)];
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [new PowerVar<Command>(3M)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<DamageDebt>()];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<Command>(),
-        HoverTipFactory.FromPower<DamageDebt>(),
-    ];
-
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await FryMechanicsHelper.GainCommand(choiceContext, Owner.Creature, DynamicVars["Command"].BaseValue, this);
+        FryMechanicsHelper.CoolDown(Owner, DynamicVars["CoolDown"].IntValue);
         await FryMechanicsHelper.RemoveDamageDebt(choiceContext, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars["Command"].UpgradeValueBy(2M);
+        RemoveKeyword(CardKeyword.Exhaust);
     }
 }
