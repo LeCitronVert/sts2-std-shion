@@ -1,19 +1,5 @@
 Name	Type	Character	Image suggestion	Done	Notes
-Chao Eggshell	Relic	Shion			
-Choice Band	Relic	Shion			
-Grilled Carrot	Relic	Shion			
-Master Artisan Cleat	Relic	Shion			
-Ring Monitor	Relic	Shion			
-S Monitor	Relic	Shion			
-Souvenir Picture	Relic	Shion			
-Speed Shoes	Relic	Shion			
-Thorn Ring	Relic	Shion			
-Training Manual	Relic	Shion			
-Commander Cap	Relic	Shion			Code has no icon paths yet: needs PackedIconPath/outline/big overrides once art lands
-Scope Lens	Relic	Shion			Code has no icon paths yet: needs PackedIconPath/outline/big overrides once art lands
-Shell Bell	Relic	Shion			Code has no icon paths yet: needs PackedIconPath/outline/big overrides once art lands
 Battle Rags	Relic	Shion			Icon exists, outline missing
-Come What May	Power	Shion			
 OverDrive	Power	Shion			
 Champagne	Relic	Slal			
 Evil Waffle	Relic	Slal			
@@ -190,23 +176,22 @@ Royal Scheme	Power	Regent + anyone (Team-Up)			Currently uses the generic power.
 Expy	Power	Necrobinder + anyone (Team-Up)			Currently uses the generic power.png
 CONNECT	Power	Defect + anyone (Team-Up)			Currently uses the generic power.png
 Impromptu Lesson	Power	Fool + anyone (Team-Up)			Currently uses the generic power.png
-Leaf Bracer	Relic	Fry		
-Strategies Manual	Relic	Fry		
-Stock Valkyr Frame	Relic	Fry		
-Inhibitor Ring	Relic	Fry		
-Broken Clockwatch	Relic	Fry		
-Old Wand	Relic	Fry		
-Perfect Poison	Card	Fry + Silent (Team-Up)		No art in fry_cards; uses the default portrait
-Powerful and Helpless	Power	Fry + Shion (Team-Up)		Currently uses the generic power.png
-Our Mages Are Different	Power	Fry + Seels (Team-Up)		Currently uses the generic power.png
-Made of Explodium	Power	Fry + Slal (Team-Up)		Currently uses the generic power.png
-Draw Sword, Draw Blood	Power	Fry + Ironclad (Team-Up)		Currently uses the generic power.png
-Perfect Poison	Power	Fry + Silent (Team-Up)		Currently uses the generic power.png
-Spell Blade	Power	Fry + Regent (Team-Up)		Currently uses the generic power.png
-SkeleBot 9000	Power	Fry + Necrobinder (Team-Up)		Currently uses the generic power.png
-Corrupted Punch Construct	Power	Fry + Necrobinder (Team-Up)		Currently uses the generic power.png
-Shipping Delivery	Power	Fry + Defect (Team-Up)		Currently uses the generic power.png
-Shipping Orb	Orb	Fry + Defect (Team-Up)		Dark Orb tinted Fry's red; shows no icon until requested.png exists
+Leaf Bracer	Relic	Fry			
+Strategies Manual	Relic	Fry			
+Stock Valkyr Frame	Relic	Fry			
+Inhibitor Ring	Relic	Fry			
+Broken Clockwatch	Relic	Fry			
+Old Wand	Relic	Fry			
+Powerful and Helpless	Power	Fry + Shion (Team-Up)			Currently uses the generic power.png
+Our Mages Are Different	Power	Fry + Seels (Team-Up)			Currently uses the generic power.png
+Made of Explodium	Power	Fry + Slal (Team-Up)			Currently uses the generic power.png
+Draw Sword, Draw Blood	Power	Fry + Ironclad (Team-Up)			Currently uses the generic power.png
+Perfect Poison	Power	Fry + Silent (Team-Up)			Currently uses the generic power.png
+Spell Blade	Power	Fry + Regent (Team-Up)			Currently uses the generic power.png
+SkeleBot 9000	Power	Fry + Necrobinder (Team-Up)			Currently uses the generic power.png
+Corrupted Punch Construct	Power	Fry + Necrobinder (Team-Up)			Currently uses the generic power.png
+Shipping Delivery	Power	Fry + Defect (Team-Up)			Currently uses the generic power.png
+Shipping Orb	Orb	Fry + Defect (Team-Up)			Dark Orb tinted Fry's red; shows no icon until requested.png exists
 Balance in All Things	Power	Act 4 Architect			Currently uses the generic power.png
 Halloween Party	Relic	Cosmo			Cursed Cosmo MP-only relic (no art yet)
 Recon	Power	Fry			Fry status (ex-Command): Valkyr Strikes/Blocks deal/grant X more (no icon yet)

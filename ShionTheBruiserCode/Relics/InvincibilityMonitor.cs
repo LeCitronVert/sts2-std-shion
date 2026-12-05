@@ -10,7 +10,7 @@ using MegaCrit.Sts2.Core.Models.RelicPools;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Relics;
 
-public class SMonitor() : ShionTheBruiserRelic
+public class InvincibilityMonitor() : ShionTheBruiserRelic
 {
     public override RelicRarity Rarity =>
         RelicRarity.Uncommon;

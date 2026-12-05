@@ -1,8 +1,10 @@
 using BaseLib.Abstracts;
+using BaseLib.Extensions;
 using BaseLib.Utils;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using ShionTheBruiser.ShionTheBruiserCode.Character;
+using ShionTheBruiser.ShionTheBruiserCode.Extensions;
 using ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Critical;
@@ -23,12 +25,19 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Critical;
 /// relic pool they appear in. Shion-specific crit relics should additionally
 /// extend or annotate with <c>[Pool(typeof(ShionTheBruiserRelicPool))]</c>.
 ///
-/// Image paths must be provided by each concrete subclass via the inherited
-/// <see cref="CustomRelicModel"/> image-path properties.
+/// Image paths follow the same id-based convention as <c>ShionTheBruiserRelic</c>
+/// (relics/&lt;id&gt;.png, relics/&lt;id&gt;_outline.png, relics/big/&lt;id&gt;.png).
 /// </summary>
 [Pool(typeof(ShionTheBruiserRelicPool))]
 public abstract class CritContributorRelic : CustomRelicModel
 {
+    public override string PackedIconPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".RelicImagePath();
+
+    protected override string PackedIconOutlinePath =>
+        $"{Id.Entry.RemovePrefix().ToLowerInvariant()}_outline.png".RelicImagePath();
+
+    protected override string BigIconPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".BigRelicImagePath();
+
     /// <summary>
     /// Ensures the <see cref="ShionCritTrackerPower"/> is on the owner's
     /// creature before any turn begins. Uses <c>StackType.Single</c> semantics
