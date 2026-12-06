@@ -29,6 +29,8 @@ public class SlalOldIdeas() : SlalTheEndlessCard(1,
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromKeyword(SlalCardKeywords.Novel),
     ];
+    
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override bool ShouldGlowRedInternal => CombatState != null && CountNovelInDiscard(this) == 0;
 
