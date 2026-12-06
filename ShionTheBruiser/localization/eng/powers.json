@@ -162,7 +162,7 @@
   "SHIONTHEBRUISER-BURLESQUE_WIND_UP.smartDescription": "This turn, whenever you play a card, gain [blue]{Amount}[/blue] [gold]Vigor[/gold] and draw {Amount:plural:a card|[blue]{}[/blue] cards}, but Attacks have no effect.",
   "SHIONTHEBRUISER-BURLESQUE_WIND_UP.title": "Burlesque Wind-Up",
   "SHIONTHEBRUISER-CREATIVE_SPIRIT.description": "At the start of your turn, add a [gold]Fresh Idea[/gold] into your [gold]Hand[/gold].\nCards that create random non-[gold]Rare[/gold] cards can also create [gold]Rare[/gold] cards.",
-  "SHIONTHEBRUISER-CREATIVE_SPIRIT.smartDescription": "At the start of your turn, add a [gold]Fresh Idea[/gold] into your [gold]Hand[/gold].\nCards that create random non-[gold]Rare[/gold] cards can also create [gold]Rare[/gold] cards.",
+  "SHIONTHEBRUISER-CREATIVE_SPIRIT.smartDescription": "At the start of your turn, add {Amount:plural:a [gold]Fresh Idea[/gold]|[blue]{}[/blue] [gold]Fresh Ideas[/gold]} into your [gold]Hand[/gold].\nCards that create random non-[gold]Rare[/gold] cards can also create [gold]Rare[/gold] cards.",
   "SHIONTHEBRUISER-CREATIVE_SPIRIT.title": "Creative Spirit",
   "SHIONTHEBRUISER-BUMPER_FORM.title": "Bumper Form",
   "SHIONTHEBRUISER-BUMPER_FORM.description": "The first times you play a Power each turn, reduce the cost of a random card in your [gold]Hand[/gold] by energy this turn.",

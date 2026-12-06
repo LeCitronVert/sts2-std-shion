@@ -3082,3 +3082,26 @@ Visuals (placeholders, MISSING_IMAGES.tsv)
 - Wit counts stack amounts from any source (your pick): buffs you gain and debuffs you apply to enemies. Hidden trackers (Crit, Random) don't count.
 - Gentildonna's challenge is a hidden relic; the indicator shows "value/goal" (or "you/best teammate" in MP comparisons).
 - Gunvolt link: no hard dependency. The card is found by its ID (STSGUNVOLTCOPEN-DJINNS_WISH); No code is called across mods yet, so there's no ModInterop class; Helper/GunvoltInterop.cs explains how to add one.
+
+## 55. Slal fixes: Creative Spirit stacks, icons, freeze, Form sound, Water storm (2026-12-06)
+
+Setup
+- [ ] Re-export the pck (new scenes/fx/form_storm.tscn + .gd; changed shion_visuals.gd, form_shift.gd; flipped icon PNGs).
+
+Changes
+- [ ] Creative Spirit: with 2 stacks (play it twice), 2 Fresh Ideas at the start of the turn; power tooltip says "add 2 Fresh Ideas" (1 stack still "a Fresh Idea").
+- [ ] Slal and Seels' character icons (top bar, multiplayer, run history) face the other way; their white outlines match.
+- [ ] Slal freeze: play a Form and get hit / play an Attack while he's shapeshifting: he plays that animation, then goes back to idle (no longer stuck on its first frame).
+- [ ] Same check for Shion and Seels (the fix is in shared shion_visuals.gd): animations still go back to idle, multi-hits still restart, Nap / Eleventh Hour slowdown still works.
+- [ ] Slal Form shapeshift: the "buff get" sound plays the moment he has fully taken the power's shape (Form with no icon found: no sound, as before).
+- [ ] Water (Cyan Emerald Burst) as Slal: he spins up with the bubbles and keeps spinning, quickly morphing into each copied power's icon (white morph, then colors) as each bubble is inhaled; at the end he morphs back, slows down facing front and returns to idle.
+- [ ] Water as Slal resolves fast: no more full 1.9s Form shapeshift per copied Form. Each copied Form still gives its power (applied silently, buff sound with its icon); other copied Powers keep their usual flash/sound.
+- [ ] Water as any other character: unchanged.
+- [ ] MP: Slal Water with copied Forms doesn't desync (the skip is decided from game state, the storm is visual only).
+
+**Decisions I made**
+- Freeze cause: the Form shapeshift stops his sprite to hold a melt frame; an animation triggered meanwhile only switched `animation`, which never resumes a stopped sprite, and the shapeshift then left it alone. Fix: shion_visuals.gd resumes playback whenever the animation changes on a stopped sprite (form_shift.gd now sets its animation before stopping).
+- "Character icons" = ui_icon_slal/seels.png and their _white outlines (not the select portraits or map markers). The PNGs themselves are mirrored.
+- Buff sound in the Form shapeshift = vanilla `event:/sfx/buff`, played when the morph into the icon completes (before the colors come back).
+- Water storm: icons shown for every copied Power whose applied power can be found (same lookup as Forms); powers with none keep the current icon. Buff sound only for Slal's Forms (the others aren't silenced, so they already play it).
+- Storm tunables at the top of scenes/fx/form_storm.gd (spin 4 turns/s, 0.14s morph + 0.08s color per icon, 0.4s wind-down).

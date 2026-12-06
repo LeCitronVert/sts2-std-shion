@@ -1,4 +1,5 @@
 using Godot;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.TestSupport;
@@ -14,7 +15,9 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Visuals;
 /// leaving it a bit flatter for the rest of the combat (builds up with every gag, the anvil 3x more). The Cyan Emerald
 /// Challenge drops a blue light bulb the same way (<see cref="EmeraldChallengeVfx"/>).</item>
 /// <item>Forms: Slal spins Paper Mario style, turns white and morphs into the Form's icon, holds it in color, then all backwards
-/// (scenes/fx/form_shift.tscn, played by SlalFormShiftSingleton).</item>
+/// (scenes/fx/form_shift.tscn, played by SlalFormShiftSingleton). The buff sound plays once he has the icon's shape.</item>
+/// <item>Water: same, but he keeps spinning and shifts quickly through every power's icon (scenes/fx/form_storm.tscn,
+/// played by EmeraldPowerWater).</item>
 /// <item>True Size: Slal slowly grows until his eyes are above the top of the screen, then snaps back to his size with an
 /// elastic bounce (a Godot tween on his body, no scene).</item>
 /// </list>
@@ -39,6 +42,9 @@ public static class SlalVfx
     public const float FormShiftResolveTime = 1.3f;
 
     private static readonly StringName FormShiftMeta = "slal_form_shift";
+
+    /// <summary>The base game's "buff get" sound (NCreature plays it for non-silent buffs).</summary>
+    private const string BuffSfx = "event:/sfx/buff";
 
     /// <summary>How far above the top of the screen the gags start.</summary>
     private const float AboveScreen = 150f;
@@ -161,7 +167,41 @@ public static class SlalVfx
         var node = Spawn(visuals, "form_shift");
         node.Call("play", bounds.GetCenter(), bounds.Size);
         if (icon != null) node.Call("set_icon", icon);
+        // The Form's power is applied silently (SlalSilentFormPatch), so its buff sound plays here instead
+        node.Connect("became_icon", Callable.From(() => SfxCmd.Play(BuffSfx)));
         return true;
+    }
+
+    /// <summary>
+    /// Water: Slal starts spinning like his Form shapeshift, and keeps going until <see cref="EndFormStorm"/>.
+    /// Ends any shapeshift still going on first. Null if nothing was shown.
+    /// </summary>
+    public static Node2D? StartFormStorm(Creature creature)
+    {
+        if (Locate(creature) is not { } located) return null;
+        var (visuals, bounds) = located;
+        if (FindFormShift(visuals) is { } previous) previous.Call("finish_now");
+        var node = Spawn(visuals, "form_storm");
+        node.Call("play", bounds.GetCenter(), bounds.Size);
+        node.Connect("became_icon", Callable.From(() => SfxCmd.Play(BuffSfx)));
+        return node;
+    }
+
+    /// <summary>
+    /// Water: Slal, still spinning, quickly morphs into the next power's <paramref name="icon"/>.
+    /// With <paramref name="buffSound"/>, the buff sound plays once he has its shape (for powers applied silently).
+    /// </summary>
+    public static void FormStormShift(Node2D? storm, Texture2D? icon, bool buffSound)
+    {
+        if (storm == null || icon == null || !GodotObject.IsInstanceValid(storm) || storm.IsQueuedForDeletion()) return;
+        storm.Call("shift_to", icon, buffSound);
+    }
+
+    /// <summary>Water is done: Slal morphs back, slows down to face front and goes back to idle.</summary>
+    public static void EndFormStorm(Node2D? storm)
+    {
+        if (storm == null || !GodotObject.IsInstanceValid(storm) || storm.IsQueuedForDeletion()) return;
+        storm.Call("end");
     }
 
     private static Node? FindFormShift(NCreatureVisuals visuals)

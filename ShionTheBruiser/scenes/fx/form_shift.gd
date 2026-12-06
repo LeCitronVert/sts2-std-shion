@@ -9,6 +9,10 @@ extends Node2D
 ## The card resolves once he spins back (SlalVfx.FormShiftResolveTime).
 ## Visual only: never touches the game state.
 
+## Emitted once he has fully taken the icon's shape (SlalVfx plays the buff sound then: the Form's power is applied
+## silently, see SlalSilentFormPatch).
+signal became_icon
+
 ## The forward half lasts HALF, he stays the icon for HOLD, then the forward half plays backwards.
 const HALF := 0.78
 const HOLD := 0.35
@@ -121,6 +125,7 @@ var _base_offset := Vector2.ZERO
 var _base_self_modulate := Color.WHITE
 var _melt := false
 var _done := false
+var _announced := false
 
 var _white: Sprite2D
 var _white_material: ShaderMaterial
@@ -154,8 +159,9 @@ func play(center: Vector2, size: Vector2) -> void:
 		var frames := _sprite.sprite_frames
 		_melt = frames != null and frames.has_animation(SHAPE_ANIMATION) and frames.get_frame_count(SHAPE_ANIMATION) > MELT_FRAMES.max()
 	if _melt:
-		_sprite.stop()
+		# animation first, then stop: shion_visuals.gd resumes a sprite stopped when its animation changes
 		_sprite.animation = SHAPE_ANIMATION
+		_sprite.stop()
 		_sprite.frame = MELT_FRAMES[0]
 		_pivot_on_goo()
 
@@ -285,6 +291,9 @@ func _process(delta: float) -> void:
 		var hidden := morph > 0.001 and _white != null
 		_body.self_modulate = Color(_base_self_modulate, 0.0 if hidden else _base_self_modulate.a)
 		_update_white(t, morph)
+	if not _announced and _icon != null and morph >= 1.0:
+		_announced = true
+		became_icon.emit()
 
 
 ## Time on the forward half: forward, held at its end, then backwards.
@@ -298,7 +307,11 @@ func _timeline(time: float) -> float:
 
 ## Width of the spinning body: cos of the spin, never fully flat.
 func _flip(t: float) -> float:
-	var flip := cos(_spin_angle(t))
+	return _flip_angle(_spin_angle(t))
+
+
+func _flip_angle(angle: float) -> float:
+	var flip := cos(angle)
 	var x := signf(flip) * maxf(absf(flip), MIN_WIDTH)
 	return x if x != 0.0 else MIN_WIDTH
 
@@ -339,7 +352,7 @@ func _update_white(t: float, morph: float) -> void:
 	var icon_rect := shape
 	var area := shape
 	if morph > 0.001:
-		icon_rect = _icon_rect_in_body()
+		icon_rect = _icon_rect_for(_icon)
 		area = area.merge(icon_rect)
 	area = area.grow(maxf(area.size.x, area.size.y) * MORPH_GOO)
 	_white.position = area.get_center()
@@ -363,8 +376,8 @@ func _update_white(t: float, morph: float) -> void:
 
 
 ## Where the icon goes, in his space: ICON_SIZE once he's shrunk, standing on his feet, centered on his body.
-func _icon_rect_in_body() -> Rect2:
-	var tex_size := _icon.get_size()
+func _icon_rect_for(icon: Texture2D) -> Rect2:
+	var tex_size := icon.get_size()
 	var size := tex_size * (ICON_SIZE * minf(_size.x, _size.y) / maxf(tex_size.x, tex_size.y)) / (_base_scale.abs() * SHRINK)
 	var center := (_center - _feet) / _base_scale
 	# His origin is his feet once pivoted: the icon stands on them

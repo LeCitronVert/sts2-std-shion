@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using ShionTheBruiser.ShionTheBruiserCode.Cards;
 using ShionTheBruiser.ShionTheBruiserCode.Character;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using ShionTheBruiser.ShionTheBruiserCode.Visuals;
@@ -34,6 +35,8 @@ public class SlalFormShiftSingleton() : CustomSingletonModel(HookType.Combat)
         await base.BeforeCardPlayed(cardPlay);
         var card = cardPlay.Card;
         if (!IsSlalForm(card)) return;
+        // Water's copies: Slal is already spinning through their icons (EmeraldPowerWater), no long shapeshift each
+        if (EmeraldPowerWater.IsPlayingCopies(card.Owner)) return;
 
         if (SlalVfx.PlayFormShift(card.Owner.Creature, FindFormPower(card)?.BigIcon))
         {

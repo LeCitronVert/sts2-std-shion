@@ -14,9 +14,11 @@ using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using ShionTheBruiser.ShionTheBruiserCode.Character;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using ShionTheBruiser.ShionTheBruiserCode.Powers;
+using ShionTheBruiser.ShionTheBruiserCode.Singletons;
 using ShionTheBruiser.ShionTheBruiserCode.Strife;
 using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 
@@ -27,11 +29,19 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// (Emerald Powers excluded; each play counts, Replays don't), then end your turn.
 /// The copies go straight to the Play pile, never through the Hand, so they can't look like Hand plays
 /// (the Water passive would otherwise add Ethereal copies that die at the end of the turn).
+/// Slal keeps spinning through it and shifts through each power's icon (<see cref="SlalVfx.StartFormStorm"/>); his Forms
+/// skip their own (long) shapeshift meanwhile (<see cref="IsPlayingCopies"/>), so it resolves fast.
 /// </summary>
 [Pool(typeof(TokenCardPool))]
 public class EmeraldPowerWater() : EmeraldPowerCard(3, TargetType.Self)
 {
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Cyan;
+
+    /// <summary>Players whose Water is playing its copies (set the same way on every client, from OnPlay).</summary>
+    private static readonly HashSet<Player> PlayingCopies = [];
+
+    /// <summary>True while this player's Water is playing its copies (Slal's Forms then skip their shapeshift).</summary>
+    public static bool IsPlayingCopies(Player? player) => player != null && PlayingCopies.Contains(player);
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new CalculationBaseVar(0),
@@ -57,6 +67,9 @@ public class EmeraldPowerWater() : EmeraldPowerCard(3, TargetType.Self)
         var powers = PowersToCopy();
         // One bubble per Power, each inhaled by its copy before it plays
         var bubbles = powers.Count > 0 ? EmeraldBurstVfx.StartBubbles(Owner.Creature, powers.Count) : null;
+        // Slal spins through all of them (visual only)
+        var storm = powers.Count > 0 && Owner.Character is SlalTheEndless ? SlalVfx.StartFormStorm(Owner.Creature) : null;
+        PlayingCopies.Add(Owner);
         try
         {
             if (powers.Count > 0) await Cmd.CustomScaledWait(EmeraldBurstVfx.BubblesAppearFastTime, EmeraldBurstVfx.BubblesAppearStandardTime);
@@ -66,13 +79,21 @@ public class EmeraldPowerWater() : EmeraldPowerCard(3, TargetType.Self)
                 var copy = combatState.CloneCard(power);
                 await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Play, Owner);
                 EmeraldBurstVfx.InhaleBubble(bubbles, copy);
+                if (storm != null && SlalFormShiftSingleton.FindFormPower(copy) is { } formPower)
+                {
+                    // Forms are applied silently (SlalSilentFormPatch): the buff sound comes with the icon instead
+                    SlalVfx.FormStormShift(storm, formPower.BigIcon,
+                        SlalFormShiftSingleton.IsSlalForm(copy) && SlalFormShiftSingleton.IsFormNamed(formPower));
+                }
                 await Cmd.CustomScaledWait(EmeraldBurstVfx.InhaleFastTime, EmeraldBurstVfx.InhaleStandardTime);
                 await CardCmd.AutoPlay(choiceContext, copy, null);
             }
         }
         finally
         {
+            PlayingCopies.Remove(Owner);
             EmeraldBurstVfx.EndBubbles(bubbles);
+            SlalVfx.EndFormStorm(storm);
         }
         if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead) return;
         PlayerCmd.EndTurn(Owner, false);

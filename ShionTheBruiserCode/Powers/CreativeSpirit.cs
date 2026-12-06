@@ -11,7 +11,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Enums;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Power for Creative Spirit card. Adds a Fresh Idea to hand at start of turn and allows Fresh Ideas to transform to Rare cards.
+/// Power for Creative Spirit card. Adds Fresh Ideas (one per stack) to hand at start of turn and allows Fresh Ideas to transform to Rare cards.
 /// </summary>
 public class CreativeSpirit : ShionTheBruiserPower
 {
@@ -31,11 +31,13 @@ public class CreativeSpirit : ShionTheBruiserPower
         if (player != Owner.Player)
             return;
         
-        var card = Owner.CombatState?.CreateCard<SlalFreshIdea>(player);
-        if (card == null) return;
-        
-        await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, player);
+        if (Owner.CombatState is not { } combatState) return;
+
         Flash();
+        for (var i = 0; i < Amount; i++)
+        {
+            await CardPileCmd.AddGeneratedCardToCombat(combatState.CreateCard<SlalFreshIdea>(player), PileType.Hand, player);
+        }
     }
 }
 
