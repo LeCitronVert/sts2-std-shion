@@ -223,6 +223,7 @@ public static class StrifeRunLaunchPatch
     {
         StrifeVictory.ResetForNewRun();
         CosmoEnding.ResetForNewRun();
+        StrifeFinale.SkipRewardsPending = false;
         StrifeMusic.Silenced = false;
         TaskHelper.RunSafely(StrifeWhiteout.FadeOut(0f));
     }

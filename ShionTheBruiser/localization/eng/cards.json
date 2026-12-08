@@ -1044,7 +1044,7 @@
   "SHIONTHEBRUISER-FINISH_THIS_GENERIC.title": "Final Blast",
   "SHIONTHEBRUISER-FINISH_THIS_GENERIC.description": "“Let's finish this!”",
   "SHIONTHEBRUISER-FINISH_THIS_SHION.title": "Meteor Crash",
-  "SHIONTHEBRUISER-FINISH_THIS_SHION.description": "{Berserk:cond:>0?“Time to make good on promise to you, worm...”|“You won't stop us any longer!”}",
+  "SHIONTHEBRUISER-FINISH_THIS_SHION.description": "{Berserk:cond:>0?“Time to make good on my promise to you, worm...”|“You won't stop us any longer!”}",
   "SHIONTHEBRUISER-FINISH_THIS_GUNVOLT.title": "Final X-Shredder",
   "SHIONTHEBRUISER-FINISH_THIS_GUNVOLT.description": "{GunvoltIn:cond:>0?“Copen, Lola, now!”|“On my mark, Gunvolt.”}",
   "SHIONTHEBRUISER-FINISH_THIS_NEOW.title": "your due",

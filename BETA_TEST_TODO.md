@@ -3306,3 +3306,15 @@ Ending
 - "The player character" is whoever played the Finish This (the same on every client).
 - The fight's rewards are not offered at all (the run ends right after anyway); if they never come up within 60s, you're marked ready anyway.
 - The final hurt plays at 15% speed and stays on its last frame under the white (1.8s fade).
+
+## 62. Finale: each attack staged with its card, Silent's black silhouette, faster to Cosmo (2026-12-08)
+
+- [ ] Gathering: characters launch their Finish This from where they stand (no step forward there anymore); each card joining the circle (the ancients' too) plays the base game's card sound.
+- [ ] Attacks: each character steps forward in front of the player character, their Finish This flies to the middle big (card sound) and fades, they do their finale attack, then go back behind the player character. The player character (last) shows their card too, without stepping.
+- [ ] Silent, when she isn't in the party (spawned): pitch black under her mist, like the Architect (she had her normal colors).
+- [ ] After the final white fade, Cosmo's dream comes right away (no long wait), still with no rewards screen.
+
+**Decisions I made**
+- I read "step forward, show the card, then their finale animation" as the attack phase: the step forward moved from the card circle to before each attack.
+- Card sound: event:/sfx/ui/cards/card_impact_into_single (the game's "card into play" impact). If it's the wrong one, tell me which sound you mean.
+- You're now marked ready right after the final blow; the fight's rewards are still blocked separately whenever it gets to them.

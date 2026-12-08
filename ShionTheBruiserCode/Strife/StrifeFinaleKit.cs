@@ -566,8 +566,17 @@ internal static class FinaleFx
             {
                 if (actor.Body is { } body)
                 {
-                    body.Material = look;
-                    Silhouetted.Add((null, body));
+                    // A Spine body takes it as its "normal material" (like CreatureLook does for the room's creatures)
+                    if (actor.Visuals.SpineBody != null)
+                    {
+                        body.Call("set_normal_material", look);
+                        SpineLooked.Add(body);
+                    }
+                    else
+                    {
+                        body.Material = look;
+                        Silhouetted.Add((null, body));
+                    }
                 }
                 Raise(actor.Visuals, raiseTo);
             }
@@ -580,6 +589,7 @@ internal static class FinaleFx
     }
 
     private static readonly List<(CanvasItem Item, int Z)> Raised = [];
+    private static readonly List<CanvasItem> SpineLooked = [];
 
     private static void Raise(CanvasItem item, int? z)
     {
@@ -651,6 +661,8 @@ internal static class FinaleFx
     {
         foreach (var (item, z) in Raised) if (GodotObject.IsInstanceValid(item)) item.ZIndex = z;
         Raised.Clear();
+        foreach (var body in SpineLooked.Where(GodotObject.IsInstanceValid)) body.Call("set_normal_material", new Variant());
+        SpineLooked.Clear();
         foreach (var item in Hidden.Where(GodotObject.IsInstanceValid)) item.Visible = true;
         Hidden.Clear();
         foreach (var (node, body) in Silhouetted)
