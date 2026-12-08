@@ -225,6 +225,7 @@ public static class StrifeRunLaunchPatch
         CosmoEnding.ResetForNewRun();
         StrifeFinale.SkipRewardsPending = false;
         StrifeMusic.Silenced = false;
+        StrifeMusic.FinaleStarted = false;
         TaskHelper.RunSafely(StrifeWhiteout.FadeOut(0f));
     }
 }

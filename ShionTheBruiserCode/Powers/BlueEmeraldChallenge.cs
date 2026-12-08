@@ -9,8 +9,9 @@ using ShionTheBruiser.ShionTheBruiserCode.Enums;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Blue challenge (on each player, since 2026-12-02): Exhaust the first (stacks) cards you play each turn. Every card
-/// counts (Powers too, they just vanish as usual); Replays don't count again. The result pile is changed in the pure
+/// Blue challenge (on each player, since 2026-12-02): Exhaust the first (stacks) Attacks or Skills you play each turn
+/// (since 2026-12-08, other card types don't count). Replays don't count again. A blue emerald shows on the cards in
+/// Hand that would be Exhausted (<see cref="BlueExhaustCardOverlayPatch"/>). The result pile is changed in the pure
 /// ModifyCardPlayResultLocation hook (before BeforeCardPlayed, too late for ExhaustOnNextPlay): the play being resolved
 /// isn't in the history yet there, so the plays already in it this turn are the ones before it.
 /// </summary>
@@ -23,7 +24,7 @@ public class BlueEmeraldChallenge : EmeraldChallengePower
 
     public override CardLocation ModifyCardPlayResultLocation(CardModel card, bool isAutoPlay, ResourceInfo resources, CardLocation location)
     {
-        if (card.Owner != Owner.Player || location.pileType is PileType.None or PileType.Exhaust) return location;
+        if (card.Owner != Owner.Player || !Counts(card) || location.pileType is PileType.None or PileType.Exhaust) return location;
         if (CardsPlayedThisTurn() >= Amount) return location;
         return location with { pileType = PileType.Exhaust };
     }
@@ -63,6 +64,19 @@ public class BlueEmeraldChallenge : EmeraldChallengePower
     {
         if (!CombatManager.Instance.IsInProgress) return 0;
         return CombatManager.Instance.History.CardPlaysStarted
-            .Count(e => e.Actor == Owner && e.CardPlay.IsFirstInSeries && e.HappenedThisTurn(CombatState));
+            .Count(e => e.Actor == Owner && e.CardPlay.IsFirstInSeries && Counts(e.CardPlay.Card) && e.HappenedThisTurn(CombatState));
+    }
+
+    private static bool Counts(CardModel card) => card.Type is CardType.Attack or CardType.Skill;
+
+    /// <summary>
+    /// Read-only (visuals): whether playing that card from its owner's Hand now would Exhaust it.
+    /// </summary>
+    public static bool WillExhaust(CardModel? card)
+    {
+        if (card is not { IsMutable: true } || !Counts(card) || card.Pile?.Type != PileType.Hand) return false;
+        if (card.Owner?.Creature?.GetPower<BlueEmeraldChallenge>() is not { } challenge || !CombatManager.Instance.IsInProgress) return false;
+        if (card.Keywords.Contains(CardKeyword.Exhaust)) return false;
+        return challenge.CardsPlayedThisTurn() < challenge.Amount;
     }
 }

@@ -10,18 +10,19 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// At the start of your turn, add 1 Slimed into your Hand. Costs 1 (0).
+/// Whenever a Slimed card is Exhausted, gain 3 (5) Block.
 /// </summary>
 public class SlalSlimeAppetite() : SlalTheEndlessCard(1,
     CardType.Power, CardRarity.Uncommon,
     TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new PowerVar<SlimeAppetite>(1),
+        new PowerVar<SlimeAppetite>(3),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromCard<Slimed>(),
+        HoverTipFactory.Static(StaticHoverTip.Block),
     ];
 
     protected override async Task OnPlay(
@@ -40,6 +41,6 @@ public class SlalSlimeAppetite() : SlalTheEndlessCard(1,
 
     protected override void OnUpgrade()
     {
-        EnergyCost.UpgradeBy(-1);
+        DynamicVars["SlimeAppetite"].UpgradeValueBy(2);
     }
 }

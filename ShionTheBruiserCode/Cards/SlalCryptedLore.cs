@@ -12,11 +12,11 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Power. Whenever you play a Fresh Idea, Confuse a random enemy (once per stack). Costs 2 (1).
+/// Uncommon Power. Whenever you play a Fresh Idea, Confuse a random enemy (once per stack). Costs 2 (1).
 /// Fresh Idea shows a reminder line while you have it.
 /// </summary>
 public class SlalCryptedLore() : SlalTheEndlessCard(2,
-    CardType.Power, CardRarity.Rare,
+    CardType.Power, CardRarity.Uncommon,
     TargetType.Self)
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SlalCardKeywords.Confuse];

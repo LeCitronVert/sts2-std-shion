@@ -17,7 +17,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 1 Thorns. Gain 1 (2) Strength. Gain 1 energy next turn.
+/// Gain 1 Thorns. Gain 1 (2) Strength.
 /// </summary>
 public class FrySpikesOfVillainy() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Uncommon,
@@ -26,12 +26,10 @@ public class FrySpikesOfVillainy() : FryTheCommanderCard(1,
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new PowerVar<ThornsPower>(1M),
         new PowerVar<StrengthPower>(1M),
-        new EnergyVar(1),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromPower<ThornsPower>(),
-        HoverTipFactory.ForEnergy(this),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
@@ -39,7 +37,6 @@ public class FrySpikesOfVillainy() : FryTheCommanderCard(1,
         var creature = Owner.Creature;
         await PowerCmd.Apply<ThornsPower>(choiceContext, creature, DynamicVars["ThornsPower"].BaseValue, creature, this);
         await PowerCmd.Apply<StrengthPower>(choiceContext, creature, DynamicVars.Strength.BaseValue, creature, this);
-        await PowerCmd.Apply<EnergyNextTurnPower>(choiceContext, creature, DynamicVars.Energy.BaseValue, creature, this);
     }
 
     protected override void OnUpgrade()

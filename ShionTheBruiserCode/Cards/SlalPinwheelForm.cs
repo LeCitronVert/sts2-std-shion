@@ -13,11 +13,10 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Whenever you play a Novel card, gain 1 (2) Focus this turn.
-/// Was a Creativity Unbound token; now a regular Uncommon (Sarcophagus Form took its token spot).
+/// Rare. Whenever you play a Novel card, gain 1 Flashback. Costs 2 (1).
 /// </summary>
 public class SlalPinwheelForm() : SlalTheEndlessCard(2,
-    CardType.Power, CardRarity.Uncommon,
+    CardType.Power, CardRarity.Rare,
     TargetType.Self)
 {
     protected override HashSet<CardTag> CanonicalTags => [SlalCardTags.Form];
@@ -28,7 +27,7 @@ public class SlalPinwheelForm() : SlalTheEndlessCard(2,
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromKeyword(SlalCardKeywords.Novel),
-        HoverTipFactory.FromPower<FocusPower>(),
+        HoverTipFactory.FromPower<Flashback>(),
     ];
 
     protected override async Task OnPlay(
@@ -40,6 +39,6 @@ public class SlalPinwheelForm() : SlalTheEndlessCard(2,
 
     protected override void OnUpgrade()
     {
-        DynamicVars["PinwheelForm"].UpgradeValueBy(1);
+        EnergyCost.UpgradeBy(-1);
     }
 }

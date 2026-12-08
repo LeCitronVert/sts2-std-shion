@@ -72,7 +72,7 @@
   "SHIONTHEBRUISER-BLOODYSHIV.title": "Blood Bend X",
   "SHIONTHEBRUISER-BLOODYSHIV.description": "Deals X additional damage, X being your [gold]Blood[/gold]. Then consumes ALL your [gold]Blood[/gold] and heals that much HP.",
   "SHIONTHEBRUISER-CONFUSE.title": "Confuse",
-  "SHIONTHEBRUISER-CONFUSE.description": "Apply [gold]Confusion[/gold] equal to your [gold]Random[/gold] plus your [gold]Focus[/gold] (at least [blue]1[/blue]).",
+  "SHIONTHEBRUISER-CONFUSE.description": "Apply [gold]Confusion[/gold] equal to your [gold]Random[/gold] plus [blue]1[/blue] for each [gold]Flashback[/gold] (at least [blue]1[/blue]).",
   "SHIONTHEBRUISER-HURRYUP.title": "Hurry Up",
   "SHIONTHEBRUISER-HURRYUP.description": "Reduce ALL your [gold]Requested[/gold] counters by [blue]1[/blue].",
   "SHIONTHEBRUISER-COOLDOWN.title": "Cool Down X",

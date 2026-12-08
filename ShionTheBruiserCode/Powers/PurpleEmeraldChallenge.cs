@@ -18,7 +18,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 /// <summary>
 /// Purple challenge (on each enemy, since 2026-12-01): parry the first (stacks) Attack each player plays each turn. A
 /// parried Attack is still played (energy spent, played hooks, result pile) but its own effect is skipped
-/// (<see cref="PurpleParryPatch"/>), and that card can't be parried again this combat.
+/// (<see cref="PurpleParryPatch"/>), and that card (and any copy of it, e.g. Music Box's) can't be parried again this combat.
 /// The parry is shared by the whole enemy side: only the first living enemy holding the challenge counts (its stacks), so
 /// several holders don't parry several attacks.
 /// </summary>
@@ -62,7 +62,20 @@ public class PurpleEmeraldChallenge : EmeraldChallengePower
         var current = state.Round == combatState.RoundNumber;
         if (current && state.Parrying.Contains(card)) return true;
         var parried = current ? state.ParriedThisTurn.GetValueOrDefault(player) : 0;
-        return !state.Immune.Contains(card) && parried < challenge.Amount;
+        return !IsImmune(state, card) && parried < challenge.Amount;
+    }
+
+    /// <summary>
+    /// Already parried this combat: the card itself or what it's a copy of (Music Box and other clones of a parried
+    /// Attack aren't parried again).
+    /// </summary>
+    private static bool IsImmune(ParryState state, CardModel card)
+    {
+        for (var c = card; c != null; c = c.CloneOf)
+        {
+            if (state.Immune.Contains(c)) return true;
+        }
+        return false;
     }
 
     // Enemies summoned mid-fight are bound too. Only the first enemy holding the challenge passes it on.
@@ -87,7 +100,7 @@ public class PurpleEmeraldChallenge : EmeraldChallengePower
             state.Parrying.Clear();
         }
         state.Parrying.Remove(card);
-        if (card.Type != CardType.Attack || card.Owner is not { } player || state.Immune.Contains(card)) return Task.CompletedTask;
+        if (card.Type != CardType.Attack || card.Owner is not { } player || IsImmune(state, card)) return Task.CompletedTask;
         if (state.ParriedThisTurn.GetValueOrDefault(player) >= Amount) return Task.CompletedTask;
 
         state.ParriedThisTurn[player] = state.ParriedThisTurn.GetValueOrDefault(player) + 1;

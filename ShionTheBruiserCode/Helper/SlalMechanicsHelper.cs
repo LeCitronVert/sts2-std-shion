@@ -248,9 +248,9 @@ public static class SlalMechanicsHelper
     }
 
     /// <summary>
-    /// Flashback's end of turn. Its amount is used as energy: picks a random card from the Discard Pile that it can
-    /// pay for (see <see cref="CanBePlayedByFlashback"/>), plays it, pays its energy cost, and repeats until no card fits.
-    /// E.g. with 2 Flashback, a 2-cost card ends it, a 1-cost card leaves room for another 1-cost card.
+    /// Flashback's end of turn: plays 1 random card from the Discard Pile costing X energy or less
+    /// (see <see cref="CanBePlayedByFlashback"/>). Sarcophagus Form lets it play more cards (1 more per stack), but
+    /// their total energy cost still can't go over X (each card is paid from what's left when it's picked).
     /// With Continuity Thread you instead choose 1 card per Flashback (any playable card), and they are Exhausted.
     /// Memory Blocked stops it this turn. Cards that apply Confusion apply as much more as the player's Memory.
     /// </summary>
@@ -271,9 +271,10 @@ public static class SlalMechanicsHelper
         await MemoryAutoChoice.Run(player, async () =>
         {
             var energyLeft = amount;
+            var maxCards = 1 + player.Creature.GetPowerAmount<SarcophagusForm>();
             // A played card goes back to the Discard Pile: never pick it twice
             var played = new HashSet<CardModel>();
-            while (energyLeft > 0)
+            while (energyLeft > 0 && played.Count < maxCards)
             {
                 if (player.Creature.IsDead || CombatManager.Instance.IsOverOrEnding) break;
                 var card = PickRandomCards(player, PileType.Discard, 1, c =>
@@ -337,14 +338,13 @@ public static class SlalMechanicsHelper
     // ── Confusion ───────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Confuse: Confusion equal to your current Random (1 to 10, 0 without Random) plus your Focus, at least 1.
+    /// Confuse: Confusion equal to your current Random (1 to 10, 0 without Random) plus 1 for each Flashback, at least 1.
     /// Pure read: also used for card previews.
     /// </summary>
     public static int ConfuseAmount(Creature creature)
     {
         var random = creature.GetPower<Powers.Random>()?.GetCurrentAmount() ?? 0;
-        var focus = creature.GetPowerAmount<FocusPower>();
-        return Math.Max(1, random + focus);
+        return Math.Max(1, random + GetFlashback(creature));
     }
 
     /// <summary>Confuse the target: apply <see cref="ConfuseAmount"/> Confusion (the card is the source).</summary>
@@ -546,7 +546,6 @@ public static class SlalMechanicsHelper
     /// <summary>
     /// Shapeshift: adds <paramref name="count"/> random Goofball Token Powers into the Hand (all different if possible).
     /// Shapeshift+ (<paramref name="upgraded"/>): they are upgraded.
-    /// Each one counts as a separate Shapeshift (Sarcophagus Form).
     /// </summary>
     public static async Task<List<CardModel>> Shapeshift(PlayerChoiceContext choiceContext, Player player, int count = 1, bool upgraded = false)
     {
@@ -566,19 +565,8 @@ public static class SlalMechanicsHelper
     public static async Task AddShapeshiftedPower(PlayerChoiceContext choiceContext, Player player, CardModel power)
     {
         await CardPileCmd.AddGeneratedCardToCombat(power, PileType.Hand, player);
-        await AfterShapeshiftOrMimic(choiceContext, player, power);
     }
 
-    /// <summary>
-    /// Called after each Shapeshift or Mimic, with the card it created (null if the Mimic was skipped).
-    /// </summary>
-    private static async Task AfterShapeshiftOrMimic(PlayerChoiceContext choiceContext, Player player, CardModel? created)
-    {
-        if (player.Creature.GetPower<SarcophagusForm>() is { } sarcophagusForm)
-        {
-            await sarcophagusForm.AfterShapeshiftOrMimic(choiceContext, created);
-        }
-    }
 
     /// <summary>
     /// Non-Rare cards from other characters (Creative Spirit allows Rare cards).
@@ -593,9 +581,7 @@ public static class SlalMechanicsHelper
     /// </summary>
     public static async Task<CardModel?> Mimic(PlayerChoiceContext choiceContext, Player player, int count, bool upgraded = false)
     {
-        var chosen = await ChooseCardToAddToHand(choiceContext, player, GetMimicOptions(player), count, upgraded);
-        await AfterShapeshiftOrMimic(choiceContext, player, chosen);
-        return chosen;
+        return await ChooseCardToAddToHand(choiceContext, player, GetMimicOptions(player), count, upgraded);
     }
 
     /// <summary>
@@ -609,9 +595,7 @@ public static class SlalMechanicsHelper
             return (await Shapeshift(choiceContext, player, 1, upgraded)).FirstOrDefault();
         }
 
-        var chosen = await ChooseCardOrGoofballToAddToHand(choiceContext, player, GetMimicOptions(player), count, upgraded);
-        await AfterShapeshiftOrMimic(choiceContext, player, chosen);
-        return chosen;
+        return await ChooseCardOrGoofballToAddToHand(choiceContext, player, GetMimicOptions(player), count, upgraded);
     }
 
     // ── Goofball Token Powers ───────────────────────────────────────────────

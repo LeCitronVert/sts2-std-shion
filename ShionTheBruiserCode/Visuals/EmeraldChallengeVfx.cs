@@ -528,3 +528,93 @@ public static class GreyDiscardIndicatorPatch
         Poll();
     }
 }
+
+/// <summary>
+/// Blue challenge: a small blue Chaos Emerald on the top right corner of the cards in Hand that will be Exhausted if
+/// played now (<see cref="BlueEmeraldChallenge.WillExhaust"/>). Same no-signal approach as
+/// <see cref="PurpleParryCardOverlayPatch"/> (card nodes are pooled): plain nodes, one tree-wide per-frame loop.
+/// </summary>
+[HarmonyPatch(typeof(NCard), nameof(NCard._Ready))]
+public static class BlueExhaustCardOverlayPatch
+{
+    private static readonly string EmeraldPath = "relics/emeralds/emerald_solo_blue.png".ImagePath();
+    private const float EmeraldSize = 84f;
+    /// <summary>How far the emerald's center sits inside the corner (fraction of its size).</summary>
+    private const float CornerInset = 0.15f;
+    private const int CheckEveryFrames = 4;
+    private const string OverlayName = "BlueExhaustOverlay";
+
+    private static readonly List<(WeakReference<NCard> Card, WeakReference<Node2D> Overlay)> Overlays = [];
+    private static Texture2D? _texture;
+    private static SceneTree? _tree;
+    private static int _frame;
+
+    [HarmonyPostfix]
+    public static void Postfix(NCard __instance)
+    {
+        if (TestMode.IsOn || __instance.Body is not { } body || !GodotObject.IsInstanceValid(body)) return;
+        if (__instance.GetNodeOrNull(OverlayName) != null || LoadTexture() is not { } texture) return;
+        var overlay = CreateOverlay(body, texture);
+        __instance.AddChild(overlay);
+        Overlays.Add((new WeakReference<NCard>(__instance), new WeakReference<Node2D>(overlay)));
+
+        if (_tree == null && __instance.GetTree() is { } tree)
+        {
+            _tree = tree;
+            tree.ProcessFrame += Tick;
+        }
+    }
+
+    private static Texture2D? LoadTexture()
+    {
+        if (_texture != null) return _texture;
+        return ResourceLoader.Exists(EmeraldPath) ? _texture = GD.Load<Texture2D>(EmeraldPath) : null;
+    }
+
+    private static void Tick()
+    {
+        if (++_frame % CheckEveryFrames != 0) return;
+        for (var i = Overlays.Count - 1; i >= 0; i--)
+        {
+            var (cardRef, overlayRef) = Overlays[i];
+            if (!cardRef.TryGetTarget(out var card) || !overlayRef.TryGetTarget(out var overlay)
+                || !GodotObject.IsInstanceValid(card) || !GodotObject.IsInstanceValid(overlay))
+            {
+                Overlays.RemoveAt(i);
+                continue;
+            }
+            if (!card.IsInsideTree())
+            {
+                overlay.Visible = false;
+                continue;
+            }
+            var show = false;
+            try { show = BlueEmeraldChallenge.WillExhaust(card.Model); }
+            catch (Exception) { /* a card mid-transition (no owner / combat yet): no emerald */ }
+            if (show != overlay.Visible)
+            {
+                overlay.Visible = show;
+                if (show && overlay.GetParent() is { } parent) parent.MoveChild(overlay, parent.GetChildCount() - 1);
+            }
+            if (!show || card.Body is not { } body || !GodotObject.IsInstanceValid(body)) continue;
+            overlay.Transform = card.GetGlobalTransform().AffineInverse() * body.GetGlobalTransform();
+        }
+    }
+
+    /// <summary>The emerald, in the body's space: on the top right corner of the body's rect (or the card's default size centered).</summary>
+    private static Node2D CreateOverlay(Control body, Texture2D texture)
+    {
+        var rect = body.Size.X > 1f && body.Size.Y > 1f
+            ? new Rect2(Vector2.Zero, body.Size)
+            : new Rect2(-NCard.defaultSize * 0.5f, NCard.defaultSize);
+        var overlay = new Node2D { Name = OverlayName, Visible = false };
+        var inset = EmeraldSize * CornerInset;
+        overlay.AddChild(new Sprite2D
+        {
+            Texture = texture,
+            Scale = Vector2.One * (EmeraldSize / Math.Max(1, texture.GetWidth())),
+            Position = new Vector2(rect.End.X - inset, rect.Position.Y + inset),
+        });
+        return overlay;
+    }
+}

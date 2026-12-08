@@ -8,7 +8,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Cards;
 namespace ShionTheBruiser.ShionTheBruiserCode.Patches;
 
 /// <summary>
-/// Great Fortunes: "If this card is transformed, gain 150 gold."
+/// Great Fortunes: "If this card is transformed, gain 88 gold."
 /// Every CardCmd.Transform* overload ends up in this one. The original card is gone from its pile before any hook
 /// runs, so the gold is paid after the whole transform finishes, inside the same awaited Task (same timing on every client).
 /// </summary>

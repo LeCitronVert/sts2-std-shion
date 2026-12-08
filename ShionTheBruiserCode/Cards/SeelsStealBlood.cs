@@ -25,7 +25,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// (to ALL Attacks in your Hand).
 /// </summary>
 public class SeelsStealBlood() : SeelsTheRecklessCard(1,
-    CardType.Attack, CardRarity.Uncommon,
+    CardType.Skill, CardRarity.Uncommon,
     TargetType.AnyEnemy)
 {
     protected override HashSet<CardTag> CanonicalTags => [SeelsCardTags.Blood];

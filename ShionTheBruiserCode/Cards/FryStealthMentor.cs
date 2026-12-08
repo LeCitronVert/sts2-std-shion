@@ -17,7 +17,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Another player puts up to 2 (3) random cards from their Hand on top of their Draw Pile.
+/// Another player chooses up to 2 (3) cards from their Hand to put on top of their Draw Pile.
 /// </summary>
 public class FryStealthMentor() : FryTheCommanderCard(0,
     CardType.Skill, CardRarity.Uncommon,
@@ -31,9 +31,15 @@ public class FryStealthMentor() : FryTheCommanderCard(0,
     {
         ArgumentNullException.ThrowIfNull(play.Target?.Player);
         var player = play.Target.Player;
-        var cards = PileType.Hand.GetPile(player).Cards.ToList()
-            .TakeRandom(DynamicVars.Cards.IntValue, Owner.RunState.Rng.CombatCardSelection)
-            .ToList();
+        // The other player makes the choice
+        var cards = (await CardSelectCmd.FromHand(
+            choiceContext,
+            player,
+            new CardSelectorPrefs(SelectionScreenPrompt, 0, DynamicVars.Cards.IntValue),
+            null,
+            this
+        )).ToList();
+        if (cards.Count == 0) return;
         await CardPileCmd.Add(cards, PileType.Draw, CardPilePosition.Top);
     }
 

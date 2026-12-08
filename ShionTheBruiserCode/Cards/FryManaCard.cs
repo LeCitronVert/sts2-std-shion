@@ -34,7 +34,7 @@ public abstract class FryManaCard(int cost, CardType type, CardRarity rarity, Ta
 
     protected sealed override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        if (await ManaMechanic.TryFizzle(this)) return;
+        if (await ManaMechanic.TryFizzle(this, play)) return;
 
         await OnManaCardPlay(choiceContext, play);
         ManaMechanic.AddCost(this, DynamicVars[ManaKey].IntValue);

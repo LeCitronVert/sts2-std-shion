@@ -17,27 +17,25 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// If the enemy intends to attack, gain 1 (2) Dexterity. If it intends to defend, gain 1 (2) Strength.
-/// If it intends neither, gain 1 (2) energy next turn. Exhaust.
+/// Mana 1. If the enemy intends to attack, gain 1 (2) Dexterity. If it intends to defend, gain 1 (2) Strength.
+/// If it intends neither, gain 1 (2) energy next turn.
 /// </summary>
-public class FryTacticalRockPaperScissors() : FryTheCommanderCard(0,
+public class FryTacticalRockPaperScissors() : FryManaCard(1,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.AnyEnemy)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    protected override int BaseMana => 1;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Amount", 1M)];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [new DynamicVar("Amount", 1M)];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         var creature = Owner.Creature;
         var amount = DynamicVars["Amount"].BaseValue;
         var intents = play.Target.Monster?.NextMove.Intents.Select(i => i.IntentType).ToList() ?? [];
-
         var attacks = FryMechanicsHelper.IntendsToAttack(play.Target);
         var defends = intents.Contains(IntentType.Defend);
-
         if (attacks)
         {
             await PowerCmd.Apply<DexterityPower>(choiceContext, creature, amount, creature, this);

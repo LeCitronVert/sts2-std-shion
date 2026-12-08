@@ -16,6 +16,9 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Helper;
 /// - At the end of its owner's turn, the extra cost goes down by 1, so the cost never drops below the printed one.
 /// - Played without enough Stars (not autoplayed), it costs nothing, does nothing, is discarded and its owner gains
 ///   1 Star. The fizzle is decided in SpendResources (before the result pile is picked) and resolved in OnPlay.
+///   It's decided once for the whole play: with Replay, a fizzled play fizzles on every replay too (still 1 Star,
+///   discarded once), and a play that had enough Stars plays normally on every replay (the cost added by the first
+///   one never turns the replays into fizzles).
 /// </summary>
 public static class ManaMechanic
 {
@@ -94,12 +97,15 @@ public static class ManaMechanic
 
     internal static void StartFizzle(CardModel card) => Fizzling.Set(card, true);
 
-    /// <summary>From OnPlay: if this play fizzled, gain 1 Star and return true (the card must then do nothing).</summary>
-    public static async Task<bool> TryFizzle(CardModel card)
+    /// <summary>
+    /// From OnPlay: if this play fizzled, return true (the card must then do nothing). The Star comes on the first
+    /// play of the series only, and the fizzle ends with its last replay.
+    /// </summary>
+    public static async Task<bool> TryFizzle(CardModel card, CardPlay play)
     {
         if (!Fizzling.Get(card)) return false;
-        Fizzling.Set(card, false);
-        await PlayerCmd.GainStars(1, card.Owner);
+        if (play.PlayIndex >= play.PlayCount - 1) Fizzling.Set(card, false);
+        if (play.IsFirstInSeries) await PlayerCmd.GainStars(1, card.Owner);
         return true;
     }
 }

@@ -13,7 +13,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Always Novel. Gain 8 Block. Gain 1 Focus for each Flashback. Lose ALL Flashbacks.
+/// Always Novel. Gain 6 Block. Gain 1 Dexterity for each Flashback. Lose ALL Flashbacks.
 /// </summary>
 public class SlalCartoonyDodge() : SlalTheEndlessCard(1,
     CardType.Skill, CardRarity.Uncommon,
@@ -24,16 +24,16 @@ public class SlalCartoonyDodge() : SlalTheEndlessCard(1,
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SlalCardKeywords.AlwaysNovel];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new BlockVar(8M, ValueProp.Move),
-        new DynamicVar("FocusPerFlashback", 1M),
+        new BlockVar(6M, ValueProp.Move),
+        new DynamicVar("DexterityPerFlashback", 1M),
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
-        new CalculatedVar("FocusAmount").WithMultiplier((card, _) =>
-            card.DynamicVars["FocusPerFlashback"].BaseValue * SlalMechanicsHelper.GetFlashback(card.Owner.Creature)),
+        new CalculatedVar("DexterityAmount").WithMultiplier((card, _) =>
+            card.DynamicVars["DexterityPerFlashback"].BaseValue * SlalMechanicsHelper.GetFlashback(card.Owner.Creature)),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<FocusPower>(),
+        HoverTipFactory.FromPower<DexterityPower>(),
         HoverTipFactory.FromPower<Flashback>(),
     ];
 
@@ -46,7 +46,7 @@ public class SlalCartoonyDodge() : SlalTheEndlessCard(1,
 
         var flashback = SlalMechanicsHelper.GetFlashback(card.Owner.Creature);
         if (flashback <= 0) return;
-        await PowerCmd.Apply<FocusPower>(choiceContext, card.Owner.Creature, card.DynamicVars["FocusPerFlashback"].BaseValue * flashback, card.Owner.Creature, card);
+        await PowerCmd.Apply<DexterityPower>(choiceContext, card.Owner.Creature, card.DynamicVars["DexterityPerFlashback"].BaseValue * flashback, card.Owner.Creature, card);
         await SlalMechanicsHelper.LoseAllFlashback(card.Owner.Creature);
     }
 

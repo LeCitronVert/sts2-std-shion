@@ -14,7 +14,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
 /// Token power created by Creativity Unbound.
-/// Whenever you Shapeshift or Mimic, gain 1 (2) Focus and gain the created card's cost.
+/// Flashback can play 1 (2) additional card(s) at the end of your turn. Their total energy cost can't exceed your Flashback.
 /// </summary>
 [Pool(typeof(TokenCardPool))]
 public class SlalSarcophagusForm() : SlalTheEndlessCard(0,
@@ -27,11 +27,7 @@ public class SlalSarcophagusForm() : SlalTheEndlessCard(0,
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<SarcophagusForm>(1)];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<FocusPower>(),
-        HoverTipFactory.FromKeyword(SlalCardKeywords.Shapeshift),
-        HoverTipFactory.FromKeyword(SlalCardKeywords.Mimic),
-    ];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<Flashback>()];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {

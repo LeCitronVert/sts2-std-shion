@@ -362,6 +362,14 @@ public sealed class EmeraldAvatarBurst : EmeraldBurst
     private readonly List<CardModel> _chosen = [];
     private readonly Dictionary<CardModel, int> _x = [];
 
+    /// <summary>Whether this card is one of the Avatar's chosen cards (read-only, for visuals and text).</summary>
+    public bool IsChosen(CardModel card) => _chosen.Contains(card);
+
+    /// <summary>Whether that card is currently an Avatar card in its owner's Hand (shows "X" and "Replay X").</summary>
+    public static bool IsAvatarCardInHand(CardModel? card) =>
+        card is { CombatState: not null } && card.Pile?.Type == PileType.Hand
+        && card.Owner?.Creature?.GetPower<EmeraldAvatarBurst>() is { } burst && burst.IsChosen(card);
+
     public void Choose(CardModel card)
     {
         AssertMutable();

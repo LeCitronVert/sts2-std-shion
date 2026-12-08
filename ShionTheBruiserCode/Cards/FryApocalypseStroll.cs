@@ -17,7 +17,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 2. Deal 20 damage to ALL enemies. Gain 3 (4) Strength.
+/// Mana 2. Deal 20 damage to ALL enemies. Gain 1 (2) Strength.
 /// </summary>
 public class FryApocalypseStroll() : FryManaCard(0,
     CardType.Attack, CardRarity.Ancient,
@@ -29,7 +29,7 @@ public class FryApocalypseStroll() : FryManaCard(0,
 
     protected override IEnumerable<DynamicVar> ManaCardVars => [
         new DamageVar(20M, ValueProp.Move),
-        new PowerVar<StrengthPower>(3M),
+        new PowerVar<StrengthPower>(1M),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];

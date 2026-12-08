@@ -818,3 +818,67 @@ internal static class FinaleFx
         tween.TweenProperty(visuals, "modulate", Colors.White, time);
     }
 }
+
+/// <summary>
+/// The combat UI hidden for the whole finale: every creature's health bar (with its buffs, and the Architect's Ring bars),
+/// the players' Ring gauges, and the Gunvolt mod's HUD (its nodes are found by name: no dependency on it). The game and
+/// both mods show these again on their own (timers, refreshes), so they're kept hidden every frame until
+/// <see cref="Restore"/> puts back the ones that were showing. Visual only.
+/// </summary>
+internal static class FinaleUi
+{
+    /// <summary>The Gunvolt mod's HUD roots: the duo's HUD, another character's EP/Kudos, the marks on enemies.</summary>
+    private static readonly HashSet<string> GunvoltUiNames = ["GvcDuoUi", "GvcOtherHud", "GvcEnemyMarks"];
+    private const string RingGaugeName = "StrifeRingGauge";
+
+    private static readonly Dictionary<CanvasItem, bool> Hidden = [];
+    private static SceneTree? _tree;
+
+    public static void Hide()
+    {
+        Restore();
+        if (NCombatRoom.Instance is not { } room || room.GetTree() is not { } tree) return;
+        foreach (var node in room.CreatureNodes.Where(GodotObject.IsInstanceValid))
+        {
+            if (node.GetNodeOrNull<CanvasItem>("%HealthBar") is { } healthBar) Track(healthBar);
+            Collect(node);
+        }
+        _tree = tree;
+        _tree.ProcessFrame += KeepHidden;
+        KeepHidden();
+    }
+
+    private static void Collect(Node node)
+    {
+        foreach (var child in node.GetChildren())
+        {
+            if (child is CanvasItem item && (child.Name == RingGaugeName || GunvoltUiNames.Contains(child.Name)))
+            {
+                Track(item);
+                continue;
+            }
+            Collect(child);
+        }
+    }
+
+    private static void Track(CanvasItem item) => Hidden.TryAdd(item, item.Visible);
+
+    private static void KeepHidden()
+    {
+        foreach (var item in Hidden.Keys)
+        {
+            if (GodotObject.IsInstanceValid(item) && item.Visible) item.Visible = false;
+        }
+    }
+
+    public static void Restore()
+    {
+        if (_tree != null) _tree.ProcessFrame -= KeepHidden;
+        _tree = null;
+        foreach (var (item, wasVisible) in Hidden)
+        {
+            if (GodotObject.IsInstanceValid(item)) item.Visible = wasVisible;
+        }
+        Hidden.Clear();
+    }
+}

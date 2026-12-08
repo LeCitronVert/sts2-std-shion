@@ -11,7 +11,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Whenever you Blood Bend X, ALL enemies lose X HP, and you gain X Vigor next turn.
+/// The next (Amount) times you Blood Bend X, ALL enemies lose X HP, and you gain X Vigor next turn (one stack used each time).
 /// </summary>
 public class RecallBlood : SeelsTheRecklessPower, ISeelsListener
 {
@@ -24,9 +24,10 @@ public class RecallBlood : SeelsTheRecklessPower, ISeelsListener
     {
         if (player != Owner.Player || x <= 0 || Owner.CombatState is null) return;
 
+        // Used up: one stack per Blood Bend
         Flash();
-        var amount = x * Amount;
-        await CreatureCmd.Damage(choiceContext, Owner.CombatState.HittableEnemies.ToList(), amount, ValueProp.Unblockable | ValueProp.Unpowered, Owner, null, null);
-        await PowerCmd.Apply<VigorNextTurn>(choiceContext, Owner, amount, Owner, null);
+        await PowerCmd.Decrement(this);
+        await CreatureCmd.Damage(choiceContext, Owner.CombatState.HittableEnemies.ToList(), x, ValueProp.Unblockable | ValueProp.Unpowered, Owner, null, null);
+        await PowerCmd.Apply<VigorNextTurn>(choiceContext, Owner, x, Owner, null);
     }
 }

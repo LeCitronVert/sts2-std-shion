@@ -163,17 +163,19 @@ public static class OurMagesManaPatch
     }
 
     [HarmonyPrefix]
-    public static bool Prefix(CardModel __instance, ref Task __result)
+    public static bool Prefix(CardModel __instance, object[] __args, ref Task __result)
     {
         if (!OurMagesMana.Has(__instance) || !ManaMechanic.IsFizzling(__instance)) return true;
+        if (__args.Length < 2 || __args[1] is not CardPlay play) return true;
 
-        __result = Fizzle(__instance);
+        __result = Fizzle(__instance, play);
         return false;
     }
 
-    private static async Task Fizzle(CardModel card)
+    private static async Task Fizzle(CardModel card, CardPlay play)
     {
-        await ManaMechanic.TryFizzle(card);
-        OurMagesMana.End(card);
+        await ManaMechanic.TryFizzle(card, play);
+        // Ends with the last replay of the fizzled play
+        if (!ManaMechanic.IsFizzling(card)) OurMagesMana.End(card);
     }
 }

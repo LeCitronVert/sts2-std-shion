@@ -14,8 +14,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <item>Each track loops between its own points (<see cref="LoopPoints"/>).</item>
 /// <item>In a fight with Super Form: "Egg Reverie" (since 2026-12-08 also at 0 Rings: the "no Rings" track was removed).</item>
 /// <item>Cosmo's ending (<see cref="CosmoEnding"/>): "cosmo_ending.mp3".</item>
-/// <item>The Architect's Finish This phase (his 3rd Ring bar emptied): <see cref="FinishThisPhase"/> (since 2026-12-08:
-/// Undertale's "Finale", 3-minute version), Super Form or not.</item>
+/// <item>The Architect's Finish This phase, once a Finish This is played (<see cref="FinaleStarted"/>):
+/// <see cref="FinishThisPhase"/> (since 2026-12-08: Undertale's "Finale", 3-minute version), Super Form or not.</item>
 /// </list>
 /// Visual/audio only: never touches the game state.
 /// </summary>
@@ -34,6 +34,9 @@ public static class StrifeMusic
     {
         [AllClear] = (0.0, 53.0),
         [EggReverie] = (3.0, 2 * 60 + 52.0),
+        // Measured on the file: 1:11-1:30 repeats note for note 121.321 s later (before the fade-out at ~3:32),
+        // so 3:21.321 jumps seamlessly back to 1:20 (the loud section, past the intro).
+        [FinishThisPhase] = (80.0, 80.0 + 121.321),
     };
 
     private static string? _current;
@@ -47,6 +50,12 @@ public static class StrifeMusic
 
     /// <summary>Set once the Act 4 Architect is "defeated": no more music for the rest of the run.</summary>
     public static bool Silenced { get; set; }
+
+    /// <summary>
+    /// Set once a Finish This is played (<see cref="StrifeFinale.Play"/>): only then does <see cref="FinishThisPhase"/>
+    /// start; until then the Finish This phase keeps the fight's track. Reset on the next RunManager.Launch.
+    /// </summary>
+    public static bool FinaleStarted { get; set; }
 
     /// <summary>Picks the track for the current situation, and switches to it if needed.</summary>
     public static void Refresh()
@@ -73,7 +82,7 @@ public static class StrifeMusic
         var me = state == null ? null : LocalContext.GetMe(state.Players);
         if (!CutsceneActive && me != null && CombatManager.Instance.IsInProgress)
         {
-            if (StrifeArchitect.Of(me) is { InFinishPhase: true }) track = FinishThisPhase;
+            if (FinaleStarted && StrifeArchitect.Of(me) is { InFinishPhase: true }) track = FinishThisPhase;
             else if (me.Creature.HasPower<SuperFormPower>()) track = EggReverie;
         }
         Play(track);

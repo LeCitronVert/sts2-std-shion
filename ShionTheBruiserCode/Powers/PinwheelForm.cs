@@ -18,8 +18,8 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Whenever you play a Novel card, gain X Focus this turn.
-/// The card is checked before it resolves (Novel is removed when played); the Focus comes after it resolves.
+/// Whenever you play a Novel card, gain X Flashback.
+/// The card is checked before it resolves (Novel is removed when played); the Flashback comes after it resolves.
 /// Repeated plays of the same card (Echo Form...) count once.
 /// </summary>
 public class PinwheelForm : SlalTheEndlessPower
@@ -29,7 +29,7 @@ public class PinwheelForm : SlalTheEndlessPower
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromKeyword(SlalCardKeywords.Novel),
-        HoverTipFactory.FromPower<FocusPower>(),
+        HoverTipFactory.FromPower<Flashback>(),
     ];
 
     private class Data
@@ -53,7 +53,7 @@ public class PinwheelForm : SlalTheEndlessPower
         if (!cardPlay.IsLastInSeries || !GetInternalData<Data>().pending.Remove(cardPlay.Card) || Owner.IsDead) return;
 
         Flash();
-        await PowerCmd.Apply<PinwheelFormFocus>(choiceContext, Owner, Amount, Owner, null);
+        await SlalMechanicsHelper.GainFlashback(choiceContext, Owner, Amount);
     }
 }
 

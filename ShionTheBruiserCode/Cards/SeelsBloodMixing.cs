@@ -27,6 +27,8 @@ public class SeelsBloodMixing() : SeelsTheRecklessCard(2,
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
+    public override bool CanBeGeneratedInCombat => false;
+
     protected override HashSet<CardTag> CanonicalTags => [SeelsCardTags.Blood];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [

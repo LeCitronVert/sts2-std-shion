@@ -18,7 +18,8 @@ using MegaCrit.Sts2.Core.Nodes.Vfx;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Can only be played if you have 9 or more Attacks in your Discard Pile. Deal 52 (63) damage twice.
+/// Can only be played if you have 9 or more Attacks in your Discard Pile. Deal 25 (30) damage 9 times.
+/// Shows how many Attacks are in your Discard Pile in combat.
 /// </summary>
 public class FryInfinityPlusOneSword() : FryTheCommanderCard(0,
     CardType.Attack, CardRarity.Rare,
@@ -29,12 +30,17 @@ public class FryInfinityPlusOneSword() : FryTheCommanderCard(0,
     public override int CanonicalStarCost => 9;
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new DamageVar(52M, ValueProp.Move),
-        new RepeatVar(2),
+        new DamageVar(25M, ValueProp.Move),
+        new RepeatVar(9),
+        new CalculationBaseVar(0),
+        new CalculationExtraVar(1),
+        new CalculatedVar("AttacksInDiscard").WithMultiplier((card, _) => AttacksInDiscard(card)),
     ];
 
-    protected override bool IsPlayable =>
-        PileType.Discard.GetPile(Owner).Cards.Count(c => c.Type == CardType.Attack) >= RequiredAttacks;
+    private static int AttacksInDiscard(CardModel card) =>
+        card.CombatState is null ? 0 : PileType.Discard.GetPile(card.Owner).Cards.Count(c => c.Type == CardType.Attack);
+
+    protected override bool IsPlayable => AttacksInDiscard(this) >= RequiredAttacks;
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -51,6 +57,6 @@ public class FryInfinityPlusOneSword() : FryTheCommanderCard(0,
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(11M);
+        DynamicVars.Damage.UpgradeValueBy(5M);
     }
 }

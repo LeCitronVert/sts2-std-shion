@@ -17,13 +17,15 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// ALL players gain 1 energy and 1 (2) energy next turn.
+/// Multiplayer only. ALL players gain 1 energy and 1 (2) energy next turn.
 /// </summary>
 public class FryBigGood() : FryTheCommanderCard(0,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.AllAllies)
 {
     public override int CanonicalStarCost => 1;
+
+    public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new EnergyVar(1),

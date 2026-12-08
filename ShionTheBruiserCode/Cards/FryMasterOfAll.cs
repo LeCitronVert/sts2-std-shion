@@ -19,7 +19,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// <summary>
 /// Exhaust a card. Choose 1 (2) card(s) in your Draw Pile to put on top of your Draw Pile.
 /// </summary>
-public class FryMasterOfAll() : FryTheCommanderCard(0,
+public class FryMasterOfAll() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {

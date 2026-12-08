@@ -21,75 +21,36 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Event card. Erratic. Deal 1 damage to ALL enemies. Whenever you draw this card, increase its damage by 1 for each of your
-/// Erratic cards and draw 1 additional card. Whenever you end your turn with this card in your Hand, Gamble your Hand
-/// (this card included). Eternal. Upgrade: costs 0, loses Eternal.
+/// Event card. Look at 3 random cards in your Draw Pile: choose 1 to make free to play this combat, the other two are
+/// Exhausted. Costs 1 (0).
 /// </summary>
 public class SeelsGamblingAddiction() : SeelsTheRecklessCard(1,
     CardType.Skill, CardRarity.Event,
-    TargetType.AllEnemies)
+    TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [SeelsCardKeywords.Erratic, CardKeyword.Eternal];
+    public const int CardsShown = 3;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new DamageVar(1M, ValueProp.Move),
-        new CalculationBaseVar(0),
-        new CalculationExtraVar(1),
-        new CalculatedVar("ErraticAmount").WithMultiplier((card, _) => CountErraticCards(card)),
-    ];
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromKeyword(SeelsCardKeywords.Gamble),
-        HoverTipFactory.FromKeyword(SeelsCardKeywords.Erratic),
-    ];
-
-    private static int CountErraticCards(CardModel card)
-    {
-        if (card.CombatState is null) return 0;
-        return SeelsMechanicsHelper.GetAllCombatCards(card.Owner).Count(SeelsMechanicsHelper.IsErratic);
-    }
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(CardsShown)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        if (CombatState is null) return;
+        var options = PileType.Draw.GetPile(Owner).Cards.ToList()
+            .TakeRandom(DynamicVars.Cards.IntValue, Owner.RunState.Rng.CombatCardSelection)
+            .ToList();
+        if (options.Count == 0) return;
 
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-            .FromCard(this, play)
-            .TargetingAllOpponents(CombatState)
-            .WithHitFx("vfx/vfx_attack_blunt")
-            .Execute(choiceContext);
-    }
+        var chosen = (await CardSelectCmd.FromSimpleGrid(choiceContext, options, Owner,
+            new CardSelectorPrefs(SelectionScreenPrompt, 1))).FirstOrDefault();
+        chosen?.SetToFreeThisCombat();
 
-    // Erratic from the start: the Seels tracker (which randomizes Erratic costs on draw) may not exist yet
-    public override async Task AfterCardDrawnEarly(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
-    {
-        if (card != this || Owner.Creature.HasPower<SeelsTracker>()) return;
-        await SeelsMechanicsHelper.RandomizeErraticCost(choiceContext, this);
-        SeelsMechanicsHelper.EnsureCreatureHasSeelsTracker(Owner.Creature);
-    }
-
-    public override async Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
-    {
-        if (card != this || CombatState is null) return;
-        var increase = CountErraticCards(this);
-        if (increase > 0) DynamicVars.Damage.BaseValue += increase;
-        await CardPileCmd.Draw(choiceContext, 1, Owner);
-    }
-
-    // Not HasTurnEndInHandEffect/OnTurnEndInHand: the game moves the card to the Play pile before that hook and to
-    // the Discard pile after it, so the card would never Gamble itself (and would be pulled back off the Draw Pile).
-    // BeforeFlush runs at end of turn while the Hand is still intact, before it's discarded.
-    public override async Task BeforeFlush(PlayerChoiceContext choiceContext, Player player)
-    {
-        if (player != Owner || CombatState is null) return;
-        // Another copy may already have Gambled this one away.
-        if (Pile?.Type != PileType.Hand) return;
-        await SeelsMechanicsHelper.GambleHand(choiceContext, Owner);
+        foreach (var other in options.Where(c => c != chosen && c.Pile?.Type == PileType.Draw).ToList())
+        {
+            await CardCmd.Exhaust(choiceContext, other);
+        }
     }
 
     protected override void OnUpgrade()
     {
         EnergyCost.UpgradeBy(-1);
-        RemoveKeyword(CardKeyword.Eternal);
     }
 }

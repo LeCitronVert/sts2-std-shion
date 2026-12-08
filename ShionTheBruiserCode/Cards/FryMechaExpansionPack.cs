@@ -22,27 +22,31 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Team Blast. Apply Shrink to ALL enemies. Request 1, 2 and 3. ALL players gain 7 Strength and 7 Dexterity.
+/// Team Blast. Apply 3 (4) Shrink to ALL enemies. For 3 (4) turns, ALL players have 3 (4) Strength and 3 (4) Dexterity
+/// (<see cref="MechaExpansion"/> takes them back).
 /// </summary>
 public class FryMechaExpansionPack() : FryTheCommanderCard(2,
     CardType.Skill, CardRarity.Rare,
     TargetType.AllAllies)
 {
-    private static readonly int[] Requests = [1, 2, 3];
-
     public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
 
     public override bool CanBeGeneratedInCombat => false;
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [DreamersKeywords.TeamBlast, FryCardKeywords.Request];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [DreamersKeywords.TeamBlast];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new PowerVar<ShrinkPower>(3M), //todo : Shrink amount not specified
-        new PowerVar<StrengthPower>(7M),
-        new PowerVar<DexterityPower>(7M),
+        new PowerVar<ShrinkPower>(3M),
+        new DynamicVar("Turns", 3M),
+        new PowerVar<StrengthPower>(3M),
+        new PowerVar<DexterityPower>(3M),
     ];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<ShrinkPower>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.FromPower<ShrinkPower>(),
+        HoverTipFactory.FromPower<StrengthPower>(),
+        HoverTipFactory.FromPower<DexterityPower>(),
+    ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -50,24 +54,20 @@ public class FryMechaExpansionPack() : FryTheCommanderCard(2,
         if (CombatState is not null)
         {
             await PowerCmd.Apply<ShrinkPower>(choiceContext, CombatState.HittableEnemies.ToList(), DynamicVars["ShrinkPower"].BaseValue, owner, this);
-        }
-
-        await FryMechanicsHelper.Request(choiceContext, this, Requests, RequestPreview.Of(RequestKind.Support,
-            RequestEntry.Buff(RequestEntry.Fixed(DynamicVars.Strength.BaseValue)), RequestEntry.Buff(RequestEntry.Fixed(DynamicVars.Dexterity.BaseValue))), async ctx =>
-        {
-            if (CombatState is null) return;
             foreach (var player in CombatState.GetTeammatesOf(owner).Where(c => c.IsPlayer && c.IsAlive).ToList())
             {
-                await PowerCmd.Apply<StrengthPower>(ctx, player, DynamicVars.Strength.BaseValue, owner, this);
-                await PowerCmd.Apply<DexterityPower>(ctx, player, DynamicVars.Dexterity.BaseValue, owner, this);
+                await MechaExpansion.Apply(choiceContext, player, DynamicVars["Turns"].IntValue,
+                    DynamicVars.Strength.IntValue, DynamicVars.Dexterity.IntValue, owner, this);
             }
-        });
-
+        }
         await DreamersMechanicsHelper.ExhaustAllTeamBlasts(choiceContext, play);
     }
 
     protected override void OnUpgrade()
     {
-        EnergyCost.UpgradeBy(-1);
+        DynamicVars["ShrinkPower"].UpgradeValueBy(1M);
+        DynamicVars["Turns"].UpgradeValueBy(1M);
+        DynamicVars.Strength.UpgradeValueBy(1M);
+        DynamicVars.Dexterity.UpgradeValueBy(1M);
     }
 }

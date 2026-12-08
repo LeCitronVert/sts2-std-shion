@@ -22,22 +22,31 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Cool Down 2. Remove ALL your Damage Debt. Exhaust (upgraded: no Exhaust).
+/// Mana 4. Argue equal to your Damage Debt. Exhaust (upgraded: no Exhaust).
 /// </summary>
-public class FryRetcon() : FryTheCommanderCard(2,
+public class FryRetcon() : FryManaCard(2,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust, FryCardKeywords.CoolDown];
+    protected override int BaseMana => 4;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("CoolDown", 2M)];
+    protected override IEnumerable<CardKeyword> ExtraKeywords => [CardKeyword.Exhaust];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<DamageDebt>()];
+    protected override IEnumerable<DynamicVar> ManaCardVars => [
+        new CalculationBaseVar(0),
+        new CalculationExtraVar(1),
+        new CalculatedVar("ArgueAmount").WithMultiplier((card, _) =>
+            card.CombatState is null ? 0 : FryMechanicsHelper.GetDamageDebt(card.Owner.Creature)),
+    ];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.FromKeyword(FryCardKeywords.Argue),
+        HoverTipFactory.FromPower<DamageDebt>(),
+    ];
+
+    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        FryMechanicsHelper.CoolDown(Owner, DynamicVars["CoolDown"].IntValue);
-        await FryMechanicsHelper.RemoveDamageDebt(choiceContext, Owner.Creature, this);
+        await FryMechanicsHelper.Argue(choiceContext, Owner.Creature, FryMechanicsHelper.GetDamageDebt(Owner.Creature), this);
     }
 
     protected override void OnUpgrade()

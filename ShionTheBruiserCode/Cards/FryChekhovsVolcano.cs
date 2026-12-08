@@ -24,7 +24,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// Gain 4 (6) Vigor. Request 2 Valkyr Strikes in 3 turns.
 /// </summary>
 public class FryChekhovsVolcano() : FryTheCommanderCard(1,
-    CardType.Attack, CardRarity.Common,
+    CardType.Skill, CardRarity.Common,
     TargetType.AllEnemies)
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request, FryCardKeywords.ValkyrStrike];

@@ -19,6 +19,9 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <summary>
 /// The Architect finale (since 2026-12-08), played by <see cref="FinishThisCard"/> on every client:
 /// <list type="number">
+/// <item>ALL dead players are revived (1 HP), so they take part as themselves.</item>
+/// <item>Health bars (buffs and Ring bars included), Ring gauges and the Gunvolt mod's HUD are hidden throughout
+/// (<see cref="FinaleUi"/>).</item>
 /// <item>The played card stays in the middle. One by one, the other players, then every character who isn't in the party
 /// (they appear next to the players), show up and their Finish This flies in to form a circle around it.</item>
 /// <item>The ancients are heard (Neow, Vakuu, Tezcatara) and their Finish This join the circle.</item>
@@ -68,6 +71,21 @@ public static class StrifeFinale
     public static async Task Play(FinishThisCard played, StrifeArchitect architect)
     {
         if (Playing || architect.Creature.IsDead) return;
+
+        // The Finale music starts with the card, not with the phase
+        StrifeMusic.FinaleStarted = true;
+        StrifeMusic.Refresh();
+
+        // 0. ALL dead players come back first (at 1 HP, like the game's own revive), so they join the finale as
+        // themselves rather than as stand-ins. Game state: done on every client, visuals or not.
+        if (architect.Creature.CombatState is { } reviveState)
+        {
+            var dead = reviveState.Players.Where(p => p.Creature.IsDead).ToList();
+            foreach (var player in dead) await CreatureCmd.Heal(player.Creature, 1m);
+            // Their revive animation (fade out and back in) finishes before the cast is built
+            if (dead.Count > 0 && !TestMode.IsOn) await FinaleFx.W(0.5f);
+        }
+
         if (TestMode.IsOn || NCombatRoom.Instance is null || architect.Creature.CombatState is not { } combatState)
         {
             await architect.DefeatByFinale();
@@ -82,6 +100,8 @@ public static class StrifeFinale
         var cards = new List<NCard>();
         try
         {
+            // No health bars, buffs, Ring bars or Gunvolt HUD during the finale
+            FinaleUi.Hide();
             FinaleFx.RememberArchitect(ctx);
             var cast = BuildCast(played, combatState.Players, ctx, actors);
             var center = PlayedCardCenter(played, ctx);
@@ -181,6 +201,7 @@ public static class StrifeFinale
             foreach (var node in cards) if (GodotObject.IsInstanceValid(node)) node.QueueFree();
             foreach (var actor in actors) actor.Release();
             FinaleFx.EndIsolate();
+            FinaleUi.Restore();
             FinaleFx.ResetArchitect(ctx, 0f);
             Engine.TimeScale = 1.0;
             Playing = false;

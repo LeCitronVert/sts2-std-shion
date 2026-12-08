@@ -3383,3 +3383,65 @@ Gunvolt/Copen music (with the Gunvolt mod)
 
 **Decisions I made**
 - The verb follows the character's subject pronoun in the loc (characters.json `pronounSubject`), so any "they" character, modded included, gets "are".
+
+## 68. Change Pending O: card changes (2026-12-08)
+
+Setup
+- [ ] No pck re-export needed (no new assets; the Blue challenge indicator reuses images/relics/emeralds/emerald_solo_blue.png).
+
+Slal
+- [ ] Flashback: at the end of turn it plays only 1 random non-Novel card costing X energy or less (no 0-cost, no Exhaust).
+- [ ] Sarcophagus Form (Creativity Unbound token): Flashback can play 1 (2) more cards; their total energy cost still can't go over your Flashback. Shapeshift/Mimic no longer give Focus or refund cost.
+- [ ] Confuse = Random + 1 per Flashback (Focus no longer counts), at least 1. Previews on Confuse cards match.
+- [ ] Pinwheel Form: Rare, costs 2 (1). Playing a Novel card gives 1 Flashback (no more Focus).
+- [ ] Cartoony Dodge: 6 Block, gain 1 Dexterity (not Focus) per Flashback, then lose all Flashback; preview shows the Dexterity.
+- [ ] Crypted Lore: now Uncommon; text reads "Confuse a random enemy once" (stacked: "2 times").
+- [ ] Streetlight Form: only the first Fresh Idea each turn (2 with two stacks) grants 1 energy; the power counter shows what's left.
+- [ ] Fresh Idea: lines show "Streetlight Form: Gain [E]" (only while a charge is left this turn) and "Crypted Lore: Confuse a random enemy once / N times".
+- [ ] Fresh Idea+: no Retain anymore; transforms into a random Uncommon card (with Creative Spirit: Uncommon or Rare), never a token.
+- [ ] Slime Appetite: whenever a Slimed is Exhausted (played or otherwise), gain 3 (5) Block. Cost 1, no longer adds Slimed.
+- [ ] Apple Juice Stocks: Slimed in your Hand show "Apple Juice Stocks: Gain [E]" while the power still has a charge this turn; the line goes away once used.
+- [ ] Old Ideas: unchanged (already had Exhaust).
+
+Fry
+- [ ] Sucking-In Lines: Skill. Choose a card in Hand to Exhaust; gain Strength = its energy cost and Vigor = its Star cost. Exhaust.
+- [ ] Infinity +1 Sword: 25 (30) damage 9 times; in combat shows how many Attacks are in your Discard Pile.
+- [ ] Unbelievably Impatient: only Retain cards can be discarded (Mana cards too, since they have Retain).
+- [ ] Big Good: multiplayer only (not offered in solo).
+- [ ] Stealth Mentor: the targeted ally chooses up to 2 (3) cards from their Hand (they get the selection screen, can pick 0).
+- [ ] Chekhov's Volcano: Skill.
+- [ ] You Nuke 'Em: also lose X Max HP (nothing at X = 0).
+- [ ] Retcon: Mana 4, Argue equal to your Damage Debt (preview), Exhaust; upgraded: no Exhaust. No more Cool Down.
+- [ ] Master of All: costs 1.
+- [ ] Ruin Walk: Mana 2, 11 (16) damage to ALL enemies, no Strength.
+- [ ] Apocalypse Stroll: gain 1 (2) Strength.
+- [ ] Spikes of Villainy: no more energy next turn.
+- [ ] Mid-Season Upgrade: 5 Stars, Mana 5.
+- [ ] Mecha Expansion Pack: Team Blast, Shrink 3 (4) to ALL enemies; ALL players get 3 (4) Strength and Dexterity, taken back at the start of the turn after 3 (4) turns (Mecha Expansion power counts down). No Request. Cost 2 both ways.
+- [ ] Tactical Rock–Paper–Scissors: costs 1, Mana 1, no Exhaust (returns to Hand).
+
+Seels
+- [ ] Gambling Addiction: Skill, 1 (0). Pick 1 of 3 random Draw Pile cards: it's free this combat, the other two are Exhausted. No more damage/Erratic/Gamble/Eternal.
+- [ ] Great Fortunes: 88 Gold. Also triggers (Exhausts itself, gives the Gold) when it's the only card in your Hand at the end of your turn.
+- [ ] Press the Attack: plays a copy of each Attack you played this turn that cost less energy than this card (copies are Exhausted). Exhaust; upgraded: no Exhaust.
+- [ ] Recall Blood: Skill. Only the next Blood Bend triggers it (two plays = the next two).
+- [ ] Blood Mixing: never generated in combat.
+- [ ] Parry Attempt: 6 Block + 4 x energy cost; 2 Blur only if the cost is 2 or more (preview shows 0 otherwise).
+- [ ] Steal Blood: Skill (Maim still works).
+
+Emerald / mechanics
+- [ ] Avatar: the chosen card shows "X" as its cost in Hand and a line "Avatar: Replay X times. (X = current energy)". Still spends all your energy and replays that many times.
+- [ ] Blue challenge: only Attacks and Skills count and get Exhausted (Powers, Statuses... don't use it up). A blue emerald sits on the top right of the cards in Hand that would be Exhausted.
+- [ ] Purple challenge: a copy of a parried Attack (Music Box's Ethereal copy, other clones) isn't parried / crossed out.
+- [ ] Mana + Replay: played without enough Stars, a Replayed Mana card fizzles on every replay (1 Star total, discarded once). Played with enough Stars, every replay plays normally and it returns to Hand.
+
+**Decisions I made**
+- Confuse keeps its minimum of 1.
+- Ruin Walk loses its Strength (the sheet's new text doesn't have it, while Apocalypse Stroll's uses "..." to keep the rest).
+- Tactical RPS "1 Mana Cost" = energy cost 1 plus Mana 1.
+- Mecha Expansion Pack: the upgrade (4 turns/Shrink 4/4 Str/4 Dex) replaces the old cost reduction; cost stays 2. Its Strength/Dexterity is real Strength/Dexterity given now and removed later (Mecha Expansion power, no icon yet: in MISSING_IMAGES.tsv).
+- Gambling Addiction stays an Event card; the 3 cards are random, you choose which one is free.
+- Press the Attack compares energy actually paid (X = X, free/autoplayed = 0), like other "energy cost" effects. Copies are fresh copies (upgraded if the original was).
+- Sucking-In Lines reads the Exhausted card's cost while still in Hand (X and no Star cost count as 0); upgrade still costs 0.
+- Fresh Idea+ can't become a token (the sheet says Uncommon card).
+- Pinwheel Form's old "Focus this turn" power (PinwheelFormFocus) is left in the code but nothing uses it.

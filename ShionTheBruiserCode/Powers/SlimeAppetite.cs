@@ -16,23 +16,23 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// At the start of your turn, add X Slimed into your Hand.
+/// Whenever one of your Slimed is Exhausted, gain X Block.
 /// </summary>
 public class SlimeAppetite : SlalTheEndlessPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<Slimed>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.FromCard<Slimed>(),
+        HoverTipFactory.Static(StaticHoverTip.Block),
+    ];
 
-    public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
+    public override async Task AfterCardExhausted(PlayerChoiceContext choiceContext, CardModel card, bool causedByEthereal)
     {
-        if (player != Owner.Player || CombatState is null) return;
+        if (card is not Slimed || card.Owner?.Creature != Owner) return;
 
         Flash();
-        for (var i = 0; i < Amount; i++)
-        {
-            await CardPileCmd.AddGeneratedCardToCombat(CombatState.CreateCard<Slimed>(player), PileType.Hand, player);
-        }
+        await CreatureCmd.GainBlock(Owner, Amount, ValueProp.Unpowered, null);
     }
 }

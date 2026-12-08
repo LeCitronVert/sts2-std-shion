@@ -18,7 +18,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// X Stars. Deal 10 (15) damage to ALL enemies. Increase this damage by 10 (15) per X. Exhaust.
+/// X Stars. Deal 10 (15) damage to ALL enemies. Increase this damage by 10 (15) per X. Lose X Max HP. Exhaust.
 /// </summary>
 public class FryYouNukeEm() : FryTheCommanderCard(0,
     CardType.Attack, CardRarity.Rare,
@@ -36,12 +36,17 @@ public class FryYouNukeEm() : FryTheCommanderCard(0,
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is null) return;
-        var damage = DynamicVars.Damage.BaseValue + DynamicVars["PerX"].BaseValue * ResolveStarXValue();
+        var x = ResolveStarXValue();
+        var damage = DynamicVars.Damage.BaseValue + DynamicVars["PerX"].BaseValue * x;
         await DamageCmd.Attack(damage)
             .FromCard(this, play)
             .TargetingAllOpponents(CombatState)
             .BeforeDamage(() => VanillaVfx.FireSmokePuffs(CombatState.HittableEnemies.ToList()))
             .Execute(choiceContext);
+        if (x > 0)
+        {
+            await Sts2Compat.LoseMaxHp(choiceContext, Owner.Creature, x, this);
+        }
     }
 
     protected override void OnUpgrade()

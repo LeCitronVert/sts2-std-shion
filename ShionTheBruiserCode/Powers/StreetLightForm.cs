@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Powers;
@@ -9,23 +10,24 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Whenever you play a Fresh Idea, gain X energy.
+/// The first X Fresh Ideas you play each turn grant 1 energy.
 /// </summary>
-public class StreetLightForm : SlalTheEndlessPower
+public class StreetLightForm : SlalFirstPlaysEachTurnPower
 {
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
+    public const int EnergyAmount = 1;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromCard<SlalFreshIdea>(),
         HoverTipFactory.ForEnergy(this),
     ];
 
-    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        if (cardPlay.Card.Owner != Owner.Player || cardPlay.Card is not SlalFreshIdea) return;
+    /// <summary>Whether the next Fresh Idea played this turn would still grant energy (Fresh Idea's preview).</summary>
+    public bool HasChargeLeft => DisplayAmount > 0;
 
-        Flash();
-        await PlayerCmd.GainEnergy(Amount, Owner.Player);
+    protected override bool ShouldTrigger(CardPlay cardPlay) => cardPlay.Card is SlalFreshIdea;
+
+    protected override async Task OnTriggered(PlayerChoiceContext choiceContext, CardPlay cardPlay, Player player)
+    {
+        await PlayerCmd.GainEnergy(EnergyAmount, player);
     }
 }
