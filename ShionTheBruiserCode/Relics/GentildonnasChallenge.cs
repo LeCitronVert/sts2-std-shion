@@ -33,7 +33,8 @@ public enum GentildonnaChallengeKind
 /// (Visuals/GentildonnaIndicator.cs: red while unfulfilled, green once fulfilled).
 /// Singleplayer / multiplayer goals:
 /// - Power: deal at least 20% of the boss' HP in one card / personally deal at least 60% of the boss' HP in the fight.
-/// - Guts: take damage (Blocked and unblocked) equal to 200% of your Max HP / lose more HP than any teammate.
+/// - Guts: don't take more than 33% of your Max HP in unblocked damage (since 2026-12-08; was: take 200% of your Max HP,
+///   Blocked included) / lose more HP than any teammate.
 /// - Wit: gain buffs and apply debuffs, at least 10/15/20 (Act 1/2/3) / more than any teammate.
 /// "The boss' HP" = the highest Max HP among the enemies when the fight starts. Buffs and debuffs count their amounts
 /// (stacks), from any source: buffs the player gains, debuffs the player applies to enemies.
@@ -46,7 +47,8 @@ public class GentildonnasChallenge : ShionTheBruiserRelic
 {
     public const decimal PowerSoloPercent = 20m;
     public const decimal PowerMultiPercent = 60m;
-    public const decimal GutsSoloPercent = 200m;
+    /// <summary>Solo Guts: the most unblocked damage allowed, in % of Max HP.</summary>
+    public const decimal GutsSoloPercent = 33m;
     public static readonly int[] WitSoloGoal = [10, 15, 20];
     public const int GenerousGold = 150;
 
@@ -81,7 +83,6 @@ public class GentildonnasChallenge : ShionTheBruiserRelic
     private decimal _currentCardDamage;
     private decimal _bestCardDamage;
     private readonly Dictionary<Player, decimal> _damageDealt = [];
-    private readonly Dictionary<Player, decimal> _damageTaken = [];
     private readonly Dictionary<Player, decimal> _hpLost = [];
     private readonly Dictionary<Player, decimal> _buffsAndDebuffs = [];
 
@@ -100,7 +101,6 @@ public class GentildonnasChallenge : ShionTheBruiserRelic
         _currentCardDamage = 0m;
         _bestCardDamage = 0m;
         _damageDealt.Clear();
-        _damageTaken.Clear();
         _hpLost.Clear();
         _buffsAndDebuffs.Clear();
         if (_active && Owner.Creature.CombatState is { } combatState)
@@ -137,7 +137,6 @@ public class GentildonnasChallenge : ShionTheBruiserRelic
     public override Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result, ValueProp props, Creature? dealer, CardModel? cardSource)
     {
         if (!_active || target.Player is not { } player || target.IsPet) return Task.CompletedTask;
-        Add(_damageTaken, player, result.UnblockedDamage + result.BlockedDamage);
         Add(_hpLost, player, result.UnblockedDamage);
         return Task.CompletedTask;
     }
@@ -188,9 +187,10 @@ public class GentildonnasChallenge : ShionTheBruiserRelic
                 }
                 case GentildonnaChallengeKind.Guts when !multiplayer:
                 {
-                    var goal = Math.Ceiling(Owner.Creature.MaxHp * GutsSoloPercent / 100m);
-                    var value = _damageTaken.GetValueOrDefault(Owner);
-                    return new Progress(value, goal, 0m, false, value >= goal);
+                    // A limit, not a goal: fulfilled as long as the unblocked damage stays at or under it
+                    var limit = Math.Floor(Owner.Creature.MaxHp * GutsSoloPercent / 100m);
+                    var value = _hpLost.GetValueOrDefault(Owner);
+                    return new Progress(value, limit, 0m, false, value <= limit);
                 }
                 case GentildonnaChallengeKind.Guts:
                     return Compare(_hpLost);

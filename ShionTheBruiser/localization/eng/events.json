@@ -158,7 +158,7 @@
   "SHIONTHEBRUISER-TRACEN_RIVALRY.pages.INITIAL.options.POWER_MP.title": "Your Power",
   "SHIONTHEBRUISER-TRACEN_RIVALRY.pages.INITIAL.options.POWER_MP.description": "Personally deal damage equal to at least [blue]{PowerMulti}%[/blue] of the boss' HP in the next [gold]Boss[/gold] fight to gain [gold]Generous Rewards[/gold].",
   "SHIONTHEBRUISER-TRACEN_RIVALRY.pages.INITIAL.options.GUTS.title": "Your Guts",
-  "SHIONTHEBRUISER-TRACEN_RIVALRY.pages.INITIAL.options.GUTS.description": "Take damage equal to [blue]{GutsSolo}%[/blue] of your Max HP during the next [gold]Boss[/gold] fight to gain [gold]Generous Rewards[/gold]. Unblocked and Blocked damage both contribute to this.",
+  "SHIONTHEBRUISER-TRACEN_RIVALRY.pages.INITIAL.options.GUTS.description": "Don't take more than [blue]{GutsSolo}%[/blue] of your Max HP in unblocked damage during the next [gold]Boss[/gold] fight to gain [gold]Generous Rewards[/gold].",
   "SHIONTHEBRUISER-TRACEN_RIVALRY.pages.INITIAL.options.GUTS_MP.title": "Your Guts",
   "SHIONTHEBRUISER-TRACEN_RIVALRY.pages.INITIAL.options.GUTS_MP.description": "Lose more HP than any teammate in the next [gold]Boss[/gold] fight to gain [gold]Generous Rewards[/gold].",
   "SHIONTHEBRUISER-TRACEN_RIVALRY.pages.INITIAL.options.WIT.title": "Your Wit",

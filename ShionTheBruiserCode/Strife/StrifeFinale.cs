@@ -48,6 +48,9 @@ public static class StrifeFinale
     private const float PlayedScale = 0.85f;
     private const float PlayedFlyTime = 0.25f;
     private const float PlayedHoldTime = 0.5f;
+    /// <summary>The ancients' cards, side by side in the middle.</summary>
+    private const float AncientScale = 0.7f;
+    private const float AncientSpacing = 270f;
 
     private static readonly IReadOnlyList<string> AncientSfx =
     [
@@ -155,6 +158,7 @@ public static class StrifeFinale
             for (var i = 0; i < others; i++)
                 await Attack(ctx, attackers[i], lead, center, actors, shares[i], seed + i * 7919);
             var ancientsHits = new FinaleHits(shares[^1], StrifeFinaleAttacks.AncientVolleyHits, seed - 1);
+            await ShowAncients(ctx, owner, center);
             await StrifeFinaleAttacks.AncientVolley(ctx, owner, ancientsHits);
             FinaleFx.Flush(ctx, ancientsHits);
             if (others < attackers.Count)
@@ -235,6 +239,40 @@ public static class StrifeFinale
         await FinaleFx.W(PlayedFlyTime + PlayedHoldTime);
         FinaleFx.FadeOutAndFree(node, 0.2f);
         await FinaleFx.W(0.1f);
+    }
+
+    /// <summary>
+    /// The ancients' Finish This, played together: they come down to the middle side by side (power sound), stay a
+    /// moment, then fly into the Architect, where their explosions follow.
+    /// </summary>
+    private static async Task ShowAncients(FinaleContext ctx, Player owner, Vector2 center)
+    {
+        if (owner.Creature.CombatState is not { } combatState) return;
+        var nodes = new List<NCard>();
+        var count = FinishThisCards.Ancients.Count;
+        for (var i = 0; i < count; i++)
+        {
+            var card = combatState.CreateCard(FinishThisCards.Ancients[i], owner);
+            var offset = (i - (count - 1) / 2f) * AncientSpacing;
+            if (CreateCard(card, new Vector2(center.X + offset, ctx.Viewport.Position.Y - 200f)) is not { } node) continue;
+            node.ZIndex = 10;
+            nodes.Add(node);
+            SfxCmd.Play(CardPlaySfx);
+            var tween = node.CreateTween().SetParallel();
+            tween.TweenProperty(node, "global_position", center + new Vector2(offset, 0f), PlayedFlyTime).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(node, "scale", Vector2.One * AncientScale, PlayedFlyTime).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+            await FinaleFx.W(0.15f);
+        }
+        await FinaleFx.W(PlayedFlyTime + PlayedHoldTime + 0.2f);
+        foreach (var node in nodes.Where(GodotObject.IsInstanceValid))
+        {
+            var tween = node.CreateTween().SetParallel();
+            tween.TweenProperty(node, "global_position", ctx.ArchitectCenter, 0.25f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+            tween.TweenProperty(node, "scale", Vector2.One * 0.15f, 0.25f);
+            tween.TweenProperty(node, "modulate:a", 0f, 0.25f);
+            tween.Chain().TweenCallback(Callable.From(node.QueueFree));
+        }
+        await FinaleFx.W(0.25f);
     }
 
     /// <summary>In front of (to the right of) the player character, a little lower.</summary>
@@ -322,8 +360,8 @@ public static class StrifeFinale
         return center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.75f) * CircleRadius;
     }
 
-    /// <summary>The base game's card play sound (a card landing in play).</summary>
-    private const string CardPlaySfx = "event:/sfx/ui/cards/card_impact_into_single";
+    /// <summary>The base game's "power got" sound (a Power card flying into play).</summary>
+    private const string CardPlaySfx = "event:/sfx/ui/cards/card_movement_B_power";
 
     private static void FlyToCircle(NCard node, Vector2 center, int index, int count)
     {

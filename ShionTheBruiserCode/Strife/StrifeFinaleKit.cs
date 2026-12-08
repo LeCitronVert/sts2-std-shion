@@ -371,6 +371,8 @@ internal static class FinaleFx
             container.AddChildSafely(spark);
         }
         if (vfx != null) VfxCmd.PlayOnCreatureCenter(architect, vfx);
+        // His "takes damage" sound, like any monster hit
+        if (architect.Monster?.TakeDamageSfx is { } sfx) SfxCmd.Play(sfx);
         if (splash is { } color) Splash(at ?? ctx.ArchitectCenter, color, big ? 2f : 1f);
         Hurt(ctx);
         NGame.Instance?.ScreenShake(big ? ShakeStrength.Strong : ShakeStrength.Weak, big ? ShakeDuration.Normal : ShakeDuration.Short);

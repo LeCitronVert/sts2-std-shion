@@ -315,7 +315,7 @@
   "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.flavor": "“Do put on a good show; I will be watching.”",
   "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.challenges.POWER": "Deal at least [blue]{Goal}[/blue] damage ([blue]{Percent}%[/blue] of the boss' HP) in one card.",
   "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.challenges.POWER_MP": "Personally deal at least [blue]{Goal}[/blue] damage ([blue]{Percent}%[/blue] of the boss' HP).",
-  "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.challenges.GUTS": "Take at least [blue]{Goal}[/blue] damage ([blue]{Percent}%[/blue] of your Max HP). Blocked damage counts.",
+  "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.challenges.GUTS": "Don't take more than [blue]{Goal}[/blue] unblocked damage ([blue]{Percent}%[/blue] of your Max HP).",
   "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.challenges.GUTS_MP": "Lose more HP than any teammate.",
   "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.challenges.WIT": "Gain buffs and apply debuffs, at least [blue]{Goal}[/blue] in total.",
   "SHIONTHEBRUISER-GENTILDONNAS_CHALLENGE.challenges.WIT_MP": "Apply more debuffs and gain more buffs than any teammate.",

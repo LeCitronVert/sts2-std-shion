@@ -14,7 +14,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <item>Each track loops between its own points (<see cref="LoopPoints"/>).</item>
 /// <item>In a fight with Super Form: "Egg Reverie" (since 2026-12-08 also at 0 Rings: the "no Rings" track was removed).</item>
 /// <item>Cosmo's ending (<see cref="CosmoEnding"/>): "cosmo_ending.mp3".</item>
-/// <item>The Architect's Finish This phase (his 3rd Ring bar emptied): <see cref="FinishThisPhase"/>, Super Form or not.</item>
+/// <item>The Architect's Finish This phase (his 3rd Ring bar emptied): <see cref="FinishThisPhase"/> (since 2026-12-08:
+/// Undertale's "Finale", 3-minute version), Super Form or not.</item>
 /// </list>
 /// Visual/audio only: never touches the game state.
 /// </summary>
@@ -203,12 +204,20 @@ public static class StrifeMusicControllerPatches
     public static bool StopCustomMusic() => !ShouldSkip();
 }
 
-/// <summary>Swaps the game over music for <see cref="StrifeMusic.GameOver"/> when the players die to the Act 4 Architect.</summary>
+/// <summary>
+/// Swaps the game over music for <see cref="StrifeMusic.GameOver"/> when the players die to the Act 4 Architect. On the
+/// true victory (after Cosmo's ending), no game over sound or music at all.
+/// </summary>
 [HarmonyPatch(typeof(NAudioManager), nameof(NAudioManager.PlayMusic))]
 public static class StrifeGameOverMusicPatch
 {
     private const string GameOverEvent = "event:/temp/sfx/game_over";
 
     [HarmonyPrefix]
-    public static bool Prefix(string music) => music != GameOverEvent || !StrifeMusic.TryPlayArchitectGameOver();
+    public static bool Prefix(string music)
+    {
+        if (music != GameOverEvent) return true;
+        if (StrifeVictory.IsStrifeWin) return false;
+        return !StrifeMusic.TryPlayArchitectGameOver();
+    }
 }

@@ -310,12 +310,12 @@ internal static class StrifeFinaleAttacks
         }
         actor.Anim("Cast");
         await W(0.45f);
-        // Her hurt animation, over and over, as he grows
+        // Her cast animation, over and over, as he grows
         var grow = osty.CreateTween();
         grow.TweenProperty(osty, "scale", scale * 5f, 1.6f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         for (var i = 0; i < 5; i++)
         {
-            actor.Anim("Hit");
+            actor.Anim("Cast");
             NGame.Instance?.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short);
             await W(0.32f);
         }
@@ -333,15 +333,17 @@ internal static class StrifeFinaleAttacks
         {
             SpineAnim(osty, "attack");
             var slam = osty.CreateTween();
-            slam.TweenProperty(osty, "global_position", new Vector2(above.X, ctx.ArchitectFeet.Y - ctx.ArchitectBounds.Size.Y * 0.3f), 0.1f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-            slam.TweenInterval(0.06f);
+            // All the way down to the ground: the Architect is flattened under him, so Osty is in full view
+            slam.TweenProperty(osty, "global_position", new Vector2(above.X, ctx.ArchitectFeet.Y), 0.1f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+            slam.TweenInterval(0.1f);
             slam.TweenProperty(osty, "global_position", above, 0.16f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
             await W(0.1f);
-            // Squashed into the ground, then stretched back past his size
+            // Squashed flat into the ground, then stretched back past his size
             if (architect != null)
             {
                 var squash = architect.CreateTween();
-                squash.TweenProperty(architect, "scale", new Vector2(architectScale.X * 1.35f, architectScale.Y * 0.55f), 0.05f);
+                squash.TweenProperty(architect, "scale", new Vector2(architectScale.X * 1.6f, architectScale.Y * 0.08f), 0.04f);
+                squash.TweenInterval(0.08f);
                 squash.TweenProperty(architect, "scale", new Vector2(architectScale.X * 0.85f, architectScale.Y * 1.2f), 0.1f);
                 squash.TweenProperty(architect, "scale", architectScale, 0.08f);
             }
@@ -403,7 +405,8 @@ internal static class StrifeFinaleAttacks
         }
     }
 
-    // ── Shion: afterimage dash; he bounces off her instant transmissions 5 times; then 10 energy blasts ──
+    // ── Shion: afterimage dash; 5 times he flies into the screen's edge, bounces back to the middle, and she's there
+    // (instant transmission) to send him flying again; then 10 energy blasts ──
     private static readonly Color ShionBlue = new(0.4f, 0.75f, 1f);
 
     private static async Task Shion(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
@@ -422,37 +425,56 @@ internal static class StrifeFinaleAttacks
         var max = view.End - new Vector2(size.X * 0.6f, 20f);
         var pos = start;
         var dir = new Vector2(1f, -0.35f).Normalized();
+        // Where he's hit back from: around the middle of the screen (his body centered on it)
+        var midY = Math.Clamp(view.GetCenter().Y + size.Y * 0.5f, min.Y, max.Y);
+        SpeedBurst(actor.Center, ShionBlue);
+        Beam(actor.Center, actor.Bounds.Size.Y * 1.4f, ShionBlue);
+        actor.Visuals.Visible = false;
         for (var i = 0; i < 5; i++)
         {
-            // Sent flying until he'd hit the edge of the screen...
-            var to = ToEdge(pos, dir, min, max);
-            var time = Math.Clamp(pos.DistanceTo(to) / 2600f, 0.12f, 0.3f);
+            // Sent flying into the edge of the screen...
+            var edge = ToEdge(pos, dir, min, max);
+            var time = Math.Clamp(pos.DistanceTo(edge) / 2800f, 0.1f, 0.22f);
             if (architect != null)
             {
-                architect.CreateTween().TweenProperty(architect, "global_position", to, time).SetTrans(Tween.TransitionType.Linear);
+                architect.CreateTween().TweenProperty(architect, "global_position", edge, time).SetTrans(Tween.TransitionType.Linear);
                 architect.CreateTween().TweenProperty(architect, "rotation", architect.Rotation + (i % 2 == 0 ? 1f : -1f) * 0.9f, time);
             }
-            // ...she vanishes...
-            SpeedBurst(actor.Center, ShionBlue);
-            Beam(actor.Center, actor.Bounds.Size.Y * 1.4f, ShionBlue);
-            actor.Visuals.Visible = false;
-            await W(time * 0.75f);
-            // ...and appears between him and the screen
-            var side = Math.Sign(dir.X) == 0 ? 1f : Math.Sign(dir.X);
-            actor.SnapTo(to + new Vector2(side * size.X * 0.55f, size.Y * 0.1f));
+            await W(time);
+            // ...he bounces off it, back towards the middle (rigged: straight there, never long)...
+            Flash(ctx.ArchitectCenter, Colors.White, 180f, 0.15f);
+            NGame.Instance?.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short);
+            var mid = new Vector2(view.GetCenter().X + (float)(ctx.Cosmetic.NextDouble() - 0.5) * view.Size.X * 0.2f,
+                midY - (float)ctx.Cosmetic.NextDouble() * size.Y * 0.15f);
+            var back = Math.Clamp(edge.DistanceTo(mid) / 2400f, 0.12f, 0.24f);
+            if (architect != null)
+            {
+                architect.CreateTween().TweenProperty(architect, "global_position", mid, back).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+                architect.CreateTween().TweenProperty(architect, "rotation", architect.Rotation - (i % 2 == 0 ? 1f : -1f) * 0.5f, back);
+            }
+            // ...and she appears in his way there
+            var heading = (mid - edge).Normalized();
+            var side = Math.Sign(heading.X) == 0 ? 1f : Math.Sign(heading.X);
+            await W(back * 0.55f);
+            actor.SnapTo(mid + new Vector2(side * size.X * 0.55f, size.Y * 0.1f));
             actor.Face(side < 0);
             actor.Visuals.Visible = true;
             SpeedBurst(actor.Center, ShionBlue);
             Beam(actor.Center, actor.Bounds.Size.Y * 1.4f, ShionBlue);
-            await W(time * 0.25f);
+            await W(back * 0.45f);
             actor.Anim("Attack");
             Hit(ctx, hits, i % 2 == 0 ? "vfx/vfx_attack_blunt" : "vfx/vfx_heavy_blunt");
-            await W(0.06f);
-            // Another direction, away from her
-            pos = to;
-            var angle = (float)(ctx.Cosmetic.NextDouble() * 1.4 - 0.7);
+            await W(0.08f);
+            // Sent the way he came, at an angle; she vanishes again
+            pos = mid;
+            var angle = (float)(ctx.Cosmetic.NextDouble() * 1.2 - 0.6);
             dir = new Vector2(-side, 0f).Rotated(angle * -side);
             if (i == 2) dir = new Vector2(-side, -0.6f).Normalized();
+            if (i < 4)
+            {
+                SpeedBurst(actor.Center, ShionBlue);
+                actor.Visuals.Visible = false;
+            }
         }
         // Back to where he was
         if (architect != null)

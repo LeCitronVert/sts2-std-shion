@@ -3318,3 +3318,34 @@ Ending
 - I read "step forward, show the card, then their finale animation" as the attack phase: the step forward moved from the card circle to before each attack.
 - Card sound: event:/sfx/ui/cards/card_impact_into_single (the game's "card into play" impact). If it's the wrong one, tell me which sound you mean.
 - You're now marked ready right after the final blow; the fight's rewards are still blocked separately whenever it gets to them.
+
+## 63. Finale audio, Gentildonna's Guts (2026-12-08)
+
+Setup
+- [ ] Re-export the pck (audio/music/finish_this_phase.mp3 replaced).
+
+Finale
+- [ ] Finish This phase music: Undertale's "Finale" (3-minute version), replacing the old track.
+- [ ] Every finale hit on the Architect plays his "takes damage" sound (with the number and spark).
+- [ ] Cards joining the circle and cards shown before each attack play the "power got" sound (a Power card flying into play).
+- [ ] True victory screen: no game over sound or music.
+
+Gentildonna's Challenge (Tracen Rivalry)
+- [ ] Solo "Your Guts": "Don't take more than 33% of your Max HP in unblocked damage during the next Boss fight". The indicator is green from the start and turns red once you go over (Progress: taken / limit). Blocked damage doesn't count.
+- [ ] Multiplayer Guts unchanged (lose more HP than any teammate).
+
+**Decisions I made**
+- "33% of your HP" = of your Max HP (like the other challenges), rounded down.
+- Hit sound: the Architect monster's own take-damage sound (what the game plays for any hit on him).
+- "Power got" sound: event:/sfx/ui/cards/card_movement_B_power.
+
+## 64. Finale: ancients' cards, Necrobinder, Shion's bounces (2026-12-08)
+
+- [ ] Before the ancients' explosions, their three Finish This come down to the middle side by side (power sound each), stay a moment, then fly into the Architect; the explosions follow.
+- [ ] Necrobinder: she plays her cast animation over and over while Osty grows (no more hurt).
+- [ ] Osty slams all the way down to the ground: the Architect is squashed flat under him each time, then springs back.
+- [ ] Shion's Meteor Crash: after her first hit, 5 times: he flies into the screen's edge (white flash, small shake), bounces back towards the middle, and she appears in his path there to send him flying again (the other way, at an angle). Then the 10 energy blasts as before.
+- [ ] The bounces stay short: each flight and each bounce back is at most about a quarter second.
+
+**Decisions I made**
+- The bounce back is rigged: he always comes back to around the middle of the screen (a little randomness so it's not the exact same spot), whatever the angle he hit the edge at.
