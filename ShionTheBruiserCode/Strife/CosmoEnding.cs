@@ -222,6 +222,11 @@ public sealed class CosmoEnding : CustomAncientModel
         var line = new LocString(StrifeScores.Table, $"SHIONTHEBRUISER-STRIFE_VICTORY.ending.{choice.ToString().ToUpperInvariant()}");
         line.Add("ClassName", StrifeDialogueEvent.ClassName(character));
         line.Add("FirstName", character.TitleObject.GetFormattedText());
+        // Characters going by "they" take a plural verb ("Seels are off to new horizons")
+        // (the loc key directly: the beta branch has no CharacterModel.PronounSubject)
+        var pronoun = new LocString("characters", character.Id.Entry + ".pronounSubject");
+        var plural = pronoun.Exists() && string.Equals(pronoun.GetRawText().Trim(), "they", StringComparison.OrdinalIgnoreCase);
+        line.Add("Be", plural ? "are" : "is");
         return line.GetFormattedText();
     }
 }

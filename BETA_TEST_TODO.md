@@ -3349,3 +3349,37 @@ Gentildonna's Challenge (Tracen Rivalry)
 
 **Decisions I made**
 - The bounce back is rigged: he always comes back to around the middle of the screen (a little randomness so it's not the exact same spot), whatever the angle he hit the edge at.
+
+## 65. Rings hover tip in the top bar (2026-12-08)
+
+- [ ] Hovering the Rings counter in the top bar (right of the Gold) shows the Rings tip under it: what they do, with your current amount.
+- [ ] In Super Form at 0 Rings (counter shows 0), the tip still shows, with the general description.
+- [ ] The tip goes away when the mouse leaves, and nothing lingers when leaving the fight.
+
+## 66. Spawned Berserk variants, Rings vs Emerald Challenges (2026-12-08)
+
+Finish This finale (characters not in the party)
+- [ ] When Shion isn't in the party, her spawned stand-in is her Berserk variant about half the time: Berserk sparks around her, Berserk card art/line on her Finish This.
+- [ ] When Gunvolt/Copen isn't in the party, about half the time the stand-in is Berserk Gunvolt (card line "Copen, Lola, now!", Gunvolt goes under the Architect); otherwise unchanged.
+- [ ] Multiplayer: every client sees the same variant.
+
+Rings and Emerald Challenges
+- [ ] Cyan challenge (end of turn HP loss): your Rings reduce it, even though it's Unblockable; you lose that many Rings (scatter visual).
+- [ ] Grey challenge (damage per card in Hand): Block takes it first, then Rings reduce what's left.
+- [ ] Rings tooltip: "Unblocked Attack damage and Emerald Challenge damage you take is reduced by your Rings."
+- [ ] Other non-attack damage (your own, Poison...) still ignores Rings.
+
+Gunvolt/Copen music (with the Gunvolt mod)
+- [ ] In Super Form, Tag-In to the member who started tagged out: the Architect fight music keeps playing (Egg Reverie), Super Form and Rings stay (see the Gunvolt mod's Batch 9).
+
+**Decisions I made**
+- Only Cyan and Grey deal damage among the Emerald Challenges; the others (Blue, Purple, Yellow, Green) don't, so nothing changes for them.
+- The Cyan preview still shows the full HP loss (before Rings).
+
+## 67. Pronoun-aware Pacific ending (2026-12-08)
+
+- [ ] Pacific ending with Seels (pronoun "they"): the victory screen and run history read "… are off to new horizons."
+- [ ] Pacific ending with a she/he character (Shion, Slal, Fry, base game characters): still "… is off to new horizons."
+
+**Decisions I made**
+- The verb follows the character's subject pronoun in the loc (characters.json `pronounSubject`), so any "they" character, modded included, gets "are".

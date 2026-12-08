@@ -1,3 +1,6 @@
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.HoverTips;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.addons.mega_text;
 using Godot;
@@ -67,7 +70,9 @@ public static class RingTopBar
         var goldIcon = FindIcon(gold);
         if (goldLabel == null) return;
 
-        var box = new HBoxContainer { Name = NodeName, MouseFilter = Control.MouseFilterEnum.Ignore };
+        // Hoverable: what Rings do (like the gauge over the head)
+        var box = new HBoxContainer { Name = NodeName, MouseFilter = Control.MouseFilterEnum.Stop };
+        HookHoverTip(box, player);
         box.AddThemeConstantOverride("separation", 4);
         var icon = new TextureRect
         {
@@ -108,6 +113,30 @@ public static class RingTopBar
         timer.Timeout += Poll;
         box.AddChild(timer);
         Poll();
+    }
+
+    /// <summary>
+    /// The Rings hover tip under the counter: with the current amount while they have some, else the general one
+    /// (Super Form at 0 Rings).
+    /// </summary>
+    private static void HookHoverTip(Control owner, Player player)
+    {
+        bool Leaving() => !GodotObject.IsInstanceValid(owner) || !owner.IsInsideTree() || owner.IsQueuedForDeletion();
+
+        owner.MouseEntered += () =>
+        {
+            if (Leaving()) return;
+            var tip = player.Creature.GetPower<Rings>() is { } rings
+                ? rings.CreateGaugeHoverTip()
+                : new HoverTip(ModelDb.Power<Rings>(), ModelDb.Power<Rings>().Description.GetFormattedText(), true);
+            NHoverTipSet.CreateAndShow(owner, tip)
+                ?.SetGlobalPosition(owner.GlobalPosition + new Vector2(0f, owner.Size.Y + 12f));
+        };
+        owner.MouseExited += () =>
+        {
+            if (!Leaving()) NHoverTipSet.Remove(owner);
+        };
+        owner.TreeExiting += () => Callable.From(() => NHoverTipSet.Remove(owner)).CallDeferred();
     }
 
     private static TextureRect? FindIcon(Node root)

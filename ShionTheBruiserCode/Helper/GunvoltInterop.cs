@@ -44,6 +44,11 @@ public static class GunvoltFinaleInterop
         MegaCrit.Sts2.Core.Entities.Creatures.Creature target, Func<Task> hit) => Task.FromResult(false);
 
     /// <summary>
+    /// Shows the duo's spawned finale visuals as berserk Gunvolt. False when the mod isn't there (or an older version).
+    /// </summary>
+    public static bool MakeSpawnedBerserk(Godot.Node2D visuals) => false;
+
+    /// <summary>
     /// The same for a duo who isn't in the party: <paramref name="visuals"/> are the duo's visuals spawned for the finale.
     /// False when the mod isn't there (or an older version without it).
     /// </summary>

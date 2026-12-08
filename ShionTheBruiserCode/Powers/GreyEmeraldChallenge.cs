@@ -1,3 +1,4 @@
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -11,7 +12,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
 /// Grey challenge (on each player, since 2026-12-03): at the end of your turn (before the Hand is discarded), take
-/// <see cref="DamagePerCard"/> damage (x stacks) for each card in your Hand. Blockable.
+/// <see cref="DamagePerCard"/> damage (x stacks) for each card in your Hand. Blockable, and reduced by Rings (since 2026-12-08).
 /// </summary>
 public class GreyEmeraldChallenge : EmeraldChallengePower
 {
@@ -35,6 +36,7 @@ public class GreyEmeraldChallenge : EmeraldChallengePower
         if (cards == 0) return;
 
         Flash();
-        await CreatureCmd.Damage(choiceContext, Owner, DynamicVars.Damage.BaseValue * Amount * cards, ValueProp.Unpowered, null, null);
+        await Rings.ChallengeDamage(Owner, () => CreatureCmd.Damage(choiceContext, Owner,
+            DynamicVars.Damage.BaseValue * Amount * cards, ValueProp.Unpowered, null, null));
     }
 }

@@ -107,6 +107,12 @@ public abstract class FinishThisCard() : CustomCardModel(0, CardType.Skill, Card
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [DreamersKeywords.FinalBlast];
 
+    /// <summary>
+    /// For a character who isn't in the party (made for the finale, visual only): its variant, picked by the finale
+    /// instead of from the owner (Shion: Berserk; Copen and Gunvolt: berserk Gunvolt Tagged-In). Null: from the owner.
+    /// </summary>
+    public bool? FinaleVariant { get; set; }
+
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (StrifeArchitect.Of(Owner) is not { } architect) return;
@@ -156,6 +162,7 @@ public sealed class FinishThisShion : FinishThisCard
     protected override IEnumerable<DynamicVar> CanonicalVars => [new FinishThisStateVar("Berserk", OwnerBerserk)];
 
     private static bool OwnerBerserk(CardModel card) =>
+        card is FinishThisCard { FinaleVariant: { } variant } ? variant :
         card.IsMutable && card.Owner?.Creature is { CombatState: not null } creature
                        && creature.Player?.Character is Character.ShionTheBruiser
                        && ShionMechanicsHelper.IsBerserk(creature, ignoreDefensive: true);
@@ -169,6 +176,7 @@ public sealed class FinishThisGunvolt : FinishThisCard
     protected override IEnumerable<DynamicVar> CanonicalVars => [new FinishThisStateVar("GunvoltIn", GunvoltIn)];
 
     private static bool GunvoltIn(CardModel card) =>
+        card is FinishThisCard { FinaleVariant: { } variant } ? variant :
         card.IsMutable && card.Owner is { } player && GunvoltFinaleInterop.IsGunvoltTaggedIn(player);
 }
 

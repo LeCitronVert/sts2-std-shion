@@ -12,6 +12,8 @@ using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
 
+using ShionTheBruiser.ShionTheBruiserCode.Helper;
+
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
@@ -331,10 +333,39 @@ public static class StrifeFinale
             actors.Add(actor);
             // A dead player's card stays theirs; the others are made for the occasion
             var cardOwner = players.FirstOrDefault(p => p.Character.Id == absent[i].Id && p != owner) ?? owner;
-            var card = combatState.CreateCard(FinishThisCards.For(absent[i]), cardOwner);
-            cast.Add(new CastMember((FinishThisCard)card, actor));
+            var card = (FinishThisCard)combatState.CreateCard(FinishThisCards.For(absent[i]), cardOwner);
+            // Shion and the duo come as one of their two looks, 50/50 (seeded: the same on every client)
+            if (absent[i] is Character.ShionTheBruiser)
+            {
+                card.FinaleVariant = ctx.Cosmetic.Next(2) == 0;
+                if (card.FinaleVariant == true) BerserkSparks(actor);
+            }
+            else if (absent[i].Id.Entry == FinishThisCards.GunvoltId)
+            {
+                card.FinaleVariant = ctx.Cosmetic.Next(2) == 0 && GunvoltFinaleInterop.MakeSpawnedBerserk(actor.Visuals);
+            }
+            cast.Add(new CastMember(card, actor));
         }
         return cast;
+    }
+
+    /// <summary>Berserk Shion's sparks around a spawned Shion (freed with her).</summary>
+    private static void BerserkSparks(FinaleActor actor)
+    {
+        var path = Path.Join(MainFile.ResPath, "scenes", "fx", "berserk_sparks.tscn");
+        if (!ResourceLoader.Exists(path) || !actor.IsValid) return;
+        try
+        {
+            var sparks = GD.Load<PackedScene>(path).Instantiate<Node2D>();
+            actor.Visuals.AddChild(sparks);
+            var bounds = actor.Visuals.Bounds;
+            sparks.Call("set_area", new Rect2(bounds.Position, bounds.Size).Grow(20f));
+            sparks.Call("set_active", true);
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Warn($"[Strife] Finale: no Berserk sparks: {e.Message}");
+        }
     }
 
     /// <summary>Where the played card sits while it resolves (global, in the UI's space).</summary>

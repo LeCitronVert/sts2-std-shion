@@ -17,6 +17,6 @@
   "SHIONTHEBRUISER-STRIFE_VICTORY.banner": "Victory!",
   "SHIONTHEBRUISER-STRIFE_VICTORY.text": "{Ending}\n\nDamage dealt to the Architect: {Damage}",
   "SHIONTHEBRUISER-STRIFE_VICTORY.ending.AGGRESSIVE": "In the end, {ClassName} couldn't let go.",
-  "SHIONTHEBRUISER-STRIFE_VICTORY.ending.PACIFIC": "{ClassName} is off to new horizons.",
+  "SHIONTHEBRUISER-STRIFE_VICTORY.ending.PACIFIC": "{ClassName} {Be} off to new horizons.",
   "SHIONTHEBRUISER-STRIFE_VICTORY.ending.HOME": "{FirstName} returned home."
 }

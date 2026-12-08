@@ -1,3 +1,4 @@
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -13,7 +14,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
 /// Cyan challenge (on each player): at the end of your turn, lose HP equal to the turn number (x stacks).
-/// A blue light bulb falls on the player first; if they lose HP, it squashes them (<see cref="EmeraldChallengeVfx"/>).
+/// Reduced by Rings (since 2026-12-08). A blue light bulb falls on the player first; if they lose HP, it squashes them (<see cref="EmeraldChallengeVfx"/>).
 /// </summary>
 public class CyanEmeraldChallenge : EmeraldChallengePower
 {
@@ -50,8 +51,8 @@ public class CyanEmeraldChallenge : EmeraldChallengePower
 
         Flash();
         var bulb = await EmeraldChallengeVfx.DropCyanBulb(Owner);
-        var results = await CreatureCmd.Damage(choiceContext, Owner, combatState.TurnNumber * Amount,
-            ValueProp.Unblockable | ValueProp.Unpowered, null, null);
+        var results = await Rings.ChallengeDamage(Owner, () => CreatureCmd.Damage(choiceContext, Owner,
+            combatState.TurnNumber * Amount, ValueProp.Unblockable | ValueProp.Unpowered, null, null));
         if (results.Any(r => r.Receiver == Owner && r.UnblockedDamage > 0)) EmeraldChallengeVfx.SquashUnder(bulb);
     }
 }

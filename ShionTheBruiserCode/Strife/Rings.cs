@@ -18,7 +18,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <summary>
 /// Rings: a buff of their own (not the player's Gold). Since 2026-11-30 (back to the 11-28 rule): unblocked attack damage
 /// you take is reduced by your Ring count. Since 2026-12-03, you lose as many Rings as the damage they prevented (instead of
-/// being divided by 10 when damage got through), with the <see cref="RingScatter"/> visual for the lost ones. Other damage (HP loss, powers, your own) isn't affected. With <see cref="SuperFormPower"/>, that protection can
+/// being divided by 10 when damage got through), with the <see cref="RingScatter"/> visual for the lost ones. Since 2026-12-08,
+/// all damage from Emerald Challenges (Cyan, Grey: <see cref="ChallengeDamage"/>) is also reduced, Unblockable or not. Other damage (HP loss, powers, your own) isn't affected. With <see cref="SuperFormPower"/>, that protection can
 /// be turned off and back on from the Emerald wheel; without it, it's always on.
 /// Rings only last for the fight: whatever is left when a fight is won becomes Gold (<see cref="RingsToGoldSingleton"/>).
 /// Since 2026-11-30 they're only gained in the Act 4 Architect fight: his starting Rings, damaging him, and the Chaos
@@ -57,10 +58,22 @@ public sealed class Rings : ShionTheBruiserPower
         await PowerCmd.Apply<Rings>(choiceContext, creature, amount, creature, null);
     }
 
+    /// <summary>Creatures taking Emerald Challenge damage right now (<see cref="ChallengeDamage"/>).</summary>
+    private static readonly HashSet<Creature> ChallengeTargets = [];
+
+    /// <summary>Deals an Emerald Challenge's damage to <paramref name="target"/>: Rings reduce it like attack damage.</summary>
+    public static async Task<T> ChallengeDamage<T>(Creature target, Func<Task<T>> damage)
+    {
+        var added = ChallengeTargets.Add(target);
+        try { return await damage(); }
+        finally { if (added) ChallengeTargets.Remove(target); }
+    }
+
     // Only called by real damage (not by previews), so tracking the hit here is safe
     public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
     {
-        if (target != Owner || amount <= 0 || dealer == Owner || !props.IsPoweredAttack() || !IsProtecting(Owner)) return amount;
+        if (target != Owner || amount <= 0 || dealer == Owner || !IsProtecting(Owner)) return amount;
+        if (!props.IsPoweredAttack() && !ChallengeTargets.Contains(target)) return amount;
 
         var available = Amount - _pendingLoss;
         if (available <= 0) return amount;
