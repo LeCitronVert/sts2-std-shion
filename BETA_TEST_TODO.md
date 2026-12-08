@@ -3265,3 +3265,23 @@ Changes
 - The relics are renamed classes/IDs (old STRIFE_SHRINE_* IDs and loc are gone); an Act 4 run saved with an old one won't find it.
 - Art: the front box with its rings cut from the screenshot (the back box and blue background removed), the chao's head down to its mask, the saw as given.
 
+
+## 60. Finale polish, Architect damage score, ending in run history, Cosmo fixes (2026-12-08)
+
+Finale
+- [ ] The characters arrive faster for the final blast (shorter slide in, shorter gap between each).
+- [ ] Ironclad's final lunge uses his heavy attack animation (no more "Can not find animation: heavy_attack" in the log).
+- [ ] Fry: White gives the Architect a shadowy purple aura (no clock icon) and still slows him down. Noire's aura is darker, with the sweat shake.
+- [ ] The Architect plays his hurt animation on every hit of every attack.
+- [ ] Damage numbers and hit sparks look like the base Act 3 Architect cutscene.
+- [ ] After a won Act 4 run, the game over score and the "Damage to the Architect" stats (progress and character stats) show the finale's total damage.
+
+Ending
+- [ ] After the white fade, the rewards screen is skipped and you land in Cosmo's dream (no rewards screen on top of her room).
+- [ ] Cosmo: Aggressive and Pacific answers both make her reply, then Proceed shows and works (same for Home).
+- [ ] Run history: a won Act 4 run shows the ending line of the answer you picked (like the victory screen), in quotes, with the Architect damage line still below. Older runs and other wins keep the game's line.
+
+**Decisions I made**
+- The score of a won Act 4 run is replaced by the finale's damage (the game uses the score as "damage to the Architect").
+- The rewards screen is skipped by pressing its real Proceed button when it opens (it opened after the transition before and sat on top of Cosmo's room). If it never opens within 15s, you're marked ready anyway.
+- Cosmo softlock: her reply was added and scrolled to in the same frame, before it and the Proceed button were laid out, so they ended up just below the visible area. They now wait for layout like the game's own dialogue setup.

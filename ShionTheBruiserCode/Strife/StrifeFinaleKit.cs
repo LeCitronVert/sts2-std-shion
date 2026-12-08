@@ -114,7 +114,8 @@ internal sealed class FinaleActor
     }
 
     /// <summary>
-    /// Plays an animation by its own name (Spine: "heavy_attack"; sprites: "energy"), then back to idle. For the ones
+    /// Plays an animation by its own name (Spine: "attack_heavy"; sprites: "energy"), or for a player's own creature
+    /// its animator trigger (<paramref name="spriteTrigger"/>: "heavyAttack", "Energy"), then back to idle. For the ones
     /// the usual triggers don't cover.
     /// </summary>
     public void PlayNamed(string name, string? spriteTrigger = null)
@@ -122,15 +123,17 @@ internal sealed class FinaleActor
         if (!IsValid) return;
         try
         {
-            if (Visuals.SpineBody is { } spine)
-            {
-                SafeSpine(spine, name);
-                spine.GetAnimationState().AddAnimation("idle_loop");
-                return;
-            }
+            // A player's own creature: through its animator (its trigger), so the state machine doesn't fight it
             if (!Spawned && spriteTrigger != null && Player?.Creature.GetCreatureNode() is { } node)
             {
                 node.SetAnimationTrigger(spriteTrigger);
+                return;
+            }
+            if (Visuals.SpineBody is { } spine)
+            {
+                if (!spine.HasAnimation(name)) name = "attack";
+                SafeSpine(spine, name);
+                spine.GetAnimationState().AddAnimation("idle_loop");
                 return;
             }
             CustomAnimation.PlayCustomAnimation(Visuals, spriteTrigger ?? name, name);
@@ -147,7 +150,11 @@ internal sealed class FinaleActor
     /// <summary>Sets a Spine animation, ignoring skeletons that don't have it.</summary>
     public static void SafeSpine(MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaSprite spine, string name, bool loop = false)
     {
-        try { spine.GetAnimationState().SetAnimation(name, loop); }
+        try
+        {
+            if (!spine.HasAnimation(name)) return;
+            spine.GetAnimationState().SetAnimation(name, loop);
+        }
         catch (Exception) { /* no such animation */ }
     }
 
@@ -308,7 +315,10 @@ internal static class FinaleFx
     /// <summary>A finale wait: game time (slow motion stretches it), not cut short by the fight ending.</summary>
     public static Task W(float seconds) => Cmd.Wait(seconds, ignoreCombatEnd: true);
 
-    /// <summary>One hit on the Architect: its damage number, a spark, a hit effect and his flinch.</summary>
+    /// <summary>
+    /// One hit on the Architect, like the base game's Act 3 cutscene: the damage number over him (its usual spot), a spark,
+    /// a hit effect, and his hurt animation, restarted on every hit.
+    /// </summary>
     public static void Hit(FinaleContext ctx, FinaleHits hits, string? vfx = "vfx/vfx_attack_blunt", Color? splash = null,
         bool big = false, Vector2? at = null)
     {
@@ -317,13 +327,29 @@ internal static class FinaleFx
         var architect = ctx.ArchitectCreature;
         var container = NCombatRoom.Instance?.CombatVfxContainer;
         if (container == null) return;
-        var numberAt = at ?? ctx.ArchitectCenter + new Vector2((float)(ctx.Cosmetic.NextDouble() - 0.5) * 80f, (float)(ctx.Cosmetic.NextDouble() - 0.5) * 80f);
-        container.AddChildSafely(NDamageNumVfx.Create(numberAt, damage));
+        container.AddChildSafely(NDamageNumVfx.Create(architect, damage, requireInteractable: false));
         container.AddChildSafely(NHitSparkVfx.Create(architect, requireInteractable: false));
         if (vfx != null) VfxCmd.PlayOnCreatureCenter(architect, vfx);
-        if (splash is { } color) Splash(numberAt, color, big ? 2f : 1f);
-        ctx.ArchitectNode?.SetAnimationTrigger("Hit");
+        if (splash is { } color) Splash(at ?? ctx.ArchitectCenter, color, big ? 2f : 1f);
+        Hurt(ctx);
         NGame.Instance?.ScreenShake(big ? ShakeStrength.Strong : ShakeStrength.Weak, big ? ShakeDuration.Normal : ShakeDuration.Short);
+    }
+
+    /// <summary>His hurt animation from the start (the animator's "Hit" doesn't restart it while it's already playing).</summary>
+    public static void Hurt(FinaleContext ctx)
+    {
+        if (ctx.ArchitectNode is not { } node || !GodotObject.IsInstanceValid(node.Visuals)) return;
+        try
+        {
+            if (node.Visuals.SpineBody is { } spine && spine.HasAnimation("hurt"))
+            {
+                spine.GetAnimationState().SetAnimation("hurt", false);
+                spine.GetAnimationState().AddAnimation("idle_loop", 0f, true);
+                return;
+            }
+        }
+        catch (Exception) { /* fall back to the trigger */ }
+        node.SetAnimationTrigger("Hit");
     }
 
     /// <summary>Shows whatever damage a finale attack didn't hand out (so the total is always exact).</summary>

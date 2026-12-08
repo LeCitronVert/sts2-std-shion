@@ -101,7 +101,7 @@ internal static class StrifeFinaleAttacks
         var away = ctx.InFrontOfArchitect(actor, 0.9f);
         actor.MoveTo(away, 0.15f);
         await W(0.15f);
-        actor.PlayNamed("heavy_attack", "Attack");
+        actor.PlayNamed("attack_heavy", "heavyAttack");
         actor.JumpTo(ctx.InFrontOfArchitect(actor, 0.35f), 0.3f, 220f);
         await W(0.2f);
         // Time slows for .75s...
@@ -711,13 +711,13 @@ internal static class StrifeFinaleAttacks
         var ownBlade = false;
         try
         {
-            // White: slowed, a clock over him
+            // White: slowed, a shadowy purple aura around him
             await Valkyr(ValkyrVisuals.Valkyr.White, ctx, actor);
             if (architectNode != null) CreatureLook.SetSpeed(architectNode, "strife_finale", 0.3f);
-            if (Clock(ctx) is { } clock) extras.Add(clock);
+            if (Aura(ctx, new Color(0.38f, 0.1f, 0.55f), 0.75f, shake: false) is { } slowAura) extras.Add(slowAura);
             // Noire: a shadowy, frail aura and sweat
             await Valkyr(ValkyrVisuals.Valkyr.Noire, ctx, actor);
-            if (DarkAura(ctx) is { } aura) extras.Add(aura);
+            if (Aura(ctx, new Color(0.12f, 0.02f, 0.2f), 0.9f, shake: true) is { } aura) extras.Add(aura);
             if (Sweat(ctx) is { } sweat) extras.Add(sweat);
             // Yellow and Red: carpet bombing
             await Valkyr(ValkyrVisuals.Valkyr.Yellow, ctx, actor);
@@ -852,74 +852,33 @@ internal static class StrifeFinaleAttacks
         await W(0.32f);
     }
 
-    /// <summary>A semi-transparent clock face over the Architect, its hands turning slowly.</summary>
-    private static Node2D? Clock(FinaleContext ctx)
-    {
-        if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return null;
-        var radius = Math.Min(ctx.ArchitectBounds.Size.X, ctx.ArchitectBounds.Size.Y) * 0.45f;
-        var clock = new Node2D { Modulate = new Color(1f, 1f, 1f, 0f) };
-        var dial = new Polygon2D { Color = new Color(0.9f, 0.95f, 1f, 0.25f) };
-        var face = new Line2D { Width = 8f, DefaultColor = new Color(1f, 1f, 1f, 0.7f), Closed = true };
-        var points = new Vector2[48];
-        for (var i = 0; i < 48; i++)
-        {
-            var a = Mathf.Tau * i / 48f;
-            points[i] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
-            face.AddPoint(points[i]);
-        }
-        dial.Polygon = points;
-        clock.AddChild(dial);
-        clock.AddChild(face);
-        for (var i = 0; i < 12; i++)
-        {
-            var a = Mathf.Tau * i / 12f;
-            var tick = new Line2D { Width = 5f, DefaultColor = new Color(1f, 1f, 1f, 0.7f) };
-            tick.AddPoint(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius * 0.85f);
-            tick.AddPoint(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius * 0.95f);
-            clock.AddChild(tick);
-        }
-        var minute = new Line2D { Width = 6f, DefaultColor = new Color(1f, 1f, 1f, 0.8f) };
-        minute.AddPoint(Vector2.Zero);
-        minute.AddPoint(new Vector2(0f, -radius * 0.8f));
-        var hour = new Line2D { Width = 8f, DefaultColor = new Color(1f, 1f, 1f, 0.8f) };
-        hour.AddPoint(Vector2.Zero);
-        hour.AddPoint(new Vector2(0f, -radius * 0.5f));
-        clock.AddChild(minute);
-        clock.AddChild(hour);
-        container.AddChild(clock);
-        clock.GlobalPosition = ctx.ArchitectCenter;
-        clock.CreateTween().TweenProperty(clock, "modulate:a", 1f, 0.2f);
-        minute.CreateTween().SetLoops().TweenProperty(minute, "rotation", Mathf.Tau, 6f).AsRelative();
-        hour.CreateTween().SetLoops().TweenProperty(hour, "rotation", Mathf.Tau, 72f).AsRelative();
-        return clock;
-    }
-
-    /// <summary>A shadowy, flickering aura behind the Architect (normal blending, so it shows as dark).</summary>
-    private static Node2D? DarkAura(FinaleContext ctx)
+    /// <summary>
+    /// A shadowy, flickering aura behind the Architect (normal blending, so dark colors show). White's is purple; Noire's
+    /// is darker and makes him tremble (frail).
+    /// </summary>
+    private static Node2D? Aura(FinaleContext ctx, Color color, float alpha, bool shake)
     {
         if (NCombatRoom.Instance?.BackCombatVfxContainer is not { } container) return null;
         var size = Math.Max(ctx.ArchitectBounds.Size.X, ctx.ArchitectBounds.Size.Y) * 1.5f;
         var aura = new Sprite2D
         {
             Texture = FinaleFx.Glow,
-            Modulate = new Color(0.12f, 0.02f, 0.2f, 0f),
+            Modulate = new Color(color, 0f),
             Scale = Vector2.One * (size / 128f),
         };
         container.AddChild(aura);
         aura.GlobalPosition = ctx.ArchitectCenter;
-        var fade = aura.CreateTween();
-        fade.TweenProperty(aura, "modulate:a", 0.9f, 0.25f);
+        aura.CreateTween().TweenProperty(aura, "modulate:a", alpha, 0.25f);
         var flicker = aura.CreateTween().SetLoops();
         flicker.TweenProperty(aura, "scale", aura.Scale * 1.12f, 0.35f).SetTrans(Tween.TransitionType.Sine);
         flicker.TweenProperty(aura, "scale", aura.Scale * 0.95f, 0.35f).SetTrans(Tween.TransitionType.Sine);
-        // Frail: he shakes a little
-        if (ArchitectVisuals(ctx) is { } visuals)
+        if (shake && ArchitectVisuals(ctx) is { } visuals)
         {
             var x = visuals.Position.X;
-            var shake = visuals.CreateTween().SetLoops(12);
-            shake.TweenProperty(visuals, "position:x", x + 4f, 0.05f);
-            shake.TweenProperty(visuals, "position:x", x - 4f, 0.05f);
-            shake.Finished += () => { if (GodotObject.IsInstanceValid(visuals)) visuals.Position = new Vector2(x, visuals.Position.Y); };
+            var tremble = visuals.CreateTween().SetLoops(12);
+            tremble.TweenProperty(visuals, "position:x", x + 4f, 0.05f);
+            tremble.TweenProperty(visuals, "position:x", x - 4f, 0.05f);
+            tremble.Finished += () => { if (GodotObject.IsInstanceValid(visuals)) visuals.Position = new Vector2(x, visuals.Position.Y); };
         }
         return aura;
     }

@@ -36,6 +36,8 @@ public static class StrifeScores
         public Dictionary<string, long> Best { get; set; } = new();
         /// <summary>Run start time → damage that run.</summary>
         public Dictionary<string, long> Runs { get; set; } = new();
+        /// <summary>Run start time → the local player's answer to Cosmo (a CosmoEndingChoice name; added 2026-12-08).</summary>
+        public Dictionary<string, string> Endings { get; set; } = new();
     }
 
     private static Data? _data;
@@ -89,6 +91,10 @@ public static class StrifeScores
 
     public static long? RunDamage(long startTime) => Current.Runs.TryGetValue(startTime.ToString(), out var d) ? d : null;
 
+    /// <summary>The local player's answer to Cosmo in that run (null if none was recorded).</summary>
+    public static CosmoEndingChoice? RunEnding(long startTime) =>
+        Current.Endings.TryGetValue(startTime.ToString(), out var e) && Enum.TryParse<CosmoEndingChoice>(e, out var choice) ? choice : null;
+
     /// <summary>All best scores: (character, multiplayer, damage), sorted by character then mode.</summary>
     public static IEnumerable<(CharacterModel Character, bool Multiplayer, long Damage)> AllBest()
     {
@@ -128,6 +134,7 @@ public static class StrifeScores
         var key = Key(me.Character.Id, state.Players.Count > 1);
         if (!data.Best.TryGetValue(key, out var best) || CurrentRunDamage > best) data.Best[key] = CurrentRunDamage;
         data.Runs[startTime.ToString()] = CurrentRunDamage;
+        if (CosmoEnding.ChoiceOf(me) is { } choice) data.Endings[startTime.ToString()] = choice.ToString();
         Save();
     }
 
@@ -197,12 +204,15 @@ public static class StrifeScoresLaunchPatch
     public static void Postfix() => StrifeScores.ResetForNewRun();
 }
 
-/// <summary>Run history: the damage dealt to the Act 4 Architect, under the run's quote.</summary>
+/// <summary>Run history: a won Act 4 run's quote is the ending chosen with Cosmo; the damage dealt to the Architect under it.</summary>
 [HarmonyPatch(typeof(NRunHistory), "LoadDeathQuote")]
 public static class StrifeRunHistoryPatch
 {
     private static readonly AccessTools.FieldRef<NRunHistory, MegaRichTextLabel> QuoteRef =
         AccessTools.FieldRefAccess<NRunHistory, MegaRichTextLabel>("_deathQuoteLabel");
+
+    private static readonly LocString LeftQuote = new("game_over_screen", "ENCOUNTER_QUOTE_LEFT");
+    private static readonly LocString RightQuote = new("game_over_screen", "ENCOUNTER_QUOTE_RIGHT");
 
     [HarmonyPostfix]
     public static void Postfix(NRunHistory __instance, RunHistory history, ModelId characterId)
@@ -210,6 +220,13 @@ public static class StrifeRunHistoryPatch
         if (!StrifeScores.HasDefeatedArchitect || StrifeScores.RunDamage(history.StartTime) is not { } damage) return;
         var label = QuoteRef(__instance);
         if (label == null || !GodotObject.IsInstanceValid(label)) return;
+
+        // A won Act 4 run: its quote is the ending the player chose with Cosmo
+        if (history.Win && StrifeScores.RunEnding(history.StartTime) is { } ending)
+        {
+            var character = MegaCrit.Sts2.Core.Saves.SaveUtil.CharacterOrDeprecated(characterId);
+            label.Text = LeftQuote.GetRawText() + CosmoEnding.EndingLine(character, ending) + RightQuote.GetRawText();
+        }
 
         var line = new LocString(StrifeScores.Table, "SHIONTHEBRUISER-STRIFE_SCORES.run_history");
         line.Add("Damage", damage);
@@ -257,5 +274,22 @@ public static class StrifeGameOverPatch
                 confetti.Call("play");
             };
         }
+    }
+}
+
+/// <summary>
+/// A won Act 4 run's score is the damage dealt to the Architect (what the finale's numbers add up to), like the base
+/// game's Act 3 cutscene shows its score as his damage: the game adds it to "damage dealt to the Architect" (profile and
+/// Steam stat) and shows it on the game over screen.
+/// </summary>
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Runs.ScoreUtility), nameof(MegaCrit.Sts2.Core.Runs.ScoreUtility.CalculateScore),
+    [typeof(SerializableRun), typeof(bool)])]
+public static class StrifeScoreIsArchitectDamagePatch
+{
+    [HarmonyPostfix]
+    public static void Postfix(SerializableRun run, bool won, ref int __result)
+    {
+        if (!won || StrifeScores.RunDamage(run.StartTime) is not { } damage || damage <= 0) return;
+        __result = (int)Math.Min(damage, int.MaxValue);
     }
 }

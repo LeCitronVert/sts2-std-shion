@@ -8,6 +8,8 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
@@ -36,7 +38,9 @@ public static class StrifeFinale
     private const float CircleRadius = 330f;
     private const float GatherTime = 0.6f;
     private const float SpinTime = 2.6f;
-    private const float ArriveTime = 0.35f;
+    private const float ArriveTime = 0.2f;
+    /// <summary>Between one card leaving for the circle and the next character showing up.</summary>
+    private const float ArrivalGap = 0.35f;
 
     private static readonly IReadOnlyList<string> AncientSfx =
     [
@@ -92,7 +96,7 @@ public static class StrifeFinale
                     cards.Add(node);
                     FlyToCircle(node, center, index++, slots);
                 }
-                await FinaleFx.W(GatherTime + 0.15f);
+                await FinaleFx.W(ArrivalGap);
             }
             await FinaleFx.W(0.3f);
 
@@ -167,19 +171,27 @@ public static class StrifeFinale
             Playing = false;
         }
 
+        // Before his defeat: the rewards screen may open while it's being processed
+        if (!TestMode.IsOn) SkipRewardsPending = true;
         await architect.DefeatByFinale();
         await SkipRewards();
     }
 
+    /// <summary>Set once the finale's fight is won: its rewards screen proceeds by itself (<see cref="StrifeFinaleSkipRewardsPatch"/>).</summary>
+    internal static bool SkipRewardsPending { get; set; }
+
     /// <summary>
-    /// Under the white, the fight's rewards screen and its "Proceed" are skipped: once the fight is over, the local
-    /// player is ready for the next act, like that Proceed would do, so Cosmo's ending comes right after.
+    /// Under the white, the fight's rewards screen and its "Proceed" are skipped: when the rewards screen opens (once the
+    /// fight has fully ended), its Proceed is pressed for the player, so Cosmo's ending comes right after. If it never
+    /// opens, the player is marked ready like that Proceed would do.
     /// </summary>
     private static async Task SkipRewards()
     {
         if (TestMode.IsOn) return;
-        for (var i = 0; i < 100 && CombatManager.Instance.IsInProgress; i++) await FinaleFx.W(0.1f);
-        await FinaleFx.W(0.3f);
+        for (var i = 0; i < 150 && SkipRewardsPending; i++) await FinaleFx.W(0.1f);
+        if (!SkipRewardsPending) return;
+        SkipRewardsPending = false;
+        MainFile.Logger.Warn("[Strife] Finale: no rewards screen to skip, marking the player ready directly");
         RunManager.Instance.ActChangeSynchronizer.SetLocalPlayerReady();
     }
 
@@ -301,5 +313,35 @@ public static class StrifeFinale
         }
         shares[^1] = Math.Max(0, total - given);
         return shares;
+    }
+}
+
+/// <summary>The Architect finale's rewards screen (under the white): its Proceed is pressed right away. See <see cref="StrifeFinale"/>.</summary>
+[HarmonyLib.HarmonyPatch(typeof(NRewardsScreen), nameof(NRewardsScreen.ShowScreen))]
+public static class StrifeFinaleSkipRewardsPatch
+{
+    private static readonly HarmonyLib.AccessTools.FieldRef<NRewardsScreen, NProceedButton> ProceedRef =
+        HarmonyLib.AccessTools.FieldRefAccess<NRewardsScreen, NProceedButton>("_proceedButton");
+
+    private static readonly System.Reflection.MethodInfo Proceed =
+        HarmonyLib.AccessTools.Method(typeof(NRewardsScreen), "OnProceedButtonPressed");
+
+    [HarmonyLib.HarmonyPostfix]
+    public static void Postfix(NRewardsScreen __result, bool isTerminal)
+    {
+        if (!StrifeFinale.SkipRewardsPending || !isTerminal || __result == null) return;
+        StrifeFinale.SkipRewardsPending = false;
+        var screen = __result;
+        // Once it's set up (its Proceed connected), as if the player had clicked it
+        screen.GetTree().CreateTimer(0.3).Timeout += () =>
+        {
+            if (!GodotObject.IsInstanceValid(screen)) return;
+            try { Proceed.Invoke(screen, [ProceedRef(screen)]); }
+            catch (Exception e)
+            {
+                MainFile.Logger.Warn($"[Strife] Finale: couldn't skip the rewards screen: {e.Message}");
+                RunManager.Instance.ActChangeSynchronizer.SetLocalPlayerReady();
+            }
+        };
     }
 }

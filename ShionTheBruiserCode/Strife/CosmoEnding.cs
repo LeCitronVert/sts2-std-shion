@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Ancients;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
@@ -212,10 +213,15 @@ public sealed class CosmoEnding : CustomAncientModel
     /// <summary>The victory screen's line for that player's answer.</summary>
     public static string VictoryLine(Player player)
     {
-        var choice = ChoiceOf(player) ?? CosmoEndingChoice.Pacific;
+        return EndingLine(player.Character, ChoiceOf(player) ?? CosmoEndingChoice.Pacific);
+    }
+
+    /// <summary>The ending line for that character and answer (victory screen, run history).</summary>
+    public static string EndingLine(CharacterModel character, CosmoEndingChoice choice)
+    {
         var line = new LocString(StrifeScores.Table, $"SHIONTHEBRUISER-STRIFE_VICTORY.ending.{choice.ToString().ToUpperInvariant()}");
-        line.Add("ClassName", StrifeDialogueEvent.ClassName(player.Character));
-        line.Add("FirstName", player.Character.TitleObject.GetFormattedText());
+        line.Add("ClassName", StrifeDialogueEvent.ClassName(character));
+        line.Add("FirstName", character.TitleObject.GetFormattedText());
         return line.GetFormattedText();
     }
 }
@@ -257,13 +263,39 @@ public static class CosmoEndingReactionPatch
         try
         {
             layout.SetDialogue([new AncientDialogueLine("") { LineText = reaction, Speaker = AncientDialogueSpeaker.Ancient }]);
-            SetLineAndAnimate(layout, 0);
+            TaskHelper.RunSafely(ShowAfterLayout(layout));
         }
         catch (Exception ex)
         {
             MainFile.Logger.Error($"Could not show Cosmo's reaction: {ex}");
         }
     }
+
+    /// <summary>
+    /// Like the layout's own OnSetupComplete: the new line and the Proceed button must be laid out before scrolling to
+    /// them, else their sizes read 0 and the content scrolls just below the visible area (no answer, no Proceed).
+    /// </summary>
+    private static async Task ShowAfterLayout(NAncientEventLayout layout)
+    {
+        if (!GodotObject.IsInstanceValid(layout) || !layout.IsInsideTree()) return;
+        var tree = layout.GetTree();
+        for (var i = 0; i < 2; i++) await layout.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        if (!GodotObject.IsInstanceValid(layout)) return;
+        DialogueContainer(layout).ResetSize();
+        OptionsContainer(layout).ResetSize();
+        Content(layout).ResetSize();
+        await layout.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        if (!GodotObject.IsInstanceValid(layout)) return;
+        SetLineAndAnimate(layout, 0);
+    }
+
+    private static readonly AccessTools.FieldRef<NAncientEventLayout, VBoxContainer> DialogueContainer =
+        AccessTools.FieldRefAccess<NAncientEventLayout, VBoxContainer>("_dialogueContainer");
+    private static readonly AccessTools.FieldRef<NAncientEventLayout, VBoxContainer> Content =
+        AccessTools.FieldRefAccess<NAncientEventLayout, VBoxContainer>("_content");
+    private static readonly AccessTools.FieldRef<NEventLayout, VBoxContainer> OptionsContainerField =
+        AccessTools.FieldRefAccess<NEventLayout, VBoxContainer>("_optionsContainer");
+    private static VBoxContainer OptionsContainer(NAncientEventLayout layout) => OptionsContainerField(layout);
 }
 
 /// <summary>
