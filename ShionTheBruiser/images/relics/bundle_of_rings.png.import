@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhm5soqfdubss"
-path="res://.godot/imported/strife_shrine_rings_outline.png-cbd3617b8e23d653e305e650470ad0fa.ctex"
+uid="uid://ka1qhbqyda2q"
+path="res://.godot/imported/bundle_of_rings.png-ac53a786d5f39301dd10f1d76c4d8b0b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ShionTheBruiser/images/relics/strife_shrine_rings_outline.png"
-dest_files=["res://.godot/imported/strife_shrine_rings_outline.png-cbd3617b8e23d653e305e650470ad0fa.ctex"]
+source_file="res://ShionTheBruiser/images/relics/bundle_of_rings.png"
+dest_files=["res://.godot/imported/bundle_of_rings.png-ac53a786d5f39301dd10f1d76c4d8b0b.ctex"]
 
 [params]
 

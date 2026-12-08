@@ -15,7 +15,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// Act 4's first node, shown on the map as a shadowed Grey "Chaos Emeralds" relic.
 /// Fully heals the player (Ascension doesn't reduce it, unlike other Ancients), then offers 3 choices
 /// (<see cref="StrifeShrineOption"/>): 50 Rings at the start of the next fight, an upgraded Rare card, or a Rare relic and
-/// Rare potions. No dialogue.
+/// Rare potions. "Seven Miraculous Gems"; one random line per visit.
 /// </summary>
 public class StrifeShrine : CustomAncientModel
 {
@@ -27,9 +27,9 @@ public class StrifeShrine : CustomAncientModel
 
     private static IReadOnlyList<RelicModel> Options =>
     [
-        ModelDb.Relic<StrifeShrineRings>(),
-        ModelDb.Relic<StrifeShrineCard>(),
-        ModelDb.Relic<StrifeShrineRelic>(),
+        ModelDb.Relic<BundleOfRings>(),
+        ModelDb.Relic<GiftFromTheChaoGarden>(),
+        ModelDb.Relic<CommandersStash>(),
     ];
 
     protected override OptionPools MakeOptionPools => new(MakePool(Options.ToArray()));
@@ -46,23 +46,27 @@ public class StrifeShrine : CustomAncientModel
     public override Color ButtonColor => new(0.08f, 0.07f, 0.1f, 0.6f);
 
     /// <summary>
-    /// No dialogue, but the game needs one to pick (NEventRoom.SetupLayout throws on null and the room hangs):
-    /// one repeating dialogue with no lines, so the options show right away.
+    /// One random line every visit (no first-visit dialogue): a narration line for most characters (talk.ANY), or a line
+    /// of their own for Shion and Seels (who never get the narration ones: <see cref="AnyCharacterDialogueBlacklist"/>).
+    /// "You come to your senses..." is in the ANY pool twice: half the time it's that one, otherwise one of the two
+    /// "revived" lines. (talk.firstVisitEver exists for the loc check but is never used.)
     /// </summary>
-    protected override AncientDialogueSet DefineDialogues() => new()
+    protected override AncientDialogueSet DefineDialogues()
     {
-        FirstVisitEverDialogue = null,
-        CharacterDialogues = new Dictionary<string, IReadOnlyList<AncientDialogue>>(),
-        AgnosticDialogues = [SilentDialogue()],
-    };
-
-    private static AncientDialogue SilentDialogue()
-    {
-        // The constructor requires at least 1 line; its Lines list is a List, emptied here
-        var dialogue = new AncientDialogue("") { IsRepeating = true };
-        ((List<AncientDialogueLine>)dialogue.Lines).Clear();
-        return dialogue;
+        var set = base.DefineDialogues();
+        return new AncientDialogueSet
+        {
+            FirstVisitEverDialogue = null,
+            CharacterDialogues = set.CharacterDialogues,
+            AgnosticDialogues = set.AgnosticDialogues,
+        };
     }
+
+    public override IEnumerable<CharacterModel> AnyCharacterDialogueBlacklist =>
+    [
+        ModelDb.Character<Character.ShionTheBruiser>(),
+        ModelDb.Character<Character.SeelsTheReckless>(),
+    ];
 
     protected override IReadOnlyList<EventOption> GenerateInitialOptions() =>
         Options.Select(relic => ShrineOption(relic.ToMutable())).ToList();

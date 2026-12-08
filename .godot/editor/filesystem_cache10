@@ -1,13 +1,13 @@
 63f7b34db8d8cdea90c76aacccf841ec
 ::res://::1796734130
-BETA_TEST_TODO.md::TextFile::-1::1796735618::0::1::::<><><>0<>0<><>::
+BETA_TEST_TODO.md::TextFile::-1::1796736367::0::1::::<><><>0<>0<><>::
 export_presets.cfg::TextFile::-1::1781940056::0::1::::<><><>0<>0<><>::
 README.md::TextFile::-1::1796215760::0::1::::<><><>0<>0<><>::
 ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
 ::res://bin/::1781941777
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1796735629
+::res://bin/ExportRelease/net9.0/publish/::1796736384
 ShionTheBruiser.deps.json::JSON::-1::1796734023::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
@@ -1540,7 +1540,7 @@ ventilator_form.png::CompressedTexture2D::4595568079292810832::1785008384::17917
 vigor_next_turn.png::CompressedTexture2D::3421467839044238917::1793720169::1793722067::1::::<><><>0<>0<>ff5e0791ca4f51e443fa10ebc9d61cdf<>res://.godot/imported/vigor_next_turn.png-a3879660a2872bb3d61a4858211298bd.ctex::
 volatile_form.png::CompressedTexture2D::2568463014281831283::1785179680::1791703503::1::::<><><>0<>0<>c01d753841669b29fd58dd223a14d7bc<>res://.godot/imported/volatile_form.png-49ca490b3415351783e20617236e9654.ctex::
 whimsical_power.png::CompressedTexture2D::7671611773117601207::1796218541::1796219593::1::::<><><>0<>0<>24595837197e2765e87a9b772555dda5<>res://.godot/imported/whimsical_power.png-67ffa8efabe1bd357c62982aa1108c57.ctex::
-::res://ShionTheBruiser/images/relics/::1796532604
+::res://ShionTheBruiser/images/relics/::1796736190
 abby_the_absol.png::CompressedTexture2D::5034260069155796017::1783433157::1783433520::1::::<><><>0<>0<>69768f4f15f1297a7274eed151433967<>res://.godot/imported/abby_the_absol.png-f1eec3908a9916334aa555e4cbebbf64.ctex::
 abby_the_absol_outline.png::CompressedTexture2D::7850669774298529716::1783433197::1783942299::1::::<><><>0<>0<>ea005aa64ef5522cefb08a1cdf1ac5fa<>res://.godot/imported/abby_the_absol_outline.png-13b8a9e97b2b8a0dd530a85301b33d35.ctex::
 abby_the_mega_absol.png::CompressedTexture2D::5238602467031510578::1796466674::1796466793::1::::<><><>0<>0<>2d1b99a0946529340017b4a4ddde2ec4<>res://.godot/imported/abby_the_mega_absol.png-6bf7dd82b734d0c6e4d2e1ea09b161cf.ctex::
@@ -1551,12 +1551,16 @@ battle_gloves.png::CompressedTexture2D::8127300917794805156::1783942075::1783942
 battle_gloves_outline.png::CompressedTexture2D::8013849599520224011::1783942075::1783942299::1::::<><><>0<>0<>04b62a13214f71085c43516a2d2fc46c<>res://.godot/imported/battle_gloves_outline.png-4e148bf646e2c1dde7658cc33be93401.ctex::
 battle_rags.png::CompressedTexture2D::8599245790573680483::1782984197::1782984247::1::::<><><>0<>0<>840a6aed791cafac7f851e2619cecaaa<>res://.godot/imported/battle_rags.png-07eae6ac6da80cdc6fd29993e4a5903b.ctex::
 battle_rags_outline.png::CompressedTexture2D::3714662313182338659::1796473899::1796474179::1::::<><><>0<>0<>45a97a53244d14c225a26a6c23cc2e75<>res://.godot/imported/battle_rags_outline.png-6ba385509ba14de4e73fc3c61d0f1350.ctex::
+bundle_of_rings.png::CompressedTexture2D::703496020862143358::1796736163::1796736388::1::::<><><>0<>0<>b169a4f0de91374a1424e347c7c395ec<>res://.godot/imported/bundle_of_rings.png-ac53a786d5f39301dd10f1d76c4d8b0b.ctex::
+bundle_of_rings_outline.png::CompressedTexture2D::7175147978075626923::1796736163::1796736387::1::::<><><>0<>0<>e10c58aacb87d91ade01857e60676137<>res://.godot/imported/bundle_of_rings_outline.png-77b983ffb31a09501fd117fa17a7b352.ctex::
 champagne.png::CompressedTexture2D::7010932163935137477::1796478544::1796532604::1::::<><><>0<>0<>4db554b6e70293f3c5f46eae120347e2<>res://.godot/imported/champagne.png-f590a344751d54477c41aec53d4e9071.ctex::
 champagne_outline.png::CompressedTexture2D::869960513995025764::1796478544::1796532604::1::::<><><>0<>0<>9047b1e7e6f5d7bc1be431b7fa5b9d37<>res://.godot/imported/champagne_outline.png-2db220a09792ae74288ba42f55d7998a.ctex::
 chao_eggshell.png::CompressedTexture2D::4467905056121880990::1796473649::1796474179::1::::<><><>0<>0<>7f1592b3c533c9fb5baefdc5fd1c8f27<>res://.godot/imported/chao_eggshell.png-46b0196f8f56971f49ac3b9dafd1e61a.ctex::
 chao_eggshell_outline.png::CompressedTexture2D::3341046681644912641::1796473649::1796474179::1::::<><><>0<>0<>f6095978cdebe2346e537e5ebe960d34<>res://.godot/imported/chao_eggshell_outline.png-27add320ffabff0ad643b46e89c6a1b7.ctex::
 choice_band.png::CompressedTexture2D::210959734175426327::1796473649::1796474179::1::::<><><>0<>0<>b37b9cc0c8cd058d514d0aebd668ee9a<>res://.godot/imported/choice_band.png-e52319bfff1d8f9bec218ce41a85dd75.ctex::
 choice_band_outline.png::CompressedTexture2D::48688025293951012::1796473649::1796474179::1::::<><><>0<>0<>23b69bb8b3ed944a56d7b111c9d843ba<>res://.godot/imported/choice_band_outline.png-c873eab84147d0610d2343556d6b8b01.ctex::
+commanders_stash.png::CompressedTexture2D::409706523201271040::1796736163::1796736387::1::::<><><>0<>0<>7daaf16c0a0ce6703465faf9c393ff4c<>res://.godot/imported/commanders_stash.png-fc24e7574b1ca45223ab6c7eea4fe95a.ctex::
+commanders_stash_outline.png::CompressedTexture2D::7756846148561870007::1796736163::1796736387::1::::<><><>0<>0<>2808c4a926772500722661c4a8a41f37<>res://.godot/imported/commanders_stash_outline.png-c82566804d506d8133beae6e86e4f3ae.ctex::
 commander_cap.png::CompressedTexture2D::3606452880308214455::1796473649::1796474179::1::::<><><>0<>0<>a2c962d19dccca0cfec1173eef1f9052<>res://.godot/imported/commander_cap.png-ed553391f39fdf28dba498ac1eaf9349.ctex::
 commander_cap_outline.png::CompressedTexture2D::7487154235575234038::1796473649::1796474179::1::::<><><>0<>0<>7a2ea957f6074bd160b1e2449a122ee1<>res://.godot/imported/commander_cap_outline.png-5bfe29c31acdea0bae300f1b8a524f54.ctex::
 creative_flow.png::CompressedTexture2D::6733980215880404770::1784960418::1791703503::1::::<><><>0<>0<>6b89ff69431d70417f187faacfc03fd9<>res://.godot/imported/creative_flow.png-34b9e1c8423a37995ebf7ea29064524e.ctex::
@@ -1571,6 +1575,8 @@ genies_advice.png::CompressedTexture2D::4549086553290247840::1796478544::1796532
 genies_advice_outline.png::CompressedTexture2D::8557356824066001925::1796478544::1796532604::1::::<><><>0<>0<>89277b062e9a9342ef835b844d5dd1b5<>res://.godot/imported/genies_advice_outline.png-f5d0fb66822ceb475f712f9401a6b8f9.ctex::
 gentildonnas_challenge.png::CompressedTexture2D::6107120067245528475::1796466674::1796466793::1::::<><><>0<>0<>7887da9e58832e88fbf5f459792a3110<>res://.godot/imported/gentildonnas_challenge.png-b109e2655be97f1203a03a5ca62c3065.ctex::
 gentildonnas_challenge_outline.png::CompressedTexture2D::3213093501395695477::1796473899::1796474179::1::::<><><>0<>0<>4402567ae826b5ccc5b08fcf4cb770ac<>res://.godot/imported/gentildonnas_challenge_outline.png-d2ec26d88a90e647c5754fe43842e115.ctex::
+gift_from_the_chao_garden.png::CompressedTexture2D::6726013422574745357::1796736163::1796736388::1::::<><><>0<>0<>4add85c375609dc809765858f546ada8<>res://.godot/imported/gift_from_the_chao_garden.png-f81e602357ab9d91d57da1e49bec7acb.ctex::
+gift_from_the_chao_garden_outline.png::CompressedTexture2D::7048182621830638850::1796736163::1796736387::1::::<><><>0<>0<>1f301113f84d5f0a02fdf1f9be8fc2f7<>res://.godot/imported/gift_from_the_chao_garden_outline.png-1f7c879b5517a8d3f1806acd01f263c7.ctex::
 grilled_carrot.png::CompressedTexture2D::7328459314345515807::1796473649::1796474179::1::::<><><>0<>0<>de4896589ba0cb5c1e780563cb92b389<>res://.godot/imported/grilled_carrot.png-70827bb66e35d6aa4a20127ecf7a80bd.ctex::
 grilled_carrot_outline.png::CompressedTexture2D::5219093171676083910::1796473649::1796474179::1::::<><><>0<>0<>bb6df6e4ec102f5cad1148785583e334<>res://.godot/imported/grilled_carrot_outline.png-2abfac5c1c8c3ac6cf3c3e12aebbd421.ctex::
 invincibility_monitor.png::CompressedTexture2D::5923948624152612854::1796473649::1796474179::1::::<><><>0<>0<>a067727371062b09849a45a7bf330ccb<>res://.godot/imported/invincibility_monitor.png-0b979379b7a95e2c3053294671225452.ctex::
@@ -1607,7 +1613,6 @@ spikes_gloves.png::CompressedTexture2D::4107148756907596438::1783941983::1783942
 spikes_gloves_outline.png::CompressedTexture2D::6763386074021425815::1783941983::1783942299::1::::<><><>0<>0<>dd09aa252fe1e3e7534feb44231ab5a5<>res://.godot/imported/spikes_gloves_outline.png-9cc3690576a2f35c50c95fdf79de3817.ctex::
 star_rod.png::CompressedTexture2D::6484639262759346235::1794056334::1794056644::1::::<><><>0<>0<>c6e65296579b431ea227fd539c3d6040<>res://.godot/imported/star_rod.png-7213017de0967579a4dd93688a19abc3.ctex::
 star_rod_outline.png::CompressedTexture2D::7788809599130318752::1794056334::1794056644::1::::<><><>0<>0<>0f2455f5a2e73bebcc284dfb501d91b7<>res://.godot/imported/star_rod_outline.png-fbb7ccaeb0f537c7db7b50cb1d71bf6f.ctex::
-strife_shrine_rings_outline.png::CompressedTexture2D::2904369536557073770::1796473899::1796474179::1::::<><><>0<>0<>2cdc2ea3c6a1d09bc142ed930e943304<>res://.godot/imported/strife_shrine_rings_outline.png-cbd3617b8e23d653e305e650470ad0fa.ctex::
 super_form.png::CompressedTexture2D::2489616728676294711::1794316663::1794317003::1::::<><><>0<>0<>c0d1918d21f22b79d2cab61a388f417f<>res://.godot/imported/super_form.png-42afe63c2e8c9a71d8c6ae2c6f0b8620.ctex::
 super_form_outline.png::CompressedTexture2D::5460584400283250391::1796473899::1796474179::1::::<><><>0<>0<>d59f423a58de7ab527e247e455a59b4b<>res://.godot/imported/super_form_outline.png-f7c7c30bd65fc41f4cdbe9af120a26b9.ctex::
 thorn_ring.png::CompressedTexture2D::6131906505665935713::1796473649::1796474179::1::::<><><>0<>0<>6793498addee22e7204cfd42ef49060f<>res://.godot/imported/thorn_ring.png-280942dce53cb52503a1a1ecd069ab4f.ctex::
@@ -1622,7 +1627,7 @@ whimsical_hat.png::CompressedTexture2D::8152372809987116262::1796215208::1796216
 whimsical_hat_outline.png::CompressedTexture2D::6364703254278408093::1796215208::1796216874::1::::<><><>0<>0<>0b43a98ed828d92fd1a521e4b3759834<>res://.godot/imported/whimsical_hat_outline.png-acae36814facdd68cfa7da9d7d4304a2.ctex::
 white_ribbon.png::CompressedTexture2D::3427566236775713480::1796478544::1796532604::1::::<><><>0<>0<>a5d79d390cbf20a46b2ab3a88112a178<>res://.godot/imported/white_ribbon.png-8cec079fb69ffe4e22fe4057247c48e6.ctex::
 white_ribbon_outline.png::CompressedTexture2D::8646418196239643076::1796478544::1796532604::1::::<><><>0<>0<>2900366400944ed9e72123783d4fe52f<>res://.godot/imported/white_ribbon_outline.png-fca1e2f62e6cb31c99f3447e9db03c57.ctex::
-::res://ShionTheBruiser/images/relics/big/::1796532604
+::res://ShionTheBruiser/images/relics/big/::1796736163
 abby_the_absol.png::CompressedTexture2D::1264162702186316830::1783433157::1783433520::1::::<><><>0<>0<>4fafd6d66f0fa9d7a4929675ec79219a<>res://.godot/imported/abby_the_absol.png-81d8797f74bdab8938bed42d9d24bf8a.ctex::
 abby_the_absol_relic.png::CompressedTexture2D::2816334475561906685::1783433197::1783433520::1::::<><><>0<>0<>2e30dd1ab87e8a2757a759f02ad6c9ca<>res://.godot/imported/abby_the_absol_relic.png-d9634ccaa2011c849666189eea3aa5da.ctex::
 abby_the_mega_absol.png::CompressedTexture2D::345885030341153913::1796466674::1796466793::1::::<><><>0<>0<>f840c0cb02c0a4cee54133c4e283e0df<>res://.godot/imported/abby_the_mega_absol.png-48fe56121dba5686154650a870e93e9f.ctex::
@@ -1630,9 +1635,11 @@ apple_sauce.png::CompressedTexture2D::6303795352579568857::1794056594::179405664
 battle_gloves.png::CompressedTexture2D::2003433619039795896::1783942075::1783942299::1::::<><><>0<>0<>aebe679e8d148b5b325da0de7f2789e9<>res://.godot/imported/battle_gloves.png-ac6284ac4a48745a31988915eb0e0424.ctex::
 battle_gloves_outline.png::CompressedTexture2D::4227681514032319098::1783942075::1783942299::1::::<><><>0<>0<>45a27713f3de25490f8d9e06f9238278<>res://.godot/imported/battle_gloves_outline.png-520d96d1aa174747d113d31c677955c5.ctex::
 battle_rags.png::CompressedTexture2D::5333893269959736663::1782984197::1782984247::1::::<><><>0<>0<>1955eaf255106286442aea6e089b0f4a<>res://.godot/imported/battle_rags.png-393b2230c69ce99cb1740a27d5635ab2.ctex::
+bundle_of_rings.png::CompressedTexture2D::772357805159309159::1796736163::1796736388::1::::<><><>0<>0<>c61259fdc092ea2760d3309ae00ca1b7<>res://.godot/imported/bundle_of_rings.png-d46faf57209197f4743a522ea4913cca.ctex::
 champagne.png::CompressedTexture2D::7715985131714708406::1796478544::1796532604::1::::<><><>0<>0<>d8eee8c7467cdf04e7d266802821654d<>res://.godot/imported/champagne.png-1227a0a8cc927f78e490c18ef82c80d0.ctex::
 chao_eggshell.png::CompressedTexture2D::5052066547965206423::1796473649::1796474179::1::::<><><>0<>0<>ab48c76c4036403df8992c109e5fd926<>res://.godot/imported/chao_eggshell.png-4ea6dc332dc48a4fa9d09858dd57acff.ctex::
 choice_band.png::CompressedTexture2D::185619155663050938::1796473649::1796474179::1::::<><><>0<>0<>7e3d3b272290d917d91fbccc6cecf5a5<>res://.godot/imported/choice_band.png-7fbd1f0db12d6b663007e66755e9ae2b.ctex::
+commanders_stash.png::CompressedTexture2D::757549666928954712::1796736163::1796736387::1::::<><><>0<>0<>3686742ce1a73c1599a27715ad79a70f<>res://.godot/imported/commanders_stash.png-446490298ef88b6114ead7d41b85407b.ctex::
 commander_cap.png::CompressedTexture2D::1932773279337704661::1796473649::1796474179::1::::<><><>0<>0<>c67d2b850330c72131179f2d1e47d48b<>res://.godot/imported/commander_cap.png-887ce2af04f3ae0ddecb570f061128ca.ctex::
 creative_flow.png::CompressedTexture2D::8529233829264747423::1784960418::1791703503::1::::<><><>0<>0<>76a32a53a767a3558aecd9350772bf32<>res://.godot/imported/creative_flow.png-771386431f943b97112d79c40a08f34b.ctex::
 creative_flow_outline.png::CompressedTexture2D::1996186863468858386::1785094890::1791703503::1::::<><><>0<>0<>4a40d1b81ac39de4d3744849b4430e16<>res://.godot/imported/creative_flow_outline.png-1f9b52612ef1baea2aabea90185b750d.ctex::
@@ -1643,6 +1650,7 @@ edge_the_chao_outline.png::CompressedTexture2D::5133910716804033413::1783941780:
 evil_waffle.png::CompressedTexture2D::6128090821371876674::1796478544::1796532604::1::::<><><>0<>0<>b30aacac3b40b98e864a40b3e9476848<>res://.godot/imported/evil_waffle.png-722e7e3c4614e1f570ac38bd997e2154.ctex::
 genies_advice.png::CompressedTexture2D::5471128709479229384::1796478544::1796532604::1::::<><><>0<>0<>f048dec66786fc738919715c0989a229<>res://.godot/imported/genies_advice.png-ebeef37db28387694565f4f1f46c6fbb.ctex::
 gentildonnas_challenge.png::CompressedTexture2D::2458541073857964970::1796466674::1796466793::1::::<><><>0<>0<>b6487856879a642f8cb903af65b8af89<>res://.godot/imported/gentildonnas_challenge.png-7685c2a3939aa8dac90e5b8ed8323537.ctex::
+gift_from_the_chao_garden.png::CompressedTexture2D::7129846998277225742::1796736163::1796736388::1::::<><><>0<>0<>f82715303dc85a00b2ac25e66b6559a1<>res://.godot/imported/gift_from_the_chao_garden.png-e4a166fd3c72bbde41d74ef906e0028a.ctex::
 grilled_carrot.png::CompressedTexture2D::7563871272895920497::1796473649::1796474179::1::::<><><>0<>0<>92800929e932ce43763c8ff611b6bab4<>res://.godot/imported/grilled_carrot.png-f5f4c68f626c0c2cfa72d02a79dee716.ctex::
 invincibility_monitor.png::CompressedTexture2D::8127293922199834419::1796473649::1796474179::1::::<><><>0<>0<>cdb0a689243d3de8e4fd77a1e1dc77ba<>res://.godot/imported/invincibility_monitor.png-f29495a7a96527313e489472fbf865ce.ctex::
 juicer.png::CompressedTexture2D::7660437101883600304::1796478544::1796532604::1::::<><><>0<>0<>217983d3d24f7a85fa453606e461271d<>res://.godot/imported/juicer.png-9568063a1c213ffe89c359770b864096.ctex::
@@ -1812,7 +1820,7 @@ yellow.png::CompressedTexture2D::1123197853276748073::1795875442::1795876334::1:
 ::res://ShionTheBruiser/localization/::1781940056
 ::res://ShionTheBruiser/localization/eng/::1796473657
 acts.json::JSON::-1::1794316645::0::1::::<><><>0<>0<><>::
-ancients.json::JSON::-1::1796734788::0::1::::<><><>0<>0<><>::
+ancients.json::JSON::-1::1796736356::0::1::::<><><>0<>0<><>::
 cards.json::JSON::-1::1796731333::0::1::::<><><>0<>0<><>::
 card_keywords.json::JSON::-1::1796731333::0::1::::<><><>0<>0<><>::
 card_selection.json::JSON::-1::1793183274::0::1::::<><><>0<>0<><>::
@@ -1828,7 +1836,7 @@ monsters.json::JSON::-1::1796731341::0::1::::<><><>0<>0<><>::
 orbs.json::JSON::-1::1795135848::0::1::::<><><>0<>0<><>::
 potions.json::JSON::-1::1793813903::0::1::::<><><>0<>0<><>::
 powers.json::JSON::-1::1796734762::0::1::::<><><>0<>0<><>::
-relics.json::JSON::-1::1796734762::0::1::::<><><>0<>0<><>::
+relics.json::JSON::-1::1796736185::0::1::::<><><>0<>0<><>::
 rest_site_ui.json::JSON::-1::1796022005::0::1::::<><><>0<>0<><>::
 static_hover_tips.json::JSON::-1::1795954395::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiser/materials/::1793893889
@@ -2930,7 +2938,7 @@ ShionCritSingleton.cs::CSharpScript::3951621572379558951::1795020717::0::1::::<>
 SlalApparenceSingleton.cs::CSharpScript::6424703020693251239::1795785639::0::1::::<><><>0<>0<><>::
 SlalFormShiftSingleton.cs::CSharpScript::4099306422316713328::1796532279::0::1::::<><><>0<>0<><>::
 TeamBlastSingleton.cs::CSharpScript::5790765917409709916::1795020717::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Strife/::1796735337
+::res://ShionTheBruiserCode/Strife/::1796736356
 ArchitectDamageBar.cs::CSharpScript::4986802641182675709::1796731158::0::1::::<><><>0<>0<><>::
 BodyOrbit.cs::CSharpScript::822191477551430028::1796213492::0::1::::<><><>0<>0<><>::
 CosmoEnding.cs::CSharpScript::8958673321941618400::1796734788::0::1::::<><><>0<>0<><>::
@@ -2958,8 +2966,8 @@ StrifePowers.cs::CSharpScript::7421602666621777465::1796730955::0::1::::<><><>0<
 StrifeRun.cs::CSharpScript::7029773787308503780::1796213492::0::1::::<><><>0<>0<><>::
 StrifeScores.cs::CSharpScript::6195433211841160956::1796733512::0::1::::<><><>0<>0<><>::
 StrifeShockwaveVfx.cs::CSharpScript::2144015519625818659::1796731202::0::1::::<><><>0<>0<><>::
-StrifeShrine.cs::CSharpScript::1966910140778160854::1796213492::0::1::::<><><>0<>0<><>::
-StrifeShrineOptions.cs::CSharpScript::6703214049692407879::1796473908::0::1::::<><><>0<>0<><>::
+StrifeShrine.cs::CSharpScript::1966910140778160854::1796736356::0::1::::<><><>0<>0<><>::
+StrifeShrineOptions.cs::CSharpScript::6703214049692407879::1796736185::0::1::::<><><>0<>0<><>::
 StrifeTransition.cs::CSharpScript::7442780205977205097::1796733512::0::1::::<><><>0<>0<><>::
 SuperForm.cs::CSharpScript::4845857576258439275::1796473908::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiserCode/Timeline/::1794068724

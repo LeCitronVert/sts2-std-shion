@@ -9,64 +9,40 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.RelicPools;
+using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
-using MegaCrit.Sts2.Core.Saves.Runs;
 using ShionTheBruiser.ShionTheBruiserCode.Extensions;
 using ShionTheBruiser.ShionTheBruiserCode.Relics;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// The Chaos Emeralds shrine's three choices (<see cref="StrifeShrine"/>), as relics like other Ancients' options.
-/// Names are placeholders from the request ("Placeholder A/B/C").
+/// The Chaos Emeralds shrine's three choices (<see cref="StrifeShrine"/>), as relics like other Ancients' options:
+/// Bundle of Rings, Gift from the Chao Garden, Commander's Stash.
 /// </summary>
 [Pool(typeof(EventRelicPool))]
 public abstract class StrifeShrineOption : ShionTheBruiserRelic
 {
     public override RelicRarity Rarity => RelicRarity.Ancient;
-
-    // Placeholder B/C use the default relic.png, which matches relic_outline.png
-    protected override string PackedIconOutlinePath => "relic_outline.png".RelicImagePath();
 }
 
-/// <summary>Placeholder A: gain 50 Rings at the start of the next fight.</summary>
-public class StrifeShrineRings : StrifeShrineOption
+/// <summary>Bundle of Rings: whenever you play a card, gain 1 Ring.</summary>
+public class BundleOfRings : StrifeShrineOption
 {
-    public override string PackedIconPath => RingVisuals.RingIconPath;
-    protected override string PackedIconOutlinePath => "strife_shrine_rings_outline.png".RelicImagePath();
-    protected override string BigIconPath => RingVisuals.RingIconPath;
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Rings", 50M)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Rings", 1M)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<Rings>()];
 
-    public override bool IsUsedUp => Used;
-
-    private bool _used;
-
-    [SavedProperty]
-    public bool Used
+    public override async Task AfterCardPlayed(PlayerChoiceContext context, CardPlay cardPlay)
     {
-        get => _used;
-        set
-        {
-            AssertMutable();
-            _used = value;
-            if (_used) Status = RelicStatus.Disabled;
-        }
-    }
-
-    public override async Task BeforeCombatStart()
-    {
-        if (Used) return;
-        Used = true;
+        if (cardPlay.Card.Owner != Owner || Owner.Creature.IsDead) return;
         Flash();
-        await Rings.Gain(new ThrowingPlayerChoiceContext(), Owner.Creature, DynamicVars["Rings"].BaseValue);
+        await Rings.Gain(context, Owner.Creature, DynamicVars["Rings"].BaseValue);
     }
 }
 
-/// <summary>Placeholder B: upon pickup, choose 1 of 3 upgraded Rare cards of your character (can be skipped, like a card reward).</summary>
-public class StrifeShrineCard : StrifeShrineOption
+/// <summary>Gift from the Chao Garden: upon pickup, an upgraded Rare card reward (choose 1 of 3 of your character's, or skip).</summary>
+public class GiftFromTheChaoGarden : StrifeShrineOption
 {
     public const int Choices = 3;
 
@@ -97,9 +73,14 @@ public class StrifeShrineCard : StrifeShrineOption
     }
 }
 
-/// <summary>Placeholder C: upon pickup, obtain a random Rare relic and fill your empty potion slots with random Rare potions.</summary>
-public class StrifeShrineRelic : StrifeShrineOption
+/// <summary>
+/// Commander's Stash: upon pickup, obtain a random Rare relic, then brew 5 Rare potions (like Cauldron: a rewards screen of
+/// 5 Rare potions to take, swap or leave).
+/// </summary>
+public class CommandersStash : StrifeShrineOption
 {
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Potions", 5M)];
+
     public override bool HasUponPickupEffect => true;
 
     public override async Task AfterObtained()
@@ -109,10 +90,11 @@ public class StrifeShrineRelic : StrifeShrineOption
         var rarePotions = PotionFactory.GetPotionOptions(Owner).Where(p => p.Rarity == PotionRarity.Rare).OrderBy(p => p.Id).ToList();
         if (rarePotions.Count == 0) return;
         var rng = Owner.PlayerRng.Rewards;
-        var open = Owner.PotionSlots.Count(p => p == null);
-        for (var i = 0; i < open && Owner.HasOpenPotionSlots; i++)
+        List<Reward> rewards = [];
+        for (var i = 0; i < DynamicVars["Potions"].IntValue; i++)
         {
-            await PotionCmd.TryToProcure(rng.NextItem(rarePotions)!.ToMutable(), Owner);
+            rewards.Add(new PotionReward(rng.NextItem(rarePotions)!.ToMutable(), Owner));
         }
+        await RewardsCmd.OfferCustom(Owner, rewards);
     }
 }

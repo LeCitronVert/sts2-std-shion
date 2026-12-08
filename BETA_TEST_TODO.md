@@ -3243,3 +3243,25 @@ Changes
 - Seels' copies are extra spawned Seels drawn as silhouettes, freed right after.
 - The auto-Proceed waits for the fight to end (up to 10s), then marks you ready like the Proceed button.
 
+## 59. Chaos Emeralds shrine: new relic options (2026-12-08)
+
+Setup
+- [ ] Re-export the pck (new images/relics/ + relics/big/ bundle_of_rings, gift_from_the_chao_garden, commanders_stash, with _outline.png; strife_shrine_rings_outline.png removed).
+
+Changes
+- [ ] The Act 4 shrine offers Bundle of Rings, Gift from the Chao Garden and Commander's Stash (Ancient relics, their own icons and flavor text).
+- [ ] Bundle of Rings: whenever you play a card, gain 1 Ring (flashes each time).
+- [ ] Gift from the Chao Garden: on pickup, choose 1 of 3 upgraded Rare cards of your character, or skip.
+- [ ] Commander's Stash: on pickup, a random Rare relic, then a rewards screen with 5 Rare potions (take what fits, swap, or leave the rest).
+
+- [ ] The shrine's banner reads "Chaos Emeralds / Seven Miraculous Gems".
+- [ ] On arrival, one random line before the options. Most characters: a narration line, half the time "You come to your senses, filled with a brand new power.", otherwise "The Emeralds seem to have revived you." or "Wait... didn't you die? And this power...".
+- [ ] Shion: one of her 4 lines instead (the last two in red). Seels: one of his 4 lines. They never get the narration lines.
+
+**Decisions I made**
+- The narration lines are spoken by the shrine (narration format), the Shion/Seels lines by the character. One line each, no Next button: the options follow.
+- "Brew 5 potions" works like Cauldron (a rewards screen), only Rare potions — you chose this.
+- Gift from the Chao Garden keeps the old option's effect (an upgraded Rare card reward of 3).
+- The relics are renamed classes/IDs (old STRIFE_SHRINE_* IDs and loc are gone); an Act 4 run saved with an old one won't find it.
+- Art: the front box with its rings cut from the screenshot (the back box and blue background removed), the chao's head down to its mask, the saw as given.
+
