@@ -822,7 +822,8 @@ internal static class FinaleFx
 /// <summary>
 /// The combat UI hidden for the whole finale: every creature's health bar (with its buffs, and the Architect's Ring bars),
 /// the players' Ring gauges, and the Gunvolt mod's HUD (its nodes are found by name: no dependency on it). The game and
-/// both mods show these again on their own (timers, refreshes), so they're kept hidden every frame until
+/// both mods show these again on their own (timers, refreshes), so they're kept hidden right before every frame is drawn
+/// (after all of those have run, so nothing flashes) until
 /// <see cref="Restore"/> puts back the ones that were showing. Visual only.
 /// </summary>
 internal static class FinaleUi
@@ -832,19 +833,23 @@ internal static class FinaleUi
     private const string RingGaugeName = "StrifeRingGauge";
 
     private static readonly Dictionary<CanvasItem, bool> Hidden = [];
-    private static SceneTree? _tree;
+    private static bool _hooked;
+
+    /// <summary>Whether the finale is hiding the UI (the Ring gauge then stays off on its own).</summary>
+    public static bool Active { get; private set; }
 
     public static void Hide()
     {
         Restore();
-        if (NCombatRoom.Instance is not { } room || room.GetTree() is not { } tree) return;
+        if (NCombatRoom.Instance is not { } room) return;
+        Active = true;
         foreach (var node in room.CreatureNodes.Where(GodotObject.IsInstanceValid))
         {
             if (node.GetNodeOrNull<CanvasItem>("%HealthBar") is { } healthBar) Track(healthBar);
             Collect(node);
         }
-        _tree = tree;
-        _tree.ProcessFrame += KeepHidden;
+        RenderingServer.FramePreDraw += KeepHidden;
+        _hooked = true;
         KeepHidden();
     }
 
@@ -873,8 +878,9 @@ internal static class FinaleUi
 
     public static void Restore()
     {
-        if (_tree != null) _tree.ProcessFrame -= KeepHidden;
-        _tree = null;
+        if (_hooked) RenderingServer.FramePreDraw -= KeepHidden;
+        _hooked = false;
+        Active = false;
         foreach (var (item, wasVisible) in Hidden)
         {
             if (GodotObject.IsInstanceValid(item)) item.Visible = wasVisible;

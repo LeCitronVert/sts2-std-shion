@@ -167,7 +167,8 @@ public sealed class RingGauge
     {
         if (!GodotObject.IsInstanceValid(_node) || !GodotObject.IsInstanceValid(_root)) return;
         var rings = CombatManager.Instance.IsInProgress && _creature.IsAlive ? Rings.Get(_creature) : 0;
-        var shown = CombatManager.Instance.IsInProgress && _creature.IsAlive && _node.IsInteractable
+        // Hidden for the whole finale (FinaleUi)
+        var shown = !FinaleUi.Active && CombatManager.Instance.IsInProgress && _creature.IsAlive && _node.IsInteractable
             && (rings > 0 || SuperForm.Has(_creature.Player));
         _root.Visible = shown;
         if (!shown) return;

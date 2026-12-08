@@ -4,11 +4,11 @@ BETA_TEST_TODO.md::TextFile::-1::1796742962::0::1::::<><><>0<>0<><>::
 export_presets.cfg::TextFile::-1::1781940056::0::1::::<><><>0<>0<><>::
 README.md::TextFile::-1::1796215760::0::1::::<><><>0<>0<><>::
 ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
-::res://bin/::1796742226
+::res://bin/::1796743055
 finale_loop_seam_preview.mp3::AudioStreamMP3::3199740610903344978::1796742227::1796743055::1::::<><><>0<>0<>00333a16da452e615e9f9bd524c1621e<>res://.godot/imported/finale_loop_seam_preview.mp3-ebed02b3ea8932681025be68073aa689.mp3str::
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1796743052
+::res://bin/ExportRelease/net9.0/publish/::1796743607
 ShionTheBruiser.deps.json::JSON::-1::1796743052::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
@@ -25,7 +25,7 @@ shion.mp3::AudioStreamMP3::5414573934738684537::1796329156::1796330718::1::::<><
 slal.mp3::AudioStreamMP3::682343858373000885::1796330410::1796330718::1::::<><><>0<>0<>7a27cb666b5f46a95c4272840b627ac1<>res://.godot/imported/slal.mp3-4293ecfb97c7387737cdabafb5375136.mp3str::
 ::res://ShionTheBruiser/audio/monsters/::1783257373
 abby_cry.mp3::AudioStreamMP3::5378262688525908553::1783257218::1783257373::1::::<><><>0<>0<>18ae4e70743613656c80bd98369a5fbe<>res://.godot/imported/abby_cry.mp3-ae38cbe1b620798428d3ef3470f24654.mp3str::
-::res://ShionTheBruiser/audio/music/::1796733678
+::res://ShionTheBruiser/audio/music/::1796743055
 all_clear.mp3::AudioStreamMP3::7015707255162779391::1794316663::1794317003::1::::<><><>0<>0<>550aee8996115eb5e3dbc8a4b4453f2d<>res://.godot/imported/all_clear.mp3-b8b22b40254f4d25ac48afd4f118e873.mp3str::
 cosmo_ending.mp3::AudioStreamMP3::5002598298478881585::1796733361::1796733678::1::::<><><>0<>0<>dba709270ceb94fbf10d71d2a43e4ed0<>res://.godot/imported/cosmo_ending.mp3-7b053da0cf99a3f7d1ba18d37049dbae.mp3str::
 egg_reverie.mp3::AudioStreamMP3::2467836808736275944::1794316663::1794317003::1::::<><><>0<>0<>cc53b2c8522fa6cbdeea3b8f0d088ed1<>res://.godot/imported/egg_reverie.mp3-9bf48a853ee0e54aace9e3de250689e8.mp3str::
@@ -2541,7 +2541,7 @@ WhimsicalHatMonster.cs::CSharpScript::5683686092182540185::1796218217::0::1::::<
 ::res://ShionTheBruiserCode/Orbs/::1795136521
 MonsterOrb.cs::CSharpScript::6037243293034713646::1795020717::0::1::::<><><>0<>0<><>::
 ShippingOrb.cs::CSharpScript::4511629721900142351::1795135767::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Patches/::1796742849
+::res://ShionTheBruiserCode/Patches/::1796743055
 AfflictionHooks.cs::CSharpScript::1383593816546956163::1792845922::0::1::::<><><>0<>0<><>::
 ArgueHoverTipPatch.cs::CSharpScript::5050537303806851041::1795969357::0::1::::<><><>0<>0<><>::
 AvatarCardPatches.cs::CSharpScript::1766701442107868847::1796742849::0::1::::<><><>0<>0<><>::
@@ -2591,7 +2591,7 @@ ShionTheBruiserPotion.cs::CSharpScript::9201725349623556408::1783339625::0::1:::
 SlalTheEndlessPotion.cs::CSharpScript::8376483660968667012::1784597711::0::1::::<><><>0<>0<><>::
 SlimePotion.cs::CSharpScript::7989781476553595685::1793813802::0::1::::<><><>0<>0<><>::
 UltraSpicyBrew.cs::CSharpScript::9048578971562818039::1784853353::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Powers/::1796742667
+::res://ShionTheBruiserCode/Powers/::1796743055
 AceOfSpade.cs::CSharpScript::899769670653131295::1793740867::0::1::::<><><>0<>0<><>::
 AggravatingDemeanor.cs::CSharpScript::8129228658966784852::1793719953::0::1::::<><><>0<>0<><>::
 AnchoredDown.cs::CSharpScript::5901246561197500973::1792505028::0::1::::<><><>0<>0<><>::
@@ -2950,7 +2950,7 @@ EmeraldPowerIntent.cs::CSharpScript::2319993124738912664::1796392227::0::1::::<>
 EmeraldWheel.cs::CSharpScript::2068825982268298241::1796213492::0::1::::<><><>0<>0<><>::
 FinishThis.cs::CSharpScript::858335161039819746::1796741459::0::1::::<><><>0<>0<><>::
 ImpatienceIndicator.cs::CSharpScript::6579290447853137301::1796213492::0::1::::<><><>0<>0<><>::
-RingGauge.cs::CSharpScript::5946652034872606720::1796391794::0::1::::<><><>0<>0<><>::
+RingGauge.cs::CSharpScript::5946652034872606720::1796743561::0::1::::<><><>0<>0<><>::
 Rings.cs::CSharpScript::7835080170979770365::1796741602::0::1::::<><><>0<>0<><>::
 RingScatter.cs::CSharpScript::8167519024606702439::1796213492::0::1::::<><><>0<>0<><>::
 RingVisuals.cs::CSharpScript::5751529978465663958::1796741370::0::1::::<><><>0<>0<><>::
@@ -2961,7 +2961,7 @@ StrifeCutscene.cs::CSharpScript::8549358868802686770::1796213492::0::1::::<><><>
 StrifeEvents.cs::CSharpScript::1494724222137211437::1796733486::0::1::::<><><>0<>0<><>::
 StrifeFinale.cs::CSharpScript::6616620332985226177::1796742961::0::1::::<><><>0<>0<><>::
 StrifeFinaleAttacks.cs::CSharpScript::6072951117826835706::1796741045::0::1::::<><><>0<>0<><>::
-StrifeFinaleKit.cs::CSharpScript::8558956869863014252::1796742952::0::1::::<><><>0<>0<><>::
+StrifeFinaleKit.cs::CSharpScript::8558956869863014252::1796743561::0::1::::<><><>0<>0<><>::
 StrifeFixes.cs::CSharpScript::9081965583633483745::1796730962::0::1::::<><><>0<>0<><>::
 StrifeLayout.cs::CSharpScript::5729539339532442905::1796318846::0::1::::<><><>0<>0<><>::
 StrifeMusic.cs::CSharpScript::766496314090010952::1796742818::0::1::::<><><>0<>0<><>::
