@@ -119,10 +119,12 @@ internal static class StrifeFinaleAttacks
     // ── Silent: a green windy haze; only her and the Architect, as silhouettes; she's behind him for 10 hits ──
     private static async Task Silent(FinaleContext ctx, FinaleActor actor, List<FinaleActor> actors, FinaleHits hits)
     {
-        var haze = Screen(new Color(0.18f, 0.45f, 0.25f, 0.9f), behindCreatures: true, fadeIn: 0.3f);
+        // A green mist over everyone: the others barely seen under it, she and the Architect pitch black above it
+        var haze = Mist(ctx, new Color(0.3f, 0.52f, 0.36f, 0.88f), 0.3f);
         var wind = Wind(ctx, new Color(0.7f, 1f, 0.75f, 0.55f));
+        if (wind != null) wind.ZIndex = MistZ + 10;
         await W(0.3f);
-        Isolate(ctx, [actor], actors);
+        Isolate(ctx, [actor], actors, BlackSilhouette, hideOthers: false, raiseTo: MistZ + 5);
         await W(0.2f);
         actor.Anim("Cast");
         await W(0.45f);
@@ -541,11 +543,12 @@ internal static class StrifeFinaleAttacks
         {
             foreach (var copy in copies) copy.Release();
         }
-        // Back to normal: he's under the Architect
+        // Back to normal: he's under the Architect, well below and in front of him, so his cast is seen
         EndIsolate();
         FadeOutAndFree(white, 0.2f);
-        actor.SnapTo(new Vector2(target.X, ctx.ArchitectFeet.Y + 30f));
-        actor.Face(true);
+        var below = new Vector2(target.X, ctx.ArchitectFeet.Y + Math.Max(110f, actor.Bounds.Size.Y * 0.45f));
+        actor.StepForward(below, 0f);
+        actor.SnapTo(below);
         actor.Visuals.Visible = true;
         await W(0.3f);
         actor.Anim("Cast");
@@ -558,7 +561,7 @@ internal static class StrifeFinaleAttacks
         }
         await W(0.3f);
         ResetArchitect(ctx, 0.3f);
-        actor.ReturnHome(0.3f);
+        actor.StepBack(0.3f);
         await W(0.3f);
     }
 
@@ -826,10 +829,11 @@ internal static class StrifeFinaleAttacks
         }
     }
 
-    /// <summary>A Valkyr pops up above Fry, flashes its color on the Architect, and goes.</summary>
+    /// <summary>A Valkyr pops up right behind Fry (a bit smaller, drawn behind him), flashes its color on the Architect, and goes.</summary>
     private static async Task Valkyr(ValkyrVisuals.Valkyr who, FinaleContext ctx, FinaleActor actor)
     {
-        var container = NCombatRoom.Instance?.CombatVfxContainer;
+        // Behind him: the layer behind the creatures (a spawned Fry is in it too, so below him there)
+        var container = NCombatRoom.Instance?.BackCombatVfxContainer;
         var path = Path.Join(MainFile.ResPath, "images", "valkyrs", who.ToString().ToLowerInvariant() + ".png");
         if (container != null && ResourceLoader.Exists(path))
         {
@@ -837,11 +841,12 @@ internal static class StrifeFinaleAttacks
             {
                 Texture = GD.Load<Texture2D>(path),
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-                Scale = Vector2.One * 3f,
+                Scale = Vector2.One * 2.2f,
                 Modulate = new Color(1f, 1f, 1f, 0f),
+                ZIndex = actor.Visuals.ZIndex - 1,
             };
             container.AddChild(sprite);
-            sprite.GlobalPosition = actor.Center + new Vector2(60f, -actor.Bounds.Size.Y * 0.8f);
+            sprite.GlobalPosition = actor.Center + new Vector2(-actor.Bounds.Size.X * 0.4f, -actor.Bounds.Size.Y * 0.15f);
             var tween = sprite.CreateTween();
             tween.TweenProperty(sprite, "modulate:a", 1f, 0.1f);
             tween.TweenInterval(0.25f);

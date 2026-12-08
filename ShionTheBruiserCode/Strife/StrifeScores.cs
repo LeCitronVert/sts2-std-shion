@@ -244,6 +244,9 @@ public static class StrifeGameOverPatch
     private static readonly AccessTools.FieldRef<NGameOverScreen, MegaRichTextLabel> VictoryLabelRef =
         AccessTools.FieldRefAccess<NGameOverScreen, MegaRichTextLabel>("_victoryDamageLabel");
 
+    private static readonly AccessTools.FieldRef<NGameOverScreen, ColorRect> FullBackstopRef =
+        AccessTools.FieldRefAccess<NGameOverScreen, ColorRect>("_fullBlackBackstop");
+
     private const int ConfettiBursts = 4;
     private const float ConfettiDelay = 1.1f;
 
@@ -259,8 +262,10 @@ public static class StrifeGameOverPatch
         text.Add("Ending", me == null ? "" : CosmoEnding.VictoryLine(me));
         text.Add("Damage", StrifeScores.CurrentRunDamage);
         if (VictoryLabelRef(__instance) is { } label && GodotObject.IsInstanceValid(label)) label.Text = text.GetFormattedText();
-        // Out of the ending's white
-        TaskHelper.RunSafely(StrifeWhiteout.FadeOut(1.2f));
+        // Over the ending's white: the screen's own backdrop is white too (it was black in an event room), and the ending's
+        // white hands over to it
+        if (FullBackstopRef(__instance) is { } backstop && GodotObject.IsInstanceValid(backstop)) backstop.Color = Colors.White;
+        TaskHelper.RunSafely(StrifeWhiteout.FadeOut(0.8f));
 
         for (var i = 0; i < ConfettiBursts; i++)
         {
@@ -275,6 +280,17 @@ public static class StrifeGameOverPatch
             };
         }
     }
+}
+
+/// <summary>
+/// The true victory doesn't bring the characters over the screen playing their death animation (the game does for a
+/// run that ends in an event room): they're not dead, the screen just shows over the white.
+/// </summary>
+[HarmonyPatch(typeof(NGameOverScreen), "MoveCreaturesToDifferentLayerAndDisableUi")]
+public static class StrifeGameOverNoDeathPatch
+{
+    [HarmonyPrefix]
+    public static bool Prefix() => !StrifeVictory.IsStrifeWin;
 }
 
 /// <summary>

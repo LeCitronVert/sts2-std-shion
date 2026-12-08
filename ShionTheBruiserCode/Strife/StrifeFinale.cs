@@ -8,8 +8,6 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Nodes.Cards;
-using MegaCrit.Sts2.Core.Nodes.CommonUi;
-using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
@@ -41,6 +39,11 @@ public static class StrifeFinale
     private const float ArriveTime = 0.2f;
     /// <summary>Between one card leaving for the circle and the next character showing up.</summary>
     private const float ArrivalGap = 0.35f;
+    /// <summary>Stepping in front of the player character to launch their card, and back.</summary>
+    private const float StepTime = 0.18f;
+    /// <summary>The final hurt's speed (slow motion), and how long the white takes to cover it.</summary>
+    private const float FinalHurtSpeed = 0.15f;
+    private const float FinalFadeTime = 1.8f;
 
     private static readonly IReadOnlyList<string> AncientSfx =
     [
@@ -76,8 +79,10 @@ public static class StrifeFinale
 
             // 1. One by one, the others arrive (the characters who aren't here appear next to the players) and their
             // Finish This flies to the circle around the played one
+            // Each steps forward in front of the player character to launch theirs, then goes back behind them
             var slots = cast.Count(c => c.Card != played) + FinishThisCards.Ancients.Count;
             var index = 0;
+            var lead = cast.FirstOrDefault(c => c.Card == played)?.Actor;
             foreach (var member in cast.Where(c => c.Card != played))
             {
                 if (member.Actor is { } actor)
@@ -87,6 +92,8 @@ public static class StrifeFinale
                         actor.Fade(1f, ArriveTime);
                         FinaleFx.Beam(actor.Center, actor.Bounds.Size.Y * 1.3f, Colors.White);
                     }
+                    if (lead != null) actor.StepForward(StepSpot(lead, actor), StepTime);
+                    await FinaleFx.W(lead != null ? StepTime : 0f);
                     FinaleFx.Flash(actor.Center, new Color(1f, 1f, 1f, 0.6f), actor.Bounds.Size.X * 1.3f, 0.35f);
                     actor.Anim("Cast");
                     await FinaleFx.W(ArriveTime);
@@ -97,6 +104,7 @@ public static class StrifeFinale
                     FlyToCircle(node, center, index++, slots);
                 }
                 await FinaleFx.W(ArrivalGap);
+                member.Actor?.StepBack(StepTime);
             }
             await FinaleFx.W(0.3f);
 
@@ -139,26 +147,25 @@ public static class StrifeFinale
             cards.Clear();
             await FinaleFx.W(0.3f);
 
-            var attackers = cast.Where(c => c.Actor != null).ToList();
+            // Everyone else, then the ancients' volley, and the player character last
+            var attackers = cast.Where(c => c.Actor != null).OrderBy(c => c.Card == played ? 1 : 0).ToList();
             var shares = Split(total, attackers.Count + 1, ctx.Cosmetic);
-            for (var i = 0; i < attackers.Count; i++)
-            {
-                var member = attackers[i];
-                var hits = StrifeFinaleAttacks.HitCount(member.Actor!);
-                var budget = new FinaleHits(shares[i], hits, seed + i * 7919);
-                try { await StrifeFinaleAttacks.Play(ctx, member.Actor!, actors, budget); }
-                catch (Exception e) { MainFile.Logger.Error($"[Strife] Finale attack of {member.Actor!.Character.Id.Entry} failed: {e}"); }
-                FinaleFx.Flush(ctx, budget);
-                FinaleFx.ResetArchitect(ctx, 0.25f);
-                await FinaleFx.W(0.45f);
-            }
+            var others = attackers.Count(c => c.Card != played);
+            for (var i = 0; i < others; i++) await Attack(ctx, attackers[i].Actor!, actors, shares[i], seed + i * 7919);
             var ancientsHits = new FinaleHits(shares[^1], StrifeFinaleAttacks.AncientVolleyHits, seed - 1);
             await StrifeFinaleAttacks.AncientVolley(ctx, owner, ancientsHits);
             FinaleFx.Flush(ctx, ancientsHits);
+            if (others < attackers.Count)
+            {
+                await FinaleFx.W(0.45f);
+                await Attack(ctx, attackers[others].Actor!, actors, shares[others], seed + others * 7919, last: true);
+            }
 
-            // 5. Fade to white (it stays up until Cosmo's ending: StrifeTransition.EnterEnding fades it away)
-            await FinaleFx.W(0.4f);
-            await StrifeWhiteout.FadeIn(1.2f);
+            // 5. His hurt animation once more, in slow motion, as the screen fades to white (it stays up until Cosmo's
+            // ending: StrifeTransition.EnterEnding fades it away)
+            FinaleFx.SlowHurt(ctx, FinalHurtSpeed);
+            await FinaleFx.W(0.25f);
+            await StrifeWhiteout.FadeIn(FinalFadeTime);
             await FinaleFx.W(0.3f);
         }
         finally
@@ -172,27 +179,65 @@ public static class StrifeFinale
         }
 
         // Before his defeat: the rewards screen may open while it's being processed
+        ResetSkip();
         if (!TestMode.IsOn) SkipRewardsPending = true;
         await architect.DefeatByFinale();
         await SkipRewards();
+    }
+
+    private static async Task Attack(FinaleContext ctx, FinaleActor actor, List<FinaleActor> actors, long share, int seed,
+        bool last = false)
+    {
+        var budget = new FinaleHits(share, StrifeFinaleAttacks.HitCount(actor), seed);
+        try { await StrifeFinaleAttacks.Play(ctx, actor, actors, budget); }
+        catch (Exception e) { MainFile.Logger.Error($"[Strife] Finale attack of {actor.Character.Id.Entry} failed: {e}"); }
+        FinaleFx.Flush(ctx, budget);
+        // The last one leaves him where it sent him, for the final hurt
+        if (last) return;
+        FinaleFx.ResetArchitect(ctx, 0.25f);
+        await FinaleFx.W(0.45f);
+    }
+
+    /// <summary>In front of (to the right of) the player character, a little lower, for a character launching their card.</summary>
+    private static Vector2 StepSpot(FinaleActor lead, FinaleActor actor)
+    {
+        var bounds = lead.Bounds;
+        return new Vector2(bounds.End.X + actor.Bounds.Size.X * 0.15f, lead.Home.Y + 20f);
     }
 
     /// <summary>Set once the finale's fight is won: its rewards screen proceeds by itself (<see cref="StrifeFinaleSkipRewardsPatch"/>).</summary>
     internal static bool SkipRewardsPending { get; set; }
 
     /// <summary>
-    /// Under the white, the fight's rewards screen and its "Proceed" are skipped: when the rewards screen opens (once the
-    /// fight has fully ended), its Proceed is pressed for the player, so Cosmo's ending comes right after. If it never
-    /// opens, the player is marked ready like that Proceed would do.
+    /// Under the white, the fight's rewards are never offered (<see cref="StrifeFinaleSkipRewardsPatch"/>): once the
+    /// fight has fully ended (that can take a while), the player is marked ready like the rewards screen's Proceed would,
+    /// so Cosmo's ending comes right after. If the fight's end never offers them, the player is marked ready anyway.
     /// </summary>
     private static async Task SkipRewards()
     {
         if (TestMode.IsOn) return;
-        for (var i = 0; i < 150 && SkipRewardsPending; i++) await FinaleFx.W(0.1f);
+        for (var i = 0; i < 600 && SkipRewardsPending; i++) await FinaleFx.W(0.1f);
         if (!SkipRewardsPending) return;
+        MainFile.Logger.Warn("[Strife] Finale: the fight's rewards never came, marking the player ready directly");
+        MarkReady();
+    }
+
+    private static bool _readySent;
+
+    /// <summary>Marks the local player ready for Cosmo's ending, once.</summary>
+    internal static void MarkReady()
+    {
         SkipRewardsPending = false;
-        MainFile.Logger.Warn("[Strife] Finale: no rewards screen to skip, marking the player ready directly");
+        if (_readySent) return;
+        _readySent = true;
         RunManager.Instance.ActChangeSynchronizer.SetLocalPlayerReady();
+    }
+
+    /// <summary>For a new finale.</summary>
+    private static void ResetSkip()
+    {
+        _readySent = false;
+        SkipRewardsPending = false;
     }
 
     private sealed record CastMember(FinishThisCard Card, FinaleActor? Actor);
@@ -316,32 +361,19 @@ public static class StrifeFinale
     }
 }
 
-/// <summary>The Architect finale's rewards screen (under the white): its Proceed is pressed right away. See <see cref="StrifeFinale"/>.</summary>
-[HarmonyLib.HarmonyPatch(typeof(NRewardsScreen), nameof(NRewardsScreen.ShowScreen))]
+/// <summary>
+/// The Architect finale's rewards (under the white) are never offered: no rewards screen, no victory sound, no click.
+/// The player is marked ready instead, like its Proceed would. See <see cref="StrifeFinale"/>.
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(MegaCrit.Sts2.Core.Rooms.CombatRoom), nameof(MegaCrit.Sts2.Core.Rooms.CombatRoom.OfferRoomEndRewards))]
 public static class StrifeFinaleSkipRewardsPatch
 {
-    private static readonly HarmonyLib.AccessTools.FieldRef<NRewardsScreen, NProceedButton> ProceedRef =
-        HarmonyLib.AccessTools.FieldRefAccess<NRewardsScreen, NProceedButton>("_proceedButton");
-
-    private static readonly System.Reflection.MethodInfo Proceed =
-        HarmonyLib.AccessTools.Method(typeof(NRewardsScreen), "OnProceedButtonPressed");
-
-    [HarmonyLib.HarmonyPostfix]
-    public static void Postfix(NRewardsScreen __result, bool isTerminal)
+    [HarmonyLib.HarmonyPrefix]
+    public static bool Prefix(MegaCrit.Sts2.Core.Rooms.CombatRoom __instance, ref Task __result)
     {
-        if (!StrifeFinale.SkipRewardsPending || !isTerminal || __result == null) return;
-        StrifeFinale.SkipRewardsPending = false;
-        var screen = __result;
-        // Once it's set up (its Proceed connected), as if the player had clicked it
-        screen.GetTree().CreateTimer(0.3).Timeout += () =>
-        {
-            if (!GodotObject.IsInstanceValid(screen)) return;
-            try { Proceed.Invoke(screen, [ProceedRef(screen)]); }
-            catch (Exception e)
-            {
-                MainFile.Logger.Warn($"[Strife] Finale: couldn't skip the rewards screen: {e.Message}");
-                RunManager.Instance.ActChangeSynchronizer.SetLocalPlayerReady();
-            }
-        };
+        if (!StrifeFinale.SkipRewardsPending || __instance.Encounter is not StrifeArchitectEncounter) return true;
+        StrifeFinale.MarkReady();
+        __result = Task.CompletedTask;
+        return false;
     }
 }

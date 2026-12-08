@@ -3285,3 +3285,24 @@ Ending
 - The score of a won Act 4 run is replaced by the finale's damage (the game uses the score as "damage to the Architect").
 - The rewards screen is skipped by pressing its real Proceed button when it opens (it opened after the transition before and sat on top of Cosmo's room). If it never opens within 15s, you're marked ready anyway.
 - Cosmo softlock: her reply was added and scrolled to in the same frame, before it and the Proceed button were laid out, so they ended up just below the visible area. They now wait for layout like the game's own dialogue setup.
+
+## 61. Finale staging, last blow in slow motion, victory over white, no rewards screen (2026-12-08)
+
+Finale
+- [ ] When each character launches their Finish This, they step forward in front of the player character, then go back behind them.
+- [ ] Attack order: everyone else, then the ancients' volley, and the player character (who played the card) last.
+- [ ] After that last attack, the Architect plays his hurt animation once more in slow motion (only him) as the screen fades to white.
+- [ ] Seels: after the copies, he reappears well below the Architect and in front of him, so his cast is visible; then back to his place.
+- [ ] Fry: each Valkyr pops up right behind him (to his left, drawn behind him), smaller than before.
+- [ ] Silent: a drifting green mist over everyone; the others are barely visible under it, she and the Architect are pitch-black silhouettes above it. Damage numbers, sparks, flashes and the wind show above the mist.
+- [ ] Gunvolt/Copen: see the Gunvolt mod's BETA_TEST_TODO (Gunvolt below the Architect, Colossal Maelstrom finish).
+
+Ending
+- [ ] After the white fade: no rewards screen, no victory sound, no click needed; Cosmo's dream follows by itself (even if the fight takes a while to wrap up under the white).
+- [ ] The victory screen appears over a white screen (not black) and the characters don't play their death animation.
+- [ ] Text on the victory screen is readable over the white.
+
+**Decisions I made**
+- "The player character" is whoever played the Finish This (the same on every client).
+- The fight's rewards are not offered at all (the run ends right after anyway); if they never come up within 60s, you're marked ready anyway.
+- The final hurt plays at 15% speed and stays on its last frame under the white (1.8s fade).

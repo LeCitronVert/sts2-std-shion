@@ -212,6 +212,37 @@ internal sealed class FinaleActor
         tween.TweenProperty(Visuals, "scale", _homeScale, time);
     }
 
+    private int _homeZ;
+    private bool _steppedForward;
+
+    /// <summary>
+    /// Steps to <paramref name="globalFeet"/>, drawn in front of everyone (the player character included), facing right.
+    /// <see cref="StepBack"/> returns it to its place, behind them again.
+    /// </summary>
+    public Tween? StepForward(Vector2 globalFeet, float time)
+    {
+        if (!IsValid) return null;
+        if (!_steppedForward) _homeZ = Visuals.ZIndex;
+        _steppedForward = true;
+        Visuals.ZIndex = 20;
+        Face(true);
+        return MoveTo(globalFeet, time);
+    }
+
+    /// <summary>Back to its place after <see cref="StepForward"/>, drawn behind the player character again once there.</summary>
+    public void StepBack(float time)
+    {
+        if (!IsValid || !_steppedForward) return;
+        var tween = Visuals.CreateTween();
+        tween.TweenProperty(Visuals, "position", _homeLocal, time).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.InOut);
+        tween.TweenCallback(Callable.From(() =>
+        {
+            if (!GodotObject.IsInstanceValid(Visuals)) return;
+            Visuals.ZIndex = _homeZ;
+            _steppedForward = false;
+        }));
+    }
+
     /// <summary>End of the finale: a spawned character goes away, a player is put back exactly as they were.</summary>
     public void Release()
     {
@@ -222,6 +253,7 @@ internal sealed class FinaleActor
             return;
         }
         Visuals.Position = _homeLocal;
+        if (_steppedForward) Visuals.ZIndex = _homeZ;
         Visuals.Scale = _homeScale;
         Visuals.Rotation = 0f;
         Visuals.Modulate = Colors.White;
@@ -327,8 +359,17 @@ internal static class FinaleFx
         var architect = ctx.ArchitectCreature;
         var container = NCombatRoom.Instance?.CombatVfxContainer;
         if (container == null) return;
-        container.AddChildSafely(NDamageNumVfx.Create(architect, damage, requireInteractable: false));
-        container.AddChildSafely(NHitSparkVfx.Create(architect, requireInteractable: false));
+        // Above a mist (Silent's), like the rest of the hit's feedback
+        if (NDamageNumVfx.Create(architect, damage, requireInteractable: false) is { } number)
+        {
+            number.ZIndex = MistZ + 20;
+            container.AddChildSafely(number);
+        }
+        if (NHitSparkVfx.Create(architect, requireInteractable: false) is { } spark)
+        {
+            spark.ZIndex = MistZ + 20;
+            container.AddChildSafely(spark);
+        }
         if (vfx != null) VfxCmd.PlayOnCreatureCenter(architect, vfx);
         if (splash is { } color) Splash(at ?? ctx.ArchitectCenter, color, big ? 2f : 1f);
         Hurt(ctx);
@@ -351,6 +392,30 @@ internal static class FinaleFx
         catch (Exception) { /* fall back to the trigger */ }
         node.SetAnimationTrigger("Hit");
     }
+
+    /// <summary>
+    /// His hurt animation once more, in slow motion (only his: <paramref name="speed"/> of its normal speed), held on its
+    /// last frame: the final blow, as the screen fades to white. <see cref="ResetArchitect"/> puts his speed back.
+    /// </summary>
+    public static void SlowHurt(FinaleContext ctx, float speed)
+    {
+        if (ctx.ArchitectNode is not { } node || !GodotObject.IsInstanceValid(node.Visuals)) return;
+        try
+        {
+            if (node.Visuals.SpineBody is { } spine && spine.HasAnimation("hurt"))
+            {
+                var state = spine.GetAnimationState();
+                state.SetTimeScale(speed);
+                state.SetAnimation("hurt", false);
+                _slowed = spine;
+                return;
+            }
+        }
+        catch (Exception) { /* fall back to the trigger */ }
+        node.SetAnimationTrigger("Hit");
+    }
+
+    private static MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaSprite? _slowed;
 
     /// <summary>Shows whatever damage a finale attack didn't hand out (so the total is always exact).</summary>
     public static void Flush(FinaleContext ctx, FinaleHits hits)
@@ -470,20 +535,26 @@ internal static class FinaleFx
     /// Only <paramref name="keep"/> (and the Architect) stay on screen, as black silhouettes; every other creature and
     /// finale actor is hidden. <see cref="EndIsolate"/> puts everything back.
     /// </summary>
-    public static void Isolate(FinaleContext ctx, IEnumerable<FinaleActor> keep, IEnumerable<FinaleActor> actors)
+    /// <param name="look">The kept ones' look (default: white with a black outline).</param>
+    /// <param name="hideOthers">Hide everyone else (else they're left as they are, e.g. under a mist).</param>
+    /// <param name="raiseTo">Draws the kept ones (and the Architect) at that z index, e.g. above a mist.</param>
+    public static void Isolate(FinaleContext ctx, IEnumerable<FinaleActor> keep, IEnumerable<FinaleActor> actors,
+        Material? look = null, bool hideOthers = true, int? raiseTo = null)
     {
         EndIsolate();
         if (NCombatRoom.Instance is not { } room) return;
+        look ??= CreatureLook.Silhouette;
         var kept = keep.ToList();
         var keptNodes = kept.Where(a => !a.Spawned).Select(a => a.Player?.Creature.GetCreatureNode()).ToHashSet();
         foreach (var node in room.CreatureNodes.Where(GodotObject.IsInstanceValid))
         {
             if (node == ctx.ArchitectNode || keptNodes.Contains(node))
             {
-                CreatureLook.SetMaterial(node, LookKey, CreatureLook.ImpactFramePriority, CreatureLook.Silhouette);
+                CreatureLook.SetMaterial(node, LookKey, CreatureLook.ImpactFramePriority, look);
                 Silhouetted.Add((node, null));
+                Raise(node, raiseTo);
             }
-            else if (node.Visible)
+            else if (hideOthers && node.Visible)
             {
                 node.Visible = false;
                 Hidden.Add(node);
@@ -495,11 +566,12 @@ internal static class FinaleFx
             {
                 if (actor.Body is { } body)
                 {
-                    body.Material = CreatureLook.Silhouette;
+                    body.Material = look;
                     Silhouetted.Add((null, body));
                 }
+                Raise(actor.Visuals, raiseTo);
             }
-            else if (actor.Visuals.Visible)
+            else if (hideOthers && actor.Visuals.Visible)
             {
                 actor.Visuals.Visible = false;
                 Hidden.Add(actor.Visuals);
@@ -507,8 +579,78 @@ internal static class FinaleFx
         }
     }
 
+    private static readonly List<(CanvasItem Item, int Z)> Raised = [];
+
+    private static void Raise(CanvasItem item, int? z)
+    {
+        if (z is not { } to) return;
+        Raised.Add((item, item.ZIndex));
+        item.ZIndex = to;
+    }
+
+    private static ShaderMaterial? _blackSilhouette;
+
+    /// <summary>Pitch-black bodies (the silhouette shader, filled black).</summary>
+    public static Material BlackSilhouette
+    {
+        get
+        {
+            if (_blackSilhouette != null) return _blackSilhouette;
+            var shader = (CreatureLook.Silhouette as ShaderMaterial)?.Shader;
+            _blackSilhouette = new ShaderMaterial { Shader = shader };
+            _blackSilhouette.SetShaderParameter("fill_color", Colors.Black);
+            _blackSilhouette.SetShaderParameter("line_color", Colors.Black);
+            return _blackSilhouette;
+        }
+    }
+
+    /// <summary>The z index of <see cref="Mist"/>; things meant to show through it go above.</summary>
+    public const int MistZ = 40;
+
+    /// <summary>
+    /// A thick green mist over everyone (in front of the creatures, drifting): what's under it is barely seen. Raise what
+    /// should stand out above <see cref="MistZ"/>.
+    /// </summary>
+    public static Node2D? Mist(FinaleContext ctx, Color color, float fadeIn)
+    {
+        if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return null;
+        var view = ctx.Viewport;
+        var mist = new Node2D { ZIndex = MistZ, Modulate = new Color(1f, 1f, 1f, 0f) };
+        container.AddChild(mist);
+        mist.GlobalPosition = Vector2.Zero;
+        mist.AddChild(new ColorRect
+        {
+            Color = color,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Position = new Vector2(-5000f, -5000f),
+            Size = new Vector2(10000f, 10000f),
+        });
+        // Thicker drifting patches
+        var rng = ctx.Cosmetic;
+        for (var i = 0; i < 9; i++)
+        {
+            var size = view.Size.Y * (0.6f + (float)rng.NextDouble() * 0.5f);
+            var cloud = new Sprite2D
+            {
+                Texture = Glow,
+                Modulate = new Color(color.Lightened(0.25f), 0.55f),
+                Scale = new Vector2(size * 1.6f, size) / 128f,
+            };
+            mist.AddChild(cloud);
+            var from = view.Position + new Vector2((float)rng.NextDouble() * view.Size.X, (float)rng.NextDouble() * view.Size.Y);
+            cloud.GlobalPosition = from;
+            var drift = cloud.CreateTween().SetLoops();
+            drift.TweenProperty(cloud, "global_position", from + new Vector2(-260f, 30f), 2.5f).SetTrans(Tween.TransitionType.Sine);
+            drift.TweenProperty(cloud, "global_position", from, 2.5f).SetTrans(Tween.TransitionType.Sine);
+        }
+        mist.CreateTween().TweenProperty(mist, "modulate:a", 1f, fadeIn);
+        return mist;
+    }
+
     public static void EndIsolate()
     {
+        foreach (var (item, z) in Raised) if (GodotObject.IsInstanceValid(item)) item.ZIndex = z;
+        Raised.Clear();
         foreach (var item in Hidden.Where(GodotObject.IsInstanceValid)) item.Visible = true;
         Hidden.Clear();
         foreach (var (node, body) in Silhouetted)
@@ -523,6 +665,7 @@ internal static class FinaleFx
     public static void Flash(Vector2 at, Color color, float size, float time = 0.25f)
     {
         if (Orb(at, color, size) is not { } flash) return;
+        flash.ZIndex = MistZ + 20;
         var tween = flash.CreateTween().SetParallel();
         tween.TweenProperty(flash, "scale", flash.Scale * 1.6f, time);
         tween.TweenProperty(flash, "modulate:a", 0f, time);
@@ -647,6 +790,12 @@ internal static class FinaleFx
 
     public static void ResetArchitect(FinaleContext ctx, float time)
     {
+        if (_slowed != null)
+        {
+            try { _slowed.GetAnimationState().SetTimeScale(1f); }
+            catch (Exception) { /* freed */ }
+            _slowed = null;
+        }
         if (ArchitectVisuals(ctx) is not { } visuals || _architectHome is not { } home || _architectScale is not { } scale) return;
         var tween = visuals.CreateTween().SetParallel();
         tween.TweenProperty(visuals, "position", home, time).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
