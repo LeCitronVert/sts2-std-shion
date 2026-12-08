@@ -957,13 +957,13 @@
   "SHIONTHEBRUISER-COSMO_ENDING.options.HOME.description": "Go home to Tails Dreamer.",
   "SHIONTHEBRUISER-COSMO_ENDING.options.PROCEED.title": "Proceed",
   "SHIONTHEBRUISER-COSMO_ENDING.options.PROCEED.description": "",
-  "SHIONTHEBRUISER-COSMO_ENDING.answers.AGGRESSIVE.0": "\"I understand. I'll be with you.\"",
-  "SHIONTHEBRUISER-COSMO_ENDING.answers.AGGRESSIVE.1": "\"... Okay, then. Remember, I'm always on your side...\"",
-  "SHIONTHEBRUISER-COSMO_ENDING.answers.AGGRESSIVE.2": "\"So be it. See you later.\"",
-  "SHIONTHEBRUISER-COSMO_ENDING.answers.PACIFIC.0": "\"Right. Right! How about this?\"",
-  "SHIONTHEBRUISER-COSMO_ENDING.answers.PACIFIC.1": "\"I have an idea you will just ad-ore!\"",
-  "SHIONTHEBRUISER-COSMO_ENDING.answers.PACIFIC.2": "\"Let's see... what do you think of this destination, next?\"",
-  "SHIONTHEBRUISER-COSMO_ENDING.answers.HOME.0": "\"Hehe! Make sure to tell everyone about your new friends!\"",
-  "SHIONTHEBRUISER-COSMO_ENDING.answers.HOME.1": "\"Let's! See you there!\"",
-  "SHIONTHEBRUISER-COSMO_ENDING.answers.HOME.2": "\"Oh! Oh! I wonder if we can bring back some stuff with us to show our friends!\""
+  "SHIONTHEBRUISER-COSMO_ENDING.answers.AGGRESSIVE.0": "I understand. I'll be with you.",
+  "SHIONTHEBRUISER-COSMO_ENDING.answers.AGGRESSIVE.1": "... Okay, then. Remember, I'm always on your side...",
+  "SHIONTHEBRUISER-COSMO_ENDING.answers.AGGRESSIVE.2": "So be it. See you later.",
+  "SHIONTHEBRUISER-COSMO_ENDING.answers.PACIFIC.0": "Right. Right! How about this?",
+  "SHIONTHEBRUISER-COSMO_ENDING.answers.PACIFIC.1": "I have an idea you will just ad-ore!",
+  "SHIONTHEBRUISER-COSMO_ENDING.answers.PACIFIC.2": "Let's see... what do you think of this destination, next?",
+  "SHIONTHEBRUISER-COSMO_ENDING.answers.HOME.0": "Hehe! Make sure to tell everyone about your new friends!",
+  "SHIONTHEBRUISER-COSMO_ENDING.answers.HOME.1": "Let's! See you there!",
+  "SHIONTHEBRUISER-COSMO_ENDING.answers.HOME.2": "Oh! Oh! I wonder if we can bring back some stuff with us to show our friends!"
 }

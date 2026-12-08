@@ -1,4 +1,5 @@
 using Godot;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -8,6 +9,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
@@ -15,14 +17,15 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <summary>
 /// The Architect finale (since 2026-12-08), played by <see cref="FinishThisCard"/> on every client:
 /// <list type="number">
-/// <item>The played card stays in the middle. The other players' Finish This, and those of every character who isn't in
-/// the party (they appear next to the players), fly in and form a circle around it.</item>
+/// <item>The played card stays in the middle. One by one, the other players, then every character who isn't in the party
+/// (they appear next to the players), show up and their Finish This flies in to form a circle around it.</item>
 /// <item>The ancients are heard (Neow, Vakuu, Tezcatara) and their Finish This join the circle.</item>
 /// <item>The circle spins; the Architect reacts (a random FINALE_REACTION line).</item>
 /// <item>The cards stack behind the played one, then everyone does their super attack, one after the other
 /// (<see cref="StrifeFinaleAttacks"/>), and the ancients' cards a volley of explosions. The damage numbers add up to
 /// exactly the damage he took this fight (<see cref="StrifeArchitect.TotalDamage"/>).</item>
-/// <item>Fade to white: he "dies" (in-story he survives) and the fight is won; Cosmo's ending (<see cref="CosmoEnding"/>) follows.</item>
+/// <item>Fade to white: he "dies" (in-story he survives) and the fight is won; the rewards screen is skipped under the white,
+/// straight into Cosmo's ending (<see cref="CosmoEnding"/>).</item>
 /// </list>
 /// Visuals only, except his defeat at the end. The waits are game waits and the cosmetic randomness is seeded from the
 /// fight, so every client goes through it the same way.
@@ -33,6 +36,7 @@ public static class StrifeFinale
     private const float CircleRadius = 330f;
     private const float GatherTime = 0.6f;
     private const float SpinTime = 2.6f;
+    private const float ArriveTime = 0.35f;
 
     private static readonly IReadOnlyList<string> AncientSfx =
     [
@@ -60,26 +64,37 @@ public static class StrifeFinale
         var ctx = new FinaleContext(architect, new Random(seed));
         var actors = new List<FinaleActor>();
         var cards = new List<NCard>();
-        ColorRect? white = null;
         try
         {
             FinaleFx.RememberArchitect(ctx);
             var cast = BuildCast(played, combatState.Players, ctx, actors);
             var center = PlayedCardCenter(played, ctx);
 
-            // 1. The other Finish This fly in and circle the played one; the characters who aren't here appear
-            foreach (var actor in actors.Where(a => a.Spawned)) actor.Fade(1f, 0.5f);
+            // 1. One by one, the others arrive (the characters who aren't here appear next to the players) and their
+            // Finish This flies to the circle around the played one
             var slots = cast.Count(c => c.Card != played) + FinishThisCards.Ancients.Count;
             var index = 0;
             foreach (var member in cast.Where(c => c.Card != played))
             {
+                if (member.Actor is { } actor)
+                {
+                    if (actor.Spawned)
+                    {
+                        actor.Fade(1f, ArriveTime);
+                        FinaleFx.Beam(actor.Center, actor.Bounds.Size.Y * 1.3f, Colors.White);
+                    }
+                    FinaleFx.Flash(actor.Center, new Color(1f, 1f, 1f, 0.6f), actor.Bounds.Size.X * 1.3f, 0.35f);
+                    actor.Anim("Cast");
+                    await FinaleFx.W(ArriveTime);
+                }
                 if (CreateCard(member.Card, member.Actor?.Center ?? center) is { } node)
                 {
                     cards.Add(node);
                     FlyToCircle(node, center, index++, slots);
                 }
+                await FinaleFx.W(GatherTime + 0.15f);
             }
-            await FinaleFx.W(GatherTime + 0.4f);
+            await FinaleFx.W(0.3f);
 
             // 2. The ancients are heard, and their cards join
             var owner = played.Owner;
@@ -137,30 +152,35 @@ public static class StrifeFinale
             await StrifeFinaleAttacks.AncientVolley(ctx, owner, ancientsHits);
             FinaleFx.Flush(ctx, ancientsHits);
 
-            // 5. Fade to white
+            // 5. Fade to white (it stays up until Cosmo's ending: StrifeTransition.EnterEnding fades it away)
             await FinaleFx.W(0.4f);
-            white = FinaleFx.Screen(Colors.White, behindCreatures: false, fadeIn: 1.2f);
-            if (white != null) white.ZIndex = 100;
-            await FinaleFx.W(1.5f);
+            await StrifeWhiteout.FadeIn(1.2f);
+            await FinaleFx.W(0.3f);
         }
         finally
         {
             foreach (var node in cards) if (GodotObject.IsInstanceValid(node)) node.QueueFree();
             foreach (var actor in actors) actor.Release();
+            FinaleFx.EndIsolate();
             FinaleFx.ResetArchitect(ctx, 0f);
             Engine.TimeScale = 1.0;
             Playing = false;
         }
 
         await architect.DefeatByFinale();
-        // The white fades out on the victory
-        if (white != null && GodotObject.IsInstanceValid(white))
-        {
-            var tween = white.CreateTween();
-            tween.TweenInterval(0.5);
-            tween.TweenProperty(white, "modulate:a", 0f, 1.5);
-            tween.TweenCallback(Callable.From(white.QueueFree));
-        }
+        await SkipRewards();
+    }
+
+    /// <summary>
+    /// Under the white, the fight's rewards screen and its "Proceed" are skipped: once the fight is over, the local
+    /// player is ready for the next act, like that Proceed would do, so Cosmo's ending comes right after.
+    /// </summary>
+    private static async Task SkipRewards()
+    {
+        if (TestMode.IsOn) return;
+        for (var i = 0; i < 100 && CombatManager.Instance.IsInProgress; i++) await FinaleFx.W(0.1f);
+        await FinaleFx.W(0.3f);
+        RunManager.Instance.ActChangeSynchronizer.SetLocalPlayerReady();
     }
 
     private sealed record CastMember(FinishThisCard Card, FinaleActor? Actor);

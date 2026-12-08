@@ -208,29 +208,29 @@ public sealed class EmeraldAvatar : EmeraldPassive
 }
 
 /// <summary>
-/// Bullet passive (Red, since 2026-12-03): whenever you attack a Vulnerable enemy, it loses 1 Strength this turn (per
-/// attack, per Vulnerable enemy hit).
+/// Bullet passive (Red, since 2026-12-08): whenever you attack a Vulnerable enemy, heal 1 HP and draw 1 card (once per
+/// attack, however many Vulnerable enemies it hit). Until 2026-12-08: they lost 1 Strength this turn
+/// (<see cref="BulletStrengthDown"/>, now unused).
 /// </summary>
 public sealed class EmeraldBullet : EmeraldPassive
 {
-    public const int StrengthLoss = 1;
+    public const int Heal = 1;
+    public const int Draw = 1;
 
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Red;
     protected override string IconName => "bullet";
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<VulnerablePower>(),
-        HoverTipFactory.FromPower<StrengthPower>(),
-    ];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<VulnerablePower>()];
 
     public override async Task AfterAttack(PlayerChoiceContext choiceContext, AttackCommand command)
     {
-        if (command.Attacker != Owner || Owner.IsDead) return;
-        var vulnerable = command.Results.SelectMany(r => r).Select(r => r.Receiver)
-            .Distinct().Where(c => c.Side != Owner.Side && c.IsAlive && c.HasPower<VulnerablePower>()).ToList();
-        if (vulnerable.Count == 0) return;
+        if (command.Attacker != Owner || Owner.IsDead || Owner.Player is not { } player) return;
+        var hitVulnerable = command.Results.SelectMany(r => r).Select(r => r.Receiver)
+            .Any(c => c.Side != Owner.Side && c.HasPower<VulnerablePower>());
+        if (!hitVulnerable) return;
         Flash();
-        await PowerCmd.Apply<BulletStrengthDown>(choiceContext, vulnerable, StrengthLoss, Owner, null);
+        await CreatureCmd.Heal(Owner, Heal);
+        await CardPileCmd.Draw(choiceContext, Draw, player);
     }
 }
 

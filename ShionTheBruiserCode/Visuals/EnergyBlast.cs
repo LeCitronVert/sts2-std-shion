@@ -84,6 +84,21 @@ public static class EnergyBlast
         return TravelTime / speed;
     }
 
+    /// <summary>
+    /// A blast between two points (global), outside of any attack: the Architect finale. Visual only. Returns its
+    /// travel time (0 when nothing was shown, like in Instant mode).
+    /// </summary>
+    public static float LaunchBetween(Vector2 from, Vector2 to, float speed = 1f, bool spiritBurst = false)
+    {
+        speed = Math.Max(speed, 0.1f);
+        var travelTime = TravelTime / speed;
+        if (travelTime <= 0f || NCombatRoom.Instance?.CombatVfxContainer is not { } container) return 0f;
+        var blast = GD.Load<PackedScene>(ScenePath).Instantiate<Node2D>();
+        blast.Ready += () => blast.Call("launch", from, to, spiritBurst, travelTime);
+        container.AddChild(blast);
+        return travelTime;
+    }
+
     private static Node2D? Create(Creature attacker, Creature target, float speed)
     {
         var travelTime = TravelTime / speed;

@@ -42,4 +42,11 @@ public static class GunvoltFinaleInterop
     /// </summary>
     public static Task<bool> FinalXShredder(MegaCrit.Sts2.Core.Entities.Creatures.Creature owner,
         MegaCrit.Sts2.Core.Entities.Creatures.Creature target, Func<Task> hit) => Task.FromResult(false);
+
+    /// <summary>
+    /// The same for a duo who isn't in the party: <paramref name="visuals"/> are the duo's visuals spawned for the finale.
+    /// False when the mod isn't there (or an older version without it).
+    /// </summary>
+    public static Task<bool> FinalXShredderSpawned(Godot.Node2D visuals,
+        MegaCrit.Sts2.Core.Entities.Creatures.Creature target, Func<Task> hit) => Task.FromResult(false);
 }

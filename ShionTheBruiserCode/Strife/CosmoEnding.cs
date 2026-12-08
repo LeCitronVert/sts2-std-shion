@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Nodes.Events;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
 using BaseLib.Audio;
@@ -186,11 +187,18 @@ public sealed class CosmoEnding : CustomAncientModel
     {
         Choices[Owner!.NetId] = choice;
         var answer = Pick($"answers.{choice.ToString().ToUpperInvariant()}", Rng);
+        Reaction = answer;
         var proceed = new EventOption(this, Proceed, Loc("options.PROCEED.title"), Loc("options.PROCEED.description"),
             "PROCEED", Array.Empty<IHoverTip>());
         SetEventState(answer, [proceed]);
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Her answer to the player's choice. The ancient screen has no description box, so it's shown as one more line of
+    /// hers once the options change (<see cref="CosmoEndingReactionPatch"/>).
+    /// </summary>
+    internal LocString? Reaction { get; private set; }
 
     /// <summary>White out with the "disappear" sound, then this player is ready: the victory comes once everyone is.</summary>
     private async Task Proceed()
@@ -220,6 +228,7 @@ public static class CosmoEndingDialoguePatch
     public static void Prefix(NAncientEventLayout __instance, ref IReadOnlyList<AncientDialogueLine> lines)
     {
         if (CosmoAccess.AncientEvent(__instance) is not CosmoEnding ending || ending.Owner is not { } owner) return;
+        if (ending.Reaction != null) return; // her reaction (CosmoEndingReactionPatch)
         try
         {
             lines = ending.BuildDialogue(owner);
@@ -227,6 +236,32 @@ public static class CosmoEndingDialoguePatch
         catch (Exception ex)
         {
             MainFile.Logger.Error($"Could not build Cosmo's ending dialogue: {ex}");
+        }
+    }
+}
+
+/// <summary>
+/// After the player answers, the game clears the ancient dialogue and shows the Proceed option: Cosmo's reaction is
+/// added as her line above it.
+/// </summary>
+[HarmonyPatch(typeof(NEventRoom), "RefreshEventState")]
+public static class CosmoEndingReactionPatch
+{
+    private static readonly Action<NAncientEventLayout, int> SetLineAndAnimate =
+        AccessTools.MethodDelegate<Action<NAncientEventLayout, int>>(AccessTools.Method(typeof(NAncientEventLayout), "SetDialogueLineAndAnimate"));
+
+    [HarmonyPostfix]
+    public static void Postfix(NEventRoom __instance, EventModel eventModel)
+    {
+        if (eventModel is not CosmoEnding { Reaction: { } reaction } || __instance.Layout is not NAncientEventLayout layout) return;
+        try
+        {
+            layout.SetDialogue([new AncientDialogueLine("") { LineText = reaction, Speaker = AncientDialogueSpeaker.Ancient }]);
+            SetLineAndAnimate(layout, 0);
+        }
+        catch (Exception ex)
+        {
+            MainFile.Logger.Error($"Could not show Cosmo's reaction: {ex}");
         }
     }
 }

@@ -696,8 +696,8 @@
   "SHIONTHEBRUISER-EMERALD_AVATAR.description": "Gain [blue]1[/blue] additional energy at the start of your turn.",
   "SHIONTHEBRUISER-EMERALD_AVATAR.smartDescription": "Gain [blue]1[/blue] additional energy at the start of your turn.{Ending:cond:>0?\n[red]Turns off at the start of your next turn.[/red]|}",
   "SHIONTHEBRUISER-EMERALD_BULLET.title": "Bullet",
-  "SHIONTHEBRUISER-EMERALD_BULLET.description": "Whenever you attack a [gold]Vulnerable[/gold] enemy, it loses [blue]1[/blue] [gold]Strength[/gold] this turn.",
-  "SHIONTHEBRUISER-EMERALD_BULLET.smartDescription": "Whenever you attack a [gold]Vulnerable[/gold] enemy, it loses [blue]1[/blue] [gold]Strength[/gold] this turn.{Ending:cond:>0?\n[red]Turns off at the start of your next turn.[/red]|}",
+  "SHIONTHEBRUISER-EMERALD_BULLET.description": "Whenever you attack a [gold]Vulnerable[/gold] enemy, heal [blue]1[/blue] HP and draw [blue]1[/blue] card.",
+  "SHIONTHEBRUISER-EMERALD_BULLET.smartDescription": "Whenever you attack a [gold]Vulnerable[/gold] enemy, heal [blue]1[/blue] HP and draw [blue]1[/blue] card.{Ending:cond:>0?\n[red]Turns off at the start of your next turn.[/red]|}",
   "SHIONTHEBRUISER-EMERALD_EXTRA.title": "Extra",
   "SHIONTHEBRUISER-EMERALD_EXTRA.description": "At the end of your turn, a random card in your [gold]Discard Pile[/gold] without [gold]Replay[/gold] gains [gold]Replay[/gold] [blue]1[/blue].",
   "SHIONTHEBRUISER-EMERALD_EXTRA.smartDescription": "At the end of your turn, a random card in your [gold]Discard Pile[/gold] without [gold]Replay[/gold] gains [gold]Replay[/gold] [blue]1[/blue].{Ending:cond:>0?\n[red]Turns off at the start of your next turn.[/red]|}",
@@ -760,5 +760,6 @@
   "SHIONTHEBRUISER-ANCIENTS_POWER.smartDescription": "Heavily reduces damage taken when not attacking.",
   "SHIONTHEBRUISER-STRIFE_TODO1.title": "TODO",
   "SHIONTHEBRUISER-STRIFE_TODO1.description": "At the start of your turn, you may [gold]Transform[/gold] a card in your [gold]Hand[/gold] into your Finish This. If your [gold]Hand[/gold] is empty, add it to your [gold]Hand[/gold] instead.",
-  "SHIONTHEBRUISER-STRIFE_TODO1.smartDescription": "At the start of your turn, you may [gold]Transform[/gold] a card in your [gold]Hand[/gold] into your Finish This. If your [gold]Hand[/gold] is empty, add it to your [gold]Hand[/gold] instead."
+  "SHIONTHEBRUISER-STRIFE_TODO1.smartDescription": "At the start of your turn, you may [gold]Transform[/gold] a card in your [gold]Hand[/gold] into your Finish This. If your [gold]Hand[/gold] is empty, add it to your [gold]Hand[/gold] instead.",
+  "SHIONTHEBRUISER-STRIFE_TODO1.selectionScreenPrompt": "You've got him cornered! Transform a card into a last, ultimate Attack!"
 }

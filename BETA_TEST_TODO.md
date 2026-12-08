@@ -3080,7 +3080,7 @@ Visuals (placeholders, MISSING_IMAGES.tsv)
 - Tracen Rivalry's "Ascension 2 cleared with Shion": solo = your profile; MP = any player's profile (sent with the lobby unlock data). After loading a saved MP run it's treated as not cleared.
 - "The boss' HP" = the highest Max HP among enemies at the start of the boss fight. Damage counts Blocked + unblocked, to any enemy. Power (solo) = one card play, including all its hits/targets.
 - Wit counts stack amounts from any source (your pick): buffs you gain and debuffs you apply to enemies. Hidden trackers (Crit, Random) don't count.
-- Gentildonna's challenge is a hidden relic; the indicator shows "value/goal" (or "you/best teammate" in MP comparisons).
+- Gentildonna's challenge is a relic (hidden at first, visible in the relic bar since 2026-12-08); the indicator shows "value/goal" (or "you/best teammate" in MP comparisons).
 - Gunvolt link: no hard dependency. The card is found by its ID (STSGUNVOLTCOPEN-DJINNS_WISH); No code is called across mods yet, so there's no ModInterop class; Helper/GunvoltInterop.cs explains how to add one.
 
 ## 55. Slal fixes: Creative Spirit stacks, icons, freeze, Form sound, Water storm (2026-12-06)
@@ -3206,3 +3206,40 @@ Changes
 - Next button labels invented: Look up, Listen, ..., Answer.
 - Dream layout tunables are shader uniforms in cosmo_ending.tscn (pixel_scale 5, speeds 45 / -28); hue timing in cosmo_ending.gd.
 - Without a recorded answer (shouldn't happen), the victory text uses the "new horizons" line.
+
+Later change (2026-12-08, not built yet)
+- [ ] Gentildonna's Challenge (Tracen Rivalry) now shows in the relic bar with its icon and tooltip, and is gone after the next Boss fight as before. The energy-counter indicator is unchanged.
+
+## 58. Finale attacks closer to the spec, one-by-one arrival, no rewards screen, Red emerald (2026-12-08)
+
+Setup
+- [ ] Rebuild the Gunvolt mod too (its Final X-Shredder was redone). No new assets in this mod.
+
+Changes
+- [ ] Finish This transform prompt: "You've got him cornered! Transform a card into a last, ultimate Attack!"
+- [ ] The ancients' Finish This (your due / Your End / Bonfire) are Ancient rarity.
+- [ ] Cosmo answers your choice: her reaction now shows as her speech bubble (the text isn't in quotes anymore), then Proceed.
+- [ ] Red Chaos Emerald: whenever you attack a Vulnerable enemy, heal 1 HP and draw 1 card (once per attack, not per hit). Relic and power tooltips say so.
+- [ ] Finale arrival: one at a time, each character flashes in (the ones not in the party with a beam) and casts, then their card flies to the circle; then the next.
+- [ ] Finale end: the white stays up; the rewards screen and its Proceed are skipped; Cosmo's dream fades in out of the white.
+- [ ] Ironclad: 8 quick attacks, steps back, jumps playing heavy_attack, time slows (.75s), lunges, purple blood burst, back home.
+- [ ] Silent: dark green haze with wind streaks; everyone but her and the Architect disappears, both black silhouettes; she casts, appears behind him, 10 hits flashing green/purple; all back to normal.
+- [ ] Defect: the real Lightning, Frost, Dark, Plasma and Glass orbs (their idle animations) circle him, then the Architect for 0.5s, then converge; 12 explosions using each orb's own evoke effect.
+- [ ] Regent: flies to the middle of the screen, casts, 6 minions dive at the Architect, then his attack with the hyperbeam.
+- [ ] Necrobinder: casts, her hurt animation 5 times while Osty grows to 5×; she casts again; Osty above the Architect plays his attack 6 times, the Architect squashed flat then stretched back each time; Osty shrinks back home.
+- [ ] Shion: afterimage dash, one hit; he flies to the screen edge, she vanishes (speed lines + beam) and appears between him and the edge, hits him another way, 5 times; he's back in place; she appears in front of him and fires 10 of her real energy blasts (energy animation, the last a Spirit Burst), each recoil moving her back to her place.
+- [ ] Seels: a dash hit sends the Architect to the middle; white screen, only black silhouettes; 6 silhouette copies of Seels dash through him with no reaction; back to normal with Seels under him; he casts, then the hits land with blood.
+- [ ] Slal: 3 paper spins, a jump, slow-motion spin while casting; each bounce turns the Architect into one Form's icon stretched to his size (squashed then warping back), Slal knocked up and back at a random angle and dashing back; on the last one the Architect is himself again and hurt, Slal sent spinning back.
+- [ ] Fry: the Valkyrs one by one: White (slowed, a see-through clock with turning hands), Noire (dark aura behind him, he trembles and sweats), Yellow + Red (fire bursts), Blue (a real Sovereign Blade orbits Fry, or his own if he has one), Violet (5 real Dark Orbs), Green (orbs grow, blade forged). Blade slash + orbs evoke; Fry dashes, time slows .5s, orbs and the made blade blow up; back home.
+- [ ] Copen & Gunvolt: see the Gunvolt mod's checklist (Batch 6, later change). Also when they're not a player in the run: the spawned duo plays the full Final X-Shredder too.
+- [ ] After each attack the Architect is back in place, his body visible, normal size and color.
+
+**Decisions I made**
+- The Red emerald's old Strength-down effect (BulletStrengthDown) is kept in code, unused.
+- "Impact frame" for Copen & Lola: a black screen with a white slash for 0.12s.
+- The Silent's haze sits behind the creatures (so the silhouettes stay readable) and the wind in front.
+- Slal's morph doesn't reuse Form Storm (it only works on sprite characters, the Architect is Spine): his body is hidden and the Form's big icon is stretched over his size.
+- A spawned Fry (not in the party) gets a blade owned by the player who played Finish This; it's removed after.
+- Seels' copies are extra spawned Seels drawn as silhouettes, freed right after.
+- The auto-Proceed waits for the fight to end (up to 10s), then marks you ready like the Proceed button.
+

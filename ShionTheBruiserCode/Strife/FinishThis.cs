@@ -51,7 +51,7 @@ public sealed class StrifeTodo1 : ShionTheBruiserPower
             await CardPileCmd.AddGeneratedCardToCombat(finish, PileType.Hand, player);
             return;
         }
-        var prefs = new CardSelectorPrefs(CardSelectorPrefs.TransformSelectionPrompt, 0, 1);
+        var prefs = new CardSelectorPrefs(SelectionScreenPrompt, 0, 1);
         var picked = (await CardSelectCmd.FromHand(choiceContext, player, prefs, c => c is not FinishThisCard, this)).FirstOrDefault();
         if (picked == null) return;
         Flash();
@@ -172,9 +172,11 @@ public sealed class FinishThisGunvolt : FinishThisCard
         card.IsMutable && card.Owner is { } player && GunvoltFinaleInterop.IsGunvoltTaggedIn(player);
 }
 
-/// <summary>The ancients' Finish This use base game art.</summary>
+/// <summary>The ancients' Finish This: Ancient rarity, base game art.</summary>
 public abstract class AncientFinishThisCard : FinishThisCard
 {
+    public override CardRarity Rarity => CardRarity.Ancient;
+
     protected override string ArtName => "";
     protected abstract CardModel ArtSource { get; }
 

@@ -4,7 +4,12 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Monsters;
+using MegaCrit.Sts2.Core.Models.Orbs;
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
+using BaseLib.Utils;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
@@ -18,7 +23,7 @@ using static ShionTheBruiser.ShionTheBruiserCode.Strife.FinaleFx;
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// Every character's super attack in the Architect finale (<see cref="StrifeFinale"/>), rough versions of the spec's
+/// Every character's super attack in the Architect finale (<see cref="StrifeFinale"/>), following the spec's
 /// choreographies. Each one hands out its <see cref="FinaleHits"/> (what's left is shown by the director). Visual only.
 /// </summary>
 internal static class StrifeFinaleAttacks
@@ -58,7 +63,7 @@ internal static class StrifeFinaleAttacks
         Kind.Shion => 16,
         Kind.Seels => 7,
         Kind.Slal => SlalForms().Count + 1,
-        Kind.Fry => 7,
+        Kind.Fry => 10,
         Kind.Fool => 11,
         Kind.Gunvolt => 12,
         _ => 5,
@@ -80,7 +85,7 @@ internal static class StrifeFinaleAttacks
         _ => Generic(ctx, actor, hits),
     };
 
-    // ── Ironclad: 8 quick blows, a jump and a heavy blow, slow motion, purple blood ──
+    // ── Ironclad: 8 quick blows, then a jump into his heavy attack; slow motion, the lunge, purple blood ──
     private static async Task Ironclad(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
     {
         actor.MoveTo(ctx.InFrontOfArchitect(actor), 0.25f);
@@ -88,46 +93,58 @@ internal static class StrifeFinaleAttacks
         for (var i = 0; i < 8; i++)
         {
             actor.Anim("Attack");
-            await W(0.08f);
-            Hit(ctx, hits, i % 2 == 0 ? "vfx/vfx_attack_blunt" : "vfx/vfx_attack_slash");
             await W(0.07f);
+            Hit(ctx, hits, i % 2 == 0 ? "vfx/vfx_attack_blunt" : "vfx/vfx_attack_slash");
+            await W(0.06f);
         }
-        actor.JumpTo(ctx.InFrontOfArchitect(actor, 0.05f), 0.45f, 260f);
-        await W(0.35f);
-        actor.Anim("Attack");
-        var slow = SlowMo(0.75f, 0.15f);
-        await W(0.05f);
-        await slow;
-        actor.MoveTo(ctx.InFrontOfArchitect(actor, -0.1f), 0.08f);
-        await W(0.08f);
+        // The jump, playing his heavy attack
+        var away = ctx.InFrontOfArchitect(actor, 0.9f);
+        actor.MoveTo(away, 0.15f);
+        await W(0.15f);
+        actor.PlayNamed("heavy_attack", "Attack");
+        actor.JumpTo(ctx.InFrontOfArchitect(actor, 0.35f), 0.3f, 220f);
+        await W(0.2f);
+        // Time slows for .75s...
+        await SlowMo(0.75f, 0.12f);
+        // ...then the lunge
+        actor.MoveTo(ctx.InFrontOfArchitect(actor, -0.15f), 0.07f, Tween.TransitionType.Expo, Tween.EaseType.In);
+        await W(0.07f);
         Hit(ctx, hits, "vfx/vfx_bloody_impact", Purple, big: true);
-        await W(0.4f);
+        Splash(ctx.ArchitectCenter, Purple, 2.2f, 60);
+        await W(0.5f);
         actor.ReturnHome(0.35f);
         await W(0.35f);
     }
 
-    // ── Silent: a green haze, only silhouettes; she appears behind him for 10 quick hits ──
+    // ── Silent: a green windy haze; only her and the Architect, as silhouettes; she's behind him for 10 hits ──
     private static async Task Silent(FinaleContext ctx, FinaleActor actor, List<FinaleActor> actors, FinaleHits hits)
     {
-        var haze = Screen(new Color(0.25f, 0.6f, 0.3f, 0.55f), behindCreatures: false, fadeIn: 0.3f);
-        Silhouettes(true, actors);
+        var haze = Screen(new Color(0.18f, 0.45f, 0.25f, 0.9f), behindCreatures: true, fadeIn: 0.3f);
+        var wind = Wind(ctx, new Color(0.7f, 1f, 0.75f, 0.55f));
+        await W(0.3f);
+        Isolate(ctx, [actor], actors);
+        await W(0.2f);
         actor.Anim("Cast");
         await W(0.45f);
-        actor.Fade(0f, 0.1f);
-        await W(0.12f);
+        // Very quickly behind him
+        actor.Fade(0f, 0.06f);
+        await W(0.06f);
         actor.SnapTo(ctx.BehindArchitect(actor));
         actor.Face(false);
-        actor.Fade(1f, 0.1f);
-        await W(0.12f);
+        actor.Fade(1f, 0.06f);
+        await W(0.08f);
         for (var i = 0; i < 10; i++)
         {
             actor.Anim("Attack");
-            Hit(ctx, hits, "vfx/vfx_attack_slash", i % 2 == 0 ? Green : Purple);
+            var color = i % 2 == 0 ? Green : Purple;
+            Flash(ctx.ArchitectCenter + new Vector2((float)(ctx.Cosmetic.NextDouble() - 0.5) * 80f, (float)(ctx.Cosmetic.NextDouble() - 0.5) * 120f), color, 160f, 0.18f);
+            Hit(ctx, hits, "vfx/vfx_attack_slash", color);
             await W(0.09f);
         }
-        await W(0.3f);
-        Silhouettes(false, actors);
+        await W(0.35f);
+        EndIsolate();
         FadeOutAndFree(haze, 0.3f);
+        FadeOutAndFree(wind, 0.3f);
         actor.Fade(0f, 0.1f);
         await W(0.12f);
         actor.ReturnHome(0f);
@@ -135,83 +152,126 @@ internal static class StrifeFinaleAttacks
         await W(0.2f);
     }
 
-    // ── Defect: every orb type circles him, then surrounds the Architect, converges and 12 explosions ──
-    private static readonly Color[] OrbColors =
-    [
-        new(1f, 0.95f, 0.4f), // Lightning
-        new(0.55f, 0.85f, 1f), // Frost
-        new(0.6f, 0.2f, 0.8f), // Dark
-        new(1f, 0.5f, 0.85f), // Plasma
-        new(1f, 0.45f, 0.15f), // Glass/other
-    ];
+    /// <summary>Wind streaks blowing across the whole screen, in front of everything.</summary>
+    private static CpuParticles2D? Wind(FinaleContext ctx, Color color)
+    {
+        if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return null;
+        var view = ctx.Viewport;
+        var streak = new GradientTexture2D
+        {
+            Width = 96,
+            Height = 3,
+            Gradient = new Gradient { Offsets = [0f, 0.6f, 1f], Colors = [new Color(1f, 1f, 1f, 0f), Colors.White, new Color(1f, 1f, 1f, 0f)] },
+        };
+        var wind = new CpuParticles2D
+        {
+            Texture = streak,
+            Amount = 70,
+            Lifetime = 0.7,
+            Preprocess = 0.7,
+            EmissionShape = CpuParticles2D.EmissionShapeEnum.Rectangle,
+            EmissionRectExtents = view.Size * 0.5f,
+            Direction = Vector2.Left,
+            Spread = 4f,
+            Gravity = Vector2.Zero,
+            InitialVelocityMin = 1400f,
+            InitialVelocityMax = 2200f,
+            ScaleAmountMin = 1f,
+            ScaleAmountMax = 3f,
+            Color = color,
+            Modulate = new Color(1f, 1f, 1f, 0f),
+        };
+        container.AddChild(wind);
+        wind.GlobalPosition = view.GetCenter();
+        wind.CreateTween().TweenProperty(wind, "modulate:a", 1f, 0.3f);
+        return wind;
+    }
+
+    // ── Defect: every orb type circles him; they surround the Architect for 0.5s, converge, and 12 explosions ──
+    private static IEnumerable<OrbModel> AllOrbs()
+    {
+        var orbs = ModelDb.Orbs.ToList();
+        try { orbs.Add(ModelDb.Orb<GlassOrb>()); }
+        catch (Exception) { /* not in this version */ }
+        return orbs;
+    }
 
     private static readonly string[] OrbVfx =
         ["vfx/vfx_attack_lightning", "vfx/vfx_attack_blunt", "vfx/vfx_starry_impact", "vfx/vfx_heavy_blunt"];
 
     private static async Task Defect(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
     {
-        var orbs = new List<Sprite2D>();
-        for (var i = 0; i < OrbColors.Length; i++)
+        var orbs = AllOrbs().Select(o => RealOrb(o, actor.Center)).OfType<Node2D>().ToList();
+        try
         {
-            if (Orb(actor.Center, OrbColors[i], 90f) is { } orb) orbs.Add(orb);
+            // Gently spinning around him
+            await Circle(orbs, () => actor.Center, actor.Bounds.Size.X * 0.9f, 1.2f, 0.6f, travel: 0.3f);
+            actor.Anim("Cast");
+            await W(0.25f);
+            // Around the Architect, staying put for 0.5s
+            var radius = Math.Max(ctx.ArchitectBounds.Size.X, ctx.ArchitectBounds.Size.Y) * 0.6f;
+            await Circle(orbs, () => ctx.ArchitectCenter, radius, 0.5f, 0f, travel: 0.3f);
+            // Converging in a single point
+            foreach (var orb in orbs)
+            {
+                orb.CreateTween().TweenProperty(orb, "global_position", ctx.ArchitectCenter, 0.2f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.In);
+            }
+            await W(0.2f);
+            Flash(ctx.ArchitectCenter, Colors.White, 300f, 0.3f);
+            // 12 explosions: lightning, frost, dark, plasma, glass in turn
+            for (var i = 0; i < 12; i++)
+            {
+                var orb = orbs.Count > 0 ? orbs[i % orbs.Count] : null;
+                var at = ctx.ArchitectCenter + new Vector2((float)(ctx.Cosmetic.NextDouble() - 0.5) * 120f, (float)(ctx.Cosmetic.NextDouble() - 0.5) * 160f);
+                Evoke(orb, at);
+                Hit(ctx, hits, OrbVfx[i % OrbVfx.Length], big: i == 11);
+                await W(0.12f);
+            }
         }
-        // Circling him
-        await Circle(orbs, () => actor.Center, 140f, 0.9f, 1.5f);
-        actor.Anim("Cast");
-        await W(0.2f);
-        // Around the Architect for 0.5s
-        await Circle(orbs, () => ctx.ArchitectCenter, ctx.ArchitectBounds.Size.X * 0.6f, 0.5f, 0.5f, travel: 0.25f);
-        foreach (var orb in orbs)
+        finally
         {
-            orb.CreateTween().TweenProperty(orb, "global_position", ctx.ArchitectCenter, 0.2f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+            foreach (var orb in orbs) FadeOutAndFree(orb, 0.2f);
         }
-        await W(0.2f);
-        foreach (var orb in orbs) orb.QueueFree();
-        for (var i = 0; i < 12; i++)
-        {
-            Hit(ctx, hits, OrbVfx[i % OrbVfx.Length], OrbColors[i % OrbColors.Length], big: i == 11);
-            await W(0.1f);
-        }
-        await W(0.3f);
+        await W(0.4f);
     }
 
-    /// <summary>Sprites circling a point (that may move) for a while; with <paramref name="travel"/>, they get there first.</summary>
-    private static async Task Circle(List<Sprite2D> sprites, Func<Vector2> center, float radius, float time, float turns, float travel = 0f)
+    /// <summary>Nodes circling a point (that may move); with <paramref name="travel"/>, they get there first.</summary>
+    private static async Task Circle(List<Node2D> nodes, Func<Vector2> center, float radius, float time, float turns, float travel = 0f)
     {
         const float step = 0.03f;
         var elapsed = 0f;
-        var starts = sprites.Select(s => GodotObject.IsInstanceValid(s) ? s.GlobalPosition : Vector2.Zero).ToList();
+        var starts = nodes.Select(s => GodotObject.IsInstanceValid(s) ? s.GlobalPosition : Vector2.Zero).ToList();
         while (elapsed < time + travel)
         {
             var c = center();
-            for (var i = 0; i < sprites.Count; i++)
+            for (var i = 0; i < nodes.Count; i++)
             {
-                if (!GodotObject.IsInstanceValid(sprites[i])) continue;
-                var angle = Mathf.Tau * (i / (float)sprites.Count + turns * elapsed / Math.Max(0.01f, time + travel));
+                if (!GodotObject.IsInstanceValid(nodes[i])) continue;
+                var angle = Mathf.Tau * (i / (float)nodes.Count + turns * elapsed / Math.Max(0.01f, time + travel));
                 var target = c + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.6f) * radius;
                 var t = travel > 0 ? Math.Min(1f, elapsed / travel) : 1f;
-                sprites[i].GlobalPosition = starts[i].Lerp(target, t);
+                nodes[i].GlobalPosition = starts[i].Lerp(target, t * t * (3f - 2f * t));
             }
             await W(step);
             elapsed += step;
         }
     }
 
-    // ── Regent: flies to the middle, a volley of minions, then a hyperbeam ──
+    // ── Regent: flies to the middle of the screen, casts; a volley of minions, then his attack and the hyperbeam ──
     private static async Task Regent(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
     {
-        var middle = new Vector2((actor.Home.X + ctx.ArchitectBounds.Position.X) / 2f, actor.Home.Y - 120f);
-        actor.MoveTo(middle, 0.5f, Tween.TransitionType.Sine, Tween.EaseType.InOut);
-        await W(0.5f);
+        var middle = new Vector2(ctx.Viewport.GetCenter().X, actor.Home.Y - 160f);
+        actor.MoveTo(middle, 0.6f, Tween.TransitionType.Sine, Tween.EaseType.InOut);
+        await W(0.6f);
         actor.Anim("Cast");
-        await W(0.25f);
+        await W(0.3f);
         var container = NCombatRoom.Instance?.CombatVfxContainer;
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 6; i++)
         {
             if (container != null) container.AddChildSafely(NMinionDiveBombVfx.Create(actor.Center, ctx.ArchitectFeet));
-            await W(0.18f);
+            await W(0.12f);
         }
-        await W(0.35f);
+        await W(0.3f);
         for (var i = 0; i < 4; i++)
         {
             Hit(ctx, hits, "vfx/vfx_starry_impact");
@@ -224,16 +284,14 @@ internal static class StrifeFinaleAttacks
         await W(0.3f);
         Hit(ctx, hits, "vfx/vfx_heavy_blunt", big: true);
         await W(0.5f);
-        actor.ReturnHome(0.4f);
-        await W(0.4f);
+        actor.ReturnHome(0.5f);
+        await W(0.5f);
     }
 
-    // ── Necrobinder: Osty grows 5×, flies above the Architect and smashes him again and again ──
+    // ── Necrobinder: Osty grows 5× while she strains; she casts; he smashes the Architect again and again ──
     private static async Task Necrobinder(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
     {
         var (osty, spawned) = OstyVisuals(actor);
-        actor.Anim("Cast");
-        await W(0.35f);
         if (osty == null)
         {
             await Generic(ctx, actor, hits);
@@ -243,43 +301,87 @@ internal static class StrifeFinaleAttacks
         var scale = osty.Scale;
         if (spawned)
         {
-            osty.GlobalPosition = actor.Home + new Vector2(actor.Bounds.Size.X * 0.6f, 0f);
+            osty.GlobalPosition = actor.Home + new Vector2(actor.Bounds.Size.X * 0.7f, 0f);
             home = osty.GlobalPosition;
-        }
-        var grow = osty.CreateTween();
-        grow.TweenProperty(osty, "scale", scale * 5f, 1.2f).SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
-        for (var i = 0; i < 4; i++)
-        {
-            actor.Anim("Hit");
-            await W(0.3f);
+            osty.Modulate = new Color(1f, 1f, 1f, 0f);
+            osty.CreateTween().TweenProperty(osty, "modulate:a", 1f, 0.2f);
         }
         actor.Anim("Cast");
-        await W(0.3f);
-        var above = new Vector2(ctx.ArchitectCenter.X, ctx.ArchitectBounds.Position.Y - 80f);
-        osty.CreateTween().TweenProperty(osty, "global_position", above, 0.4f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         await W(0.45f);
+        // Her hurt animation, over and over, as he grows
+        var grow = osty.CreateTween();
+        grow.TweenProperty(osty, "scale", scale * 5f, 1.6f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        for (var i = 0; i < 5; i++)
+        {
+            actor.Anim("Hit");
+            NGame.Instance?.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short);
+            await W(0.32f);
+        }
+        // Both stop; she casts again
+        await W(0.3f);
+        actor.Anim("Cast");
+        await W(0.35f);
         var big = scale * 5f;
+        var above = new Vector2(ctx.ArchitectCenter.X, ctx.ArchitectBounds.Position.Y - 40f);
+        osty.CreateTween().TweenProperty(osty, "global_position", above, 0.45f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        await W(0.5f);
+        var architect = ArchitectVisuals(ctx);
+        var architectScale = architect?.Scale ?? Vector2.One;
         for (var i = 0; i < 6; i++)
         {
+            SpineAnim(osty, "attack");
             var slam = osty.CreateTween();
-            slam.TweenProperty(osty, "global_position", new Vector2(above.X, ctx.ArchitectFeet.Y), 0.1f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-            slam.TweenProperty(osty, "scale", new Vector2(big.X * 1.3f, big.Y * 0.7f), 0.06f);
-            slam.TweenProperty(osty, "scale", big, 0.08f);
-            slam.Parallel().TweenProperty(osty, "global_position", above, 0.15f);
+            slam.TweenProperty(osty, "global_position", new Vector2(above.X, ctx.ArchitectFeet.Y - ctx.ArchitectBounds.Size.Y * 0.3f), 0.1f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+            slam.TweenInterval(0.06f);
+            slam.TweenProperty(osty, "global_position", above, 0.16f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
             await W(0.1f);
+            // Squashed into the ground, then stretched back past his size
+            if (architect != null)
+            {
+                var squash = architect.CreateTween();
+                squash.TweenProperty(architect, "scale", new Vector2(architectScale.X * 1.35f, architectScale.Y * 0.55f), 0.05f);
+                squash.TweenProperty(architect, "scale", new Vector2(architectScale.X * 0.85f, architectScale.Y * 1.2f), 0.1f);
+                squash.TweenProperty(architect, "scale", architectScale, 0.08f);
+            }
             Hit(ctx, hits, "vfx/vfx_heavy_blunt", big: i == 5);
+            await W(0.24f);
+        }
+        if (architect != null) architect.Scale = architectScale;
+        var back = osty.CreateTween().SetParallel();
+        back.TweenProperty(osty, "global_position", home, 0.45f);
+        back.TweenProperty(osty, "scale", scale, 0.45f);
+        await W(0.5f);
+        if (spawned)
+        {
+            FadeOutAndFree(osty, 0.2f);
             await W(0.2f);
         }
-        var back = osty.CreateTween().SetParallel();
-        back.TweenProperty(osty, "global_position", home, 0.4f);
-        back.TweenProperty(osty, "scale", scale, 0.4f);
-        await W(0.45f);
-        if (spawned) osty.QueueFree();
     }
 
-    private static (Node2D? Node, bool Spawned) OstyVisuals(FinaleActor actor)
+    private static void SpineAnim(NCreatureVisuals visuals, string name)
     {
-        if (actor.Player?.Osty is { IsDead: false } osty && osty.GetCreatureNode() is { } node && GodotObject.IsInstanceValid(node.Visuals))
+        if (!GodotObject.IsInstanceValid(visuals)) return;
+        try
+        {
+            if (visuals.SpineBody is { } spine)
+            {
+                FinaleActor.SafeSpine(spine, name);
+                spine.GetAnimationState().AddAnimation("idle_loop");
+            }
+            else
+            {
+                CustomAnimation.PlayCustomAnimation(visuals, name == "attack" ? "Attack" : name, name);
+            }
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Warn($"[Strife] Finale: {name} on Osty: {e.Message}");
+        }
+    }
+
+    private static (NCreatureVisuals? Node, bool Spawned) OstyVisuals(FinaleActor actor)
+    {
+        if (!actor.Spawned && actor.Player?.Osty is { IsDead: false } osty && osty.GetCreatureNode() is { } node && GodotObject.IsInstanceValid(node.Visuals))
         {
             return (node.Visuals, false);
         }
@@ -289,6 +391,7 @@ internal static class StrifeFinaleAttacks
             var visuals = ModelDb.Monster<Osty>().CreateVisuals();
             container.AddChild(visuals);
             visuals.Scale = actor.Visuals.Scale;
+            if (visuals.SpineBody is { } spine) FinaleActor.SafeSpine(spine, "idle_loop", loop: true);
             return (visuals, true);
         }
         catch (Exception e)
@@ -298,106 +401,163 @@ internal static class StrifeFinaleAttacks
         }
     }
 
-    // ── Shion: afterimage dash, he bounces between her instant transmissions 5 times, then 10 energy blasts ──
+    // ── Shion: afterimage dash; he bounces off her instant transmissions 5 times; then 10 energy blasts ──
     private static readonly Color ShionBlue = new(0.4f, 0.75f, 1f);
 
     private static async Task Shion(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
     {
         var trail = Afterimages(actor, ShionBlue);
-        actor.MoveTo(ctx.InFrontOfArchitect(actor), 0.15f);
-        await W(0.15f);
+        actor.MoveTo(ctx.InFrontOfArchitect(actor), 0.14f, Tween.TransitionType.Expo, Tween.EaseType.In);
+        await W(0.14f);
         actor.Anim("Attack");
         Hit(ctx, hits, "vfx/vfx_heavy_blunt");
         var architect = ArchitectVisuals(ctx);
         var start = architect?.GlobalPosition ?? ctx.ArchitectFeet;
         var view = ctx.Viewport;
+        var size = ctx.ArchitectBounds.Size;
+        // Where his feet can go while he stays on screen
+        var min = view.Position + new Vector2(size.X * 0.6f, size.Y * 1.05f);
+        var max = view.End - new Vector2(size.X * 0.6f, 20f);
+        var pos = start;
+        var dir = new Vector2(1f, -0.35f).Normalized();
         for (var i = 0; i < 5; i++)
         {
-            // He's sent flying somewhere; she's already there
-            var to = new Vector2(
-                start.X + (float)(ctx.Cosmetic.NextDouble() - 0.5) * view.Size.X * 0.35f,
-                start.Y - 80f - (float)ctx.Cosmetic.NextDouble() * view.Size.Y * 0.3f);
+            // Sent flying until he'd hit the edge of the screen...
+            var to = ToEdge(pos, dir, min, max);
+            var time = Math.Clamp(pos.DistanceTo(to) / 2600f, 0.12f, 0.3f);
             if (architect != null)
             {
-                architect.CreateTween().TweenProperty(architect, "global_position", to, 0.18f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+                architect.CreateTween().TweenProperty(architect, "global_position", to, time).SetTrans(Tween.TransitionType.Linear);
+                architect.CreateTween().TweenProperty(architect, "rotation", architect.Rotation + (i % 2 == 0 ? 1f : -1f) * 0.9f, time);
             }
-            Beam(actor.Center, actor.Bounds.Size.Y * 1.4f, ShionBlue);
-            actor.Fade(0f, 0.05f);
-            await W(0.12f);
-            var side = i % 2 == 0 ? 1f : -1f;
-            actor.SnapTo(to + new Vector2(side * ctx.ArchitectBounds.Size.X * 0.55f, 40f));
-            actor.Face(side < 0);
+            // ...she vanishes...
             SpeedBurst(actor.Center, ShionBlue);
             Beam(actor.Center, actor.Bounds.Size.Y * 1.4f, ShionBlue);
-            actor.Fade(1f, 0.05f);
-            await W(0.08f);
+            actor.Visuals.Visible = false;
+            await W(time * 0.75f);
+            // ...and appears between him and the screen
+            var side = Math.Sign(dir.X) == 0 ? 1f : Math.Sign(dir.X);
+            actor.SnapTo(to + new Vector2(side * size.X * 0.55f, size.Y * 0.1f));
+            actor.Face(side < 0);
+            actor.Visuals.Visible = true;
+            SpeedBurst(actor.Center, ShionBlue);
+            Beam(actor.Center, actor.Bounds.Size.Y * 1.4f, ShionBlue);
+            await W(time * 0.25f);
             actor.Anim("Attack");
             Hit(ctx, hits, i % 2 == 0 ? "vfx/vfx_attack_blunt" : "vfx/vfx_heavy_blunt");
-            await W(0.1f);
+            await W(0.06f);
+            // Another direction, away from her
+            pos = to;
+            var angle = (float)(ctx.Cosmetic.NextDouble() * 1.4 - 0.7);
+            dir = new Vector2(-side, 0f).Rotated(angle * -side);
+            if (i == 2) dir = new Vector2(-side, -0.6f).Normalized();
         }
+        // Back to where he was
         if (architect != null)
         {
-            architect.CreateTween().TweenProperty(architect, "global_position", start, 0.25f).SetTrans(Tween.TransitionType.Bounce).SetEase(Tween.EaseType.Out);
+            var back = architect.CreateTween().SetParallel();
+            back.TweenProperty(architect, "global_position", start, 0.3f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+            back.TweenProperty(architect, "rotation", 0f, 0.3f);
         }
-        Beam(actor.Center, actor.Bounds.Size.Y * 1.4f, ShionBlue);
-        actor.ReturnHome(0f);
-        actor.Visuals.Modulate = Colors.White;
-        Beam(actor.Center, actor.Bounds.Size.Y * 1.4f, ShionBlue);
+        SpeedBurst(actor.Center, ShionBlue);
+        actor.Visuals.Visible = false;
         StopAfterimages(trail);
         await W(0.35f);
-        // 10 energy blasts, the recoil pushing her back to her place
-        var recoilFrom = actor.Home + new Vector2(80f, 0f);
-        actor.SnapTo(recoilFrom);
+        // In front of him: 10 energy blasts, each one's recoil pushing her back to her place
+        var front = ctx.InFrontOfArchitect(actor, 0.2f);
+        actor.SnapTo(front);
+        actor.Face(true);
+        actor.Visuals.Visible = true;
+        SpeedBurst(actor.Center, ShionBlue);
+        Beam(actor.Center, actor.Bounds.Size.Y * 1.4f, ShionBlue);
+        await W(0.15f);
         for (var i = 0; i < 10; i++)
         {
-            actor.Anim("Cast");
-            Shoot(actor.Center, ctx.ArchitectCenter, ShionBlue, 70f, 0.15f);
-            actor.SnapTo(recoilFrom.Lerp(actor.Home, (i + 1) / 10f));
-            await W(0.15f);
+            actor.PlayNamed("energy", "Energy");
+            var travel = EnergyBlast.LaunchBetween(actor.Center, ctx.ArchitectCenter, speed: 2.5f, spiritBurst: i == 9);
+            actor.MoveTo(front.Lerp(actor.Home, (i + 1) / 10f), 0.1f, Tween.TransitionType.Expo, Tween.EaseType.Out);
+            await W(Math.Max(travel, 0.08f));
             Hit(ctx, hits, "vfx/vfx_starry_impact", ShionBlue, big: i == 9);
-            await W(0.06f);
+            await W(0.08f);
         }
         actor.ReturnHome(0.2f);
         await W(0.3f);
     }
 
-    // ── Seels: a hit sends him to the center; white screen, silhouettes, his copies pierce him; then it all lands ──
+    /// <summary>Where a straight flight from <paramref name="from"/> along <paramref name="dir"/> leaves the box.</summary>
+    private static Vector2 ToEdge(Vector2 from, Vector2 dir, Vector2 min, Vector2 max)
+    {
+        var t = float.MaxValue;
+        if (dir.X > 0.001f) t = Math.Min(t, (max.X - from.X) / dir.X);
+        if (dir.X < -0.001f) t = Math.Min(t, (min.X - from.X) / dir.X);
+        if (dir.Y > 0.001f) t = Math.Min(t, (max.Y - from.Y) / dir.Y);
+        if (dir.Y < -0.001f) t = Math.Min(t, (min.Y - from.Y) / dir.Y);
+        if (t == float.MaxValue || t < 60f) t = 60f;
+        return from + dir * t;
+    }
+
+    // ── Seels: a hit sends him to the center; white, only silhouettes; his copies pierce him; then it all lands ──
     private static async Task Seels(FinaleContext ctx, FinaleActor actor, List<FinaleActor> actors, FinaleHits hits)
     {
-        actor.MoveTo(ctx.InFrontOfArchitect(actor), 0.15f);
-        await W(0.15f);
+        actor.MoveTo(ctx.InFrontOfArchitect(actor), 0.14f, Tween.TransitionType.Expo, Tween.EaseType.In);
+        await W(0.14f);
         actor.Anim("Attack");
         Hit(ctx, hits, "vfx/vfx_attack_slash");
         var architect = ArchitectVisuals(ctx);
-        var center = new Vector2(ctx.Viewport.GetCenter().X, ctx.ArchitectFeet.Y - 120f);
-        if (architect != null) architect.CreateTween().TweenProperty(architect, "global_position", center, 0.25f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-        await W(0.3f);
+        var center = new Vector2(ctx.Viewport.GetCenter().X, ctx.ArchitectFeet.Y - 60f);
+        if (architect != null) architect.CreateTween().TweenProperty(architect, "global_position", center, 0.3f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        await W(0.35f);
+        // White; he's gone; only silhouettes
         var white = Screen(Colors.White, behindCreatures: true, fadeIn: 0f);
-        Silhouettes(true, actors);
-        var targetCenter = ctx.ArchitectCenter;
-        for (var i = 0; i < 6; i++)
+        Isolate(ctx, [actor], actors);
+        actor.Visuals.Visible = false;
+        await W(0.3f);
+        var target = ctx.ArchitectCenter;
+        var copies = new List<FinaleActor>();
+        var container = actor.Visuals.GetParent();
+        try
         {
-            // A copy of Seels (a dark streak) pierces him: no reaction yet
-            var angle = (float)(ctx.Cosmetic.NextDouble() * Mathf.Tau);
-            var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            Streak(targetCenter - dir * 500f, targetCenter + dir * 500f, Colors.Black, 0.12f);
-            actor.SnapTo(targetCenter + dir * 420f + new Vector2(0f, actor.Bounds.Size.Y * 0.5f));
-            actor.Face(dir.X < 0);
-            await W(0.13f);
+            for (var i = 0; i < 6; i++)
+            {
+                var angle = (float)(Mathf.Pi * (i / 6.0) + ctx.Cosmetic.NextDouble() * 0.4);
+                var dir = new Vector2(Mathf.Cos(angle), -Mathf.Abs(Mathf.Sin(angle)) * 0.5f).Normalized();
+                var from = target - dir * 420f + new Vector2(0f, actor.Bounds.Size.Y * 0.5f);
+                var to = target + dir * 420f + new Vector2(0f, actor.Bounds.Size.Y * 0.5f);
+                if (container == null) break;
+                if (FinaleActor.Spawn(actor.Character, container, from, actor.Visuals.Scale, actor.Anchor) is not { } copy) continue;
+                copies.Add(copy);
+                if (copy.Body is { } body) body.Material = CreatureLook.Silhouette;
+                copy.Face(dir.X > 0);
+                copy.Fade(1f, 0.05f);
+                copy.Anim("Attack");
+                await W(0.1f);
+                copy.MoveTo(to, 0.12f, Tween.TransitionType.Expo, Tween.EaseType.In);
+                Streak(target - dir * 300f, target + dir * 300f, Colors.Black, 0.15f);
+                await W(0.08f);
+            }
+            await W(0.4f);
         }
-        Silhouettes(false, actors);
-        FadeOutAndFree(white, 0.15f);
-        actor.SnapTo(new Vector2(targetCenter.X, ctx.ArchitectFeet.Y + 40f));
+        finally
+        {
+            foreach (var copy in copies) copy.Release();
+        }
+        // Back to normal: he's under the Architect
+        EndIsolate();
+        FadeOutAndFree(white, 0.2f);
+        actor.SnapTo(new Vector2(target.X, ctx.ArchitectFeet.Y + 30f));
         actor.Face(true);
+        actor.Visuals.Visible = true;
+        await W(0.3f);
         actor.Anim("Cast");
-        await W(0.4f);
+        await W(0.45f);
+        // Now he feels it
         while (hits.Left > 0)
         {
             Hit(ctx, hits, "vfx/vfx_bloody_impact", Blood);
-            await W(0.08f);
-            if (hits.Left <= 0) break;
+            await W(0.1f);
         }
         await W(0.3f);
+        ResetArchitect(ctx, 0.3f);
         actor.ReturnHome(0.3f);
         await W(0.3f);
     }
@@ -415,7 +575,7 @@ internal static class StrifeFinaleAttacks
         tween.TweenCallback(Callable.From(line.QueueFree));
     }
 
-    // ── Slal: paper spins, a jump, slow motion; the Architect is morphed into every Form ──
+    // ── Slal: paper spins, a jump, slow-mo spin; each bounce forces the Architect into a Form's shape ──
     private static List<Texture2D> SlalForms()
     {
         try
@@ -433,66 +593,131 @@ internal static class StrifeFinaleAttacks
         }
     }
 
-    private static async Task Slal(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
+    private static async Task PaperSpin(FinaleActor actor, int turns, float time)
     {
-        for (var i = 0; i < 3; i++)
+        var scale = actor.Visuals.Scale;
+        for (var i = 0; i < turns; i++)
         {
-            // Paper turns: squash horizontally and flip
             var spin = actor.Visuals.CreateTween();
-            var scale = actor.Visuals.Scale;
-            spin.TweenProperty(actor.Visuals, "scale:x", 0f, 0.08f);
-            spin.TweenProperty(actor.Visuals, "scale:x", scale.X, 0.08f);
-            await W(0.18f);
+            spin.TweenProperty(actor.Visuals, "scale:x", 0f, time / 2f);
+            spin.TweenProperty(actor.Visuals, "scale:x", -scale.X, time / 2f);
+            spin.TweenProperty(actor.Visuals, "scale:x", 0f, time / 2f);
+            spin.TweenProperty(actor.Visuals, "scale:x", scale.X, time / 2f);
+            await W(time * 2f);
         }
-        actor.JumpTo(actor.Home + new Vector2(60f, 0f), 0.6f, 240f);
-        await W(0.3f);
-        await SlowMo(0.5f, 0.2f);
-        actor.Anim("Cast");
-        await W(0.3f);
-        var storm = SlalVfx.StartFormStorm(ctx.ArchitectCreature);
-        var architect = ArchitectVisuals(ctx);
-        foreach (var icon in SlalForms())
-        {
-            SlalVfx.FormStormShift(storm, icon, buffSound: false);
-            if (architect != null)
-            {
-                var s = architect.Scale;
-                var bounce = architect.CreateTween();
-                bounce.TweenProperty(architect, "scale", new Vector2(s.X * 1.15f, s.Y * 0.85f), 0.06f);
-                bounce.TweenProperty(architect, "scale", s, 0.1f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-            }
-            Hit(ctx, hits, null);
-            await W(0.28f);
-        }
-        SlalVfx.EndFormStorm(storm);
-        await W(0.3f);
-        Hit(ctx, hits, "vfx/vfx_heavy_blunt", big: true);
-        // Sent reeling
-        actor.Anim("Hit");
-        var reel = actor.Visuals.CreateTween().SetParallel();
-        reel.TweenProperty(actor.Visuals, "rotation", -0.6f, 0.2f);
-        reel.TweenProperty(actor.Visuals, "global_position", actor.Home + new Vector2(-120f, 0f), 0.25f);
-        await W(0.5f);
-        actor.ReturnHome(0.35f);
-        await W(0.35f);
     }
 
-    // ── Fry: the Valkyrs one by one, then a dash; the blade and the orbs explode ──
+    private static async Task Slal(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
+    {
+        await PaperSpin(actor, 3, 0.09f);
+        var top = new Vector2(ctx.ArchitectCenter.X, ctx.ArchitectBounds.Position.Y + ctx.ArchitectBounds.Size.Y * 0.15f);
+        actor.JumpTo(top - new Vector2(ctx.ArchitectBounds.Size.X * 0.3f, 0f), 0.5f, 260f);
+        await W(0.3f);
+        // Time slows; he spins, casting
+        actor.Anim("Cast");
+        var slow = SlowMo(0.6f, 0.25f);
+        await PaperSpin(actor, 1, 0.035f);
+        await slow;
+        await W(0.2f);
+        var forms = SlalForms();
+        var morph = new FormMorph(ctx);
+        try
+        {
+            for (var i = 0; i < forms.Count; i++)
+            {
+                // Bounce on him...
+                actor.MoveTo(top, 0.1f, Tween.TransitionType.Quad, Tween.EaseType.In);
+                await W(0.1f);
+                morph.Show(forms[i], ctx.Cosmetic);
+                Hit(ctx, hits, null);
+                // ...sent up and back at a slight random angle...
+                var angle = (float)(ctx.Cosmetic.NextDouble() - 0.5) * 0.6f;
+                var away = top + new Vector2(-170f, -230f).Rotated(angle);
+                actor.MoveTo(away, 0.22f, Tween.TransitionType.Quad, Tween.EaseType.Out);
+                await W(0.28f);
+                // ...and a midair dash back
+                if (i < forms.Count - 1) Speedlines(actor);
+            }
+            actor.MoveTo(top, 0.1f, Tween.TransitionType.Quad, Tween.EaseType.In);
+            await W(0.1f);
+        }
+        finally
+        {
+            morph.End();
+        }
+        // His own shape again, and hurt; Slal is sent reeling by the shockwave
+        Hit(ctx, hits, "vfx/vfx_heavy_blunt", big: true);
+        Flash(ctx.ArchitectCenter, Colors.White, ctx.ArchitectBounds.Size.X * 2f, 0.35f);
+        actor.Anim("Hit");
+        var reel = actor.Visuals.CreateTween().SetParallel();
+        reel.TweenProperty(actor.Visuals, "rotation", -Mathf.Tau, 0.45f);
+        reel.TweenProperty(actor.Visuals, "global_position", actor.Home + new Vector2(-60f, 0f), 0.45f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        await W(0.6f);
+        actor.Visuals.Rotation = 0f;
+        actor.ReturnHome(0.3f);
+        await W(0.3f);
+    }
+
+    /// <summary>
+    /// The Architect forced into a Form's shape: his body hidden, the Form's icon stretched over his whole size and
+    /// squashed around like a content-aware scale. <see cref="End"/> gives him his body back.
+    /// </summary>
+    private sealed class FormMorph(FinaleContext ctx)
+    {
+        private Sprite2D? _sprite;
+        private CanvasItem? _body;
+
+        public void Show(Texture2D icon, Random random)
+        {
+            if (ArchitectVisuals(ctx) is not { } visuals) return;
+            if (_sprite == null)
+            {
+                _body = visuals.GetCurrentBody() as CanvasItem;
+                if (_body != null) _body.Visible = false;
+                _sprite = new Sprite2D();
+                visuals.AddChild(_sprite);
+            }
+            var bounds = ctx.ArchitectBounds;
+            _sprite.Texture = icon;
+            _sprite.GlobalPosition = bounds.GetCenter();
+            var parentScale = visuals.GlobalScale;
+            var fit = new Vector2(bounds.Size.X / icon.GetWidth() / Math.Abs(parentScale.X), bounds.Size.Y / icon.GetHeight() / Math.Abs(parentScale.Y));
+            // Squashed by the bounce, then warping back to his size (never quite the same way twice)
+            var warp = new Vector2(1f + (float)(random.NextDouble() - 0.5) * 0.3f, 1f + (float)(random.NextDouble() - 0.5) * 0.3f);
+            _sprite.Scale = new Vector2(fit.X * 1.4f, fit.Y * 0.5f);
+            var tween = _sprite.CreateTween();
+            tween.TweenProperty(_sprite, "scale", fit * warp, 0.18f).SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(_sprite, "scale", fit, 0.1f);
+        }
+
+        public void End()
+        {
+            if (_sprite != null && GodotObject.IsInstanceValid(_sprite)) _sprite.QueueFree();
+            if (_body != null && GodotObject.IsInstanceValid(_body)) _body.Visible = true;
+            _sprite = null;
+            _body = null;
+        }
+    }
+
+    // ── Fry: the Valkyrs one by one; the blade and the Dark Orbs fire; a slow-motion dash, and it all explodes ──
     private static async Task Fry(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
     {
         actor.Anim("Cast");
-        await W(0.3f);
+        await W(0.35f);
         var architectNode = ctx.ArchitectNode;
         var extras = new List<Node>();
+        var orbs = new List<Node2D>();
+        NSovereignBladeVfx? blade = null;
+        var ownBlade = false;
         try
         {
             // White: slowed, a clock over him
             await Valkyr(ValkyrVisuals.Valkyr.White, ctx, actor);
             if (architectNode != null) CreatureLook.SetSpeed(architectNode, "strife_finale", 0.3f);
             if (Clock(ctx) is { } clock) extras.Add(clock);
-            // Noire: a shadowy aura and sweat
+            // Noire: a shadowy, frail aura and sweat
             await Valkyr(ValkyrVisuals.Valkyr.Noire, ctx, actor);
-            if (Orb(ctx.ArchitectCenter, new Color(0.2f, 0.05f, 0.3f, 0.8f), ctx.ArchitectBounds.Size.X * 1.4f) is { } aura) extras.Add(aura);
+            if (DarkAura(ctx) is { } aura) extras.Add(aura);
             if (Sweat(ctx) is { } sweat) extras.Add(sweat);
             // Yellow and Red: carpet bombing
             await Valkyr(ValkyrVisuals.Valkyr.Yellow, ctx, actor);
@@ -505,57 +730,110 @@ internal static class StrifeFinaleAttacks
                 if (i % 2 == 1) Hit(ctx, hits, "vfx/vfx_heavy_blunt");
                 await W(0.1f);
             }
-            // Blue: a Sovereign Blade
+            // Blue: a Sovereign Blade, unless he has one
             await Valkyr(ValkyrVisuals.Valkyr.Blue, ctx, actor);
-            if (BladeSprite(actor) is { } blade) extras.Add(blade);
-            // Violet: 5 Dark Orbs; Green: stronger
+            (blade, ownBlade) = Blade(actor);
+            await W(0.3f);
+            // Violet: 5 Dark Orbs
             await Valkyr(ValkyrVisuals.Valkyr.Violet, ctx, actor);
-            var orbs = new List<Sprite2D>();
             for (var i = 0; i < 5; i++)
             {
-                var angle = Mathf.Tau * i / 5f;
-                if (Orb(actor.Center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 110f, new Color(0.6f, 0.2f, 0.8f), 70f) is { } orb) orbs.Add(orb);
+                var angle = Mathf.Pi + Mathf.Pi * i / 4f;
+                var at = actor.Center + new Vector2(Mathf.Cos(angle) * 140f, Mathf.Sin(angle) * 110f);
+                if (RealOrb(ModelDb.Orb<DarkOrb>(), at, 0.1f) is { } orb)
+                {
+                    orb.CreateTween().TweenProperty(orb, "scale", Vector2.One, 0.2f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+                    orbs.Add(orb);
+                }
+                await W(0.08f);
             }
-            extras.AddRange(orbs);
+            // Green: stronger
             await Valkyr(ValkyrVisuals.Valkyr.Green, ctx, actor);
-            foreach (var orb in orbs) orb.CreateTween().TweenProperty(orb, "scale", orb.Scale * 1.8f, 0.3f);
-            await W(0.3f);
-            // The dash, slow motion, and it all explodes
-            actor.MoveTo(ctx.BehindArchitect(actor), 0.12f, Tween.TransitionType.Expo, Tween.EaseType.In);
+            foreach (var orb in orbs) orb.CreateTween().TweenProperty(orb, "scale", Vector2.One * 1.6f, 0.3f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+            if (blade != null && GodotObject.IsInstanceValid(blade)) blade.Forge(200f, showFlames: true);
+            await W(0.4f);
+            // The blade and the orbs fire
+            if (blade != null && GodotObject.IsInstanceValid(blade)) blade.Attack(ctx.ArchitectCenter);
+            foreach (var orb in orbs) Evoke(orb, ctx.ArchitectCenter);
+            await W(0.15f);
+            Hit(ctx, hits, "vfx/vfx_attack_slash", new Color(0.4f, 0.7f, 1f));
+            await W(0.2f);
+            // The dash, his attack, time slows for .5s
+            actor.Anim("Attack");
             Speedlines(actor);
-            await W(0.12f);
+            actor.MoveTo(ctx.InFrontOfArchitect(actor, 0.05f), 0.1f, Tween.TransitionType.Expo, Tween.EaseType.In);
+            await W(0.1f);
             await SlowMo(0.5f, 0.15f);
+            // It all explodes
             foreach (var orb in orbs)
             {
-                orb.CreateTween().TweenProperty(orb, "global_position", ctx.ArchitectCenter, 0.12f);
+                orb.CreateTween().TweenProperty(orb, "global_position", ctx.ArchitectCenter, 0.08f);
             }
-            await W(0.12f);
-            Hit(ctx, hits, "vfx/vfx_attack_slash", new Color(0.4f, 0.7f, 1f));
+            await W(0.08f);
+            foreach (var orb in orbs)
+            {
+                Flash(orb.GlobalPosition, new Color(0.6f, 0.2f, 0.8f), 220f, 0.3f);
+                orb.Visible = false;
+            }
+            if (ownBlade && blade != null && GodotObject.IsInstanceValid(blade))
+            {
+                Flash(ctx.ArchitectCenter, new Color(1f, 0.8f, 0.4f), 260f, 0.3f);
+                blade.RemoveSovereignBlade();
+                blade = null;
+            }
             for (var i = 0; i < 3; i++)
             {
                 Hit(ctx, hits, "vfx/vfx_starry_impact", new Color(0.6f, 0.2f, 0.8f), big: i == 2);
-                await W(0.12f);
+                await W(0.1f);
             }
         }
         finally
         {
             if (architectNode != null) CreatureLook.SetSpeed(architectNode, "strife_finale", null);
             foreach (var node in extras.Where(GodotObject.IsInstanceValid)) node.QueueFree();
+            foreach (var orb in orbs.Where(GodotObject.IsInstanceValid)) orb.QueueFree();
+            if (ownBlade && blade != null && GodotObject.IsInstanceValid(blade)) blade.RemoveSovereignBlade();
         }
         await W(0.3f);
         actor.ReturnHome(0.3f);
         await W(0.3f);
     }
 
+    /// <summary>The Regent's Sovereign Blade over Fry: his own if he has one, otherwise one made for the occasion (true).</summary>
+    private static (NSovereignBladeVfx? Blade, bool Made) Blade(FinaleActor actor)
+    {
+        if (!actor.Spawned && actor.Player?.Creature.GetCreatureNode() is { } node &&
+            node.GetChildren().OfType<NSovereignBladeVfx>().FirstOrDefault() is { } existing)
+        {
+            return (existing, false);
+        }
+        if (actor.Anchor.Player is not { } owner) return (null, false);
+        try
+        {
+            var card = ModelDb.Card<SovereignBlade>().ToMutable();
+            card.Owner = owner;
+            if (NSovereignBladeVfx.Create(card) is not { } blade) return (null, false);
+            Node parent = !actor.Spawned && actor.Player?.Creature.GetCreatureNode() is { } own ? own : actor.Visuals;
+            parent.AddChild(blade);
+            blade.Position = Vector2.Zero;
+            blade.Forge(0f, showFlames: true);
+            return (blade, true);
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Warn($"[Strife] Finale: no Sovereign Blade: {e.Message}");
+            return (null, false);
+        }
+    }
+
     /// <summary>A Valkyr pops up above Fry, flashes its color on the Architect, and goes.</summary>
     private static async Task Valkyr(ValkyrVisuals.Valkyr who, FinaleContext ctx, FinaleActor actor)
     {
         var container = NCombatRoom.Instance?.CombatVfxContainer;
-        Sprite2D? sprite = null;
         var path = Path.Join(MainFile.ResPath, "images", "valkyrs", who.ToString().ToLowerInvariant() + ".png");
         if (container != null && ResourceLoader.Exists(path))
         {
-            sprite = new Sprite2D
+            var sprite = new Sprite2D
             {
                 Texture = GD.Load<Texture2D>(path),
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
@@ -574,26 +852,76 @@ internal static class StrifeFinaleAttacks
         await W(0.32f);
     }
 
-    /// <summary>A clock face over the Architect, its hand turning slowly.</summary>
+    /// <summary>A semi-transparent clock face over the Architect, its hands turning slowly.</summary>
     private static Node2D? Clock(FinaleContext ctx)
     {
         if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return null;
-        var clock = new Node2D();
-        var face = new Line2D { Width = 6f, DefaultColor = new Color(1f, 1f, 1f, 0.8f), Closed = true };
+        var radius = Math.Min(ctx.ArchitectBounds.Size.X, ctx.ArchitectBounds.Size.Y) * 0.45f;
+        var clock = new Node2D { Modulate = new Color(1f, 1f, 1f, 0f) };
+        var dial = new Polygon2D { Color = new Color(0.9f, 0.95f, 1f, 0.25f) };
+        var face = new Line2D { Width = 8f, DefaultColor = new Color(1f, 1f, 1f, 0.7f), Closed = true };
+        var points = new Vector2[48];
         for (var i = 0; i < 48; i++)
         {
             var a = Mathf.Tau * i / 48f;
-            face.AddPoint(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 90f);
+            points[i] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
+            face.AddPoint(points[i]);
         }
-        var hand = new Line2D { Width = 6f, DefaultColor = new Color(1f, 1f, 1f, 0.9f) };
-        hand.AddPoint(Vector2.Zero);
-        hand.AddPoint(new Vector2(0f, -70f));
+        dial.Polygon = points;
+        clock.AddChild(dial);
         clock.AddChild(face);
-        clock.AddChild(hand);
+        for (var i = 0; i < 12; i++)
+        {
+            var a = Mathf.Tau * i / 12f;
+            var tick = new Line2D { Width = 5f, DefaultColor = new Color(1f, 1f, 1f, 0.7f) };
+            tick.AddPoint(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius * 0.85f);
+            tick.AddPoint(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius * 0.95f);
+            clock.AddChild(tick);
+        }
+        var minute = new Line2D { Width = 6f, DefaultColor = new Color(1f, 1f, 1f, 0.8f) };
+        minute.AddPoint(Vector2.Zero);
+        minute.AddPoint(new Vector2(0f, -radius * 0.8f));
+        var hour = new Line2D { Width = 8f, DefaultColor = new Color(1f, 1f, 1f, 0.8f) };
+        hour.AddPoint(Vector2.Zero);
+        hour.AddPoint(new Vector2(0f, -radius * 0.5f));
+        clock.AddChild(minute);
+        clock.AddChild(hour);
         container.AddChild(clock);
-        clock.GlobalPosition = new Vector2(ctx.ArchitectCenter.X, ctx.ArchitectBounds.Position.Y - 40f);
-        hand.CreateTween().SetLoops().TweenProperty(hand, "rotation", Mathf.Tau, 4f).AsRelative();
+        clock.GlobalPosition = ctx.ArchitectCenter;
+        clock.CreateTween().TweenProperty(clock, "modulate:a", 1f, 0.2f);
+        minute.CreateTween().SetLoops().TweenProperty(minute, "rotation", Mathf.Tau, 6f).AsRelative();
+        hour.CreateTween().SetLoops().TweenProperty(hour, "rotation", Mathf.Tau, 72f).AsRelative();
         return clock;
+    }
+
+    /// <summary>A shadowy, flickering aura behind the Architect (normal blending, so it shows as dark).</summary>
+    private static Node2D? DarkAura(FinaleContext ctx)
+    {
+        if (NCombatRoom.Instance?.BackCombatVfxContainer is not { } container) return null;
+        var size = Math.Max(ctx.ArchitectBounds.Size.X, ctx.ArchitectBounds.Size.Y) * 1.5f;
+        var aura = new Sprite2D
+        {
+            Texture = FinaleFx.Glow,
+            Modulate = new Color(0.12f, 0.02f, 0.2f, 0f),
+            Scale = Vector2.One * (size / 128f),
+        };
+        container.AddChild(aura);
+        aura.GlobalPosition = ctx.ArchitectCenter;
+        var fade = aura.CreateTween();
+        fade.TweenProperty(aura, "modulate:a", 0.9f, 0.25f);
+        var flicker = aura.CreateTween().SetLoops();
+        flicker.TweenProperty(aura, "scale", aura.Scale * 1.12f, 0.35f).SetTrans(Tween.TransitionType.Sine);
+        flicker.TweenProperty(aura, "scale", aura.Scale * 0.95f, 0.35f).SetTrans(Tween.TransitionType.Sine);
+        // Frail: he shakes a little
+        if (ArchitectVisuals(ctx) is { } visuals)
+        {
+            var x = visuals.Position.X;
+            var shake = visuals.CreateTween().SetLoops(12);
+            shake.TweenProperty(visuals, "position:x", x + 4f, 0.05f);
+            shake.TweenProperty(visuals, "position:x", x - 4f, 0.05f);
+            shake.Finished += () => { if (GodotObject.IsInstanceValid(visuals)) visuals.Position = new Vector2(x, visuals.Position.Y); };
+        }
+        return aura;
     }
 
     /// <summary>Come What May's sweat drops on the Architect's head.</summary>
@@ -604,28 +932,15 @@ internal static class StrifeFinaleAttacks
         if (!ResourceLoader.Exists(path)) return null;
         var tears = GD.Load<PackedScene>(path).Instantiate<Node2D>();
         visuals.AddChild(tears);
-        tears.Call("set_head", ShionVfx.HeadTop(ctx.ArchitectBounds, false) - visuals.GlobalPosition);
+        tears.GlobalPosition = visuals.GlobalPosition;
+        var bounds = ctx.ArchitectBounds;
+        var head = ShionVfx.HeadTop(bounds, false) - visuals.GlobalPosition;
+        var y = bounds.Position.Y + bounds.Size.Y * 0.18f - visuals.GlobalPosition.Y;
+        var gap = bounds.Size.X * 0.14f;
+        tears.Call("set_head", new Vector2(head.X - gap, y), new Vector2(head.X + gap, y));
         tears.Call("set_stacks", 3);
         tears.Call("set_active", true);
         return tears;
-    }
-
-    /// <summary>A Sovereign Blade (a long bright shard) hovering over Fry.</summary>
-    private static Node2D? BladeSprite(FinaleActor actor)
-    {
-        if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return null;
-        var blade = new Line2D
-        {
-            Width = 22f,
-            DefaultColor = new Color(0.55f, 0.8f, 1f),
-            Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
-        };
-        blade.AddPoint(new Vector2(0f, -120f));
-        blade.AddPoint(new Vector2(0f, 120f));
-        container.AddChild(blade);
-        blade.GlobalPosition = actor.Center + new Vector2(-70f, -60f);
-        blade.Rotation = 0.5f;
-        return blade;
     }
 
     // ── Fool: 10 arrows stuck in him; the last one grows 10×, golden and bathed in light ──
@@ -693,11 +1008,15 @@ internal static class StrifeFinaleAttacks
         bool played;
         try
         {
-            played = await GunvoltFinaleInterop.FinalXShredder(actor.Anchor, ctx.ArchitectCreature, () =>
+            Task Hit1()
             {
                 if (hits.Left > 0) Hit(ctx, hits, "vfx/vfx_attack_slash", new Color(0.4f, 0.8f, 1f));
                 return Task.CompletedTask;
-            });
+            }
+            // Not in the party: the Gunvolt mod plays it on the visuals spawned for the finale
+            played = actor.Spawned
+                ? await GunvoltFinaleInterop.FinalXShredderSpawned(actor.Visuals, ctx.ArchitectCreature, Hit1)
+                : await GunvoltFinaleInterop.FinalXShredder(actor.Anchor, ctx.ArchitectCreature, Hit1);
         }
         catch (Exception e)
         {

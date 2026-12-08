@@ -28,7 +28,7 @@ public enum GentildonnaChallengeKind
 }
 
 /// <summary>
-/// Gentildonna's Challenge, from Tracen Rivalry (Events/TracenRivalry.cs). Hidden (<see cref="IHiddenRelic"/>): it only
+/// Gentildonna's Challenge, from Tracen Rivalry (Events/TracenRivalry.cs). Shown in the relic bar (hidden until 2026-12-08). It
 /// tracks the player's challenge for the next Boss fight, shown by the indicator above the energy counter
 /// (Visuals/GentildonnaIndicator.cs: red while unfulfilled, green once fulfilled).
 /// Singleplayer / multiplayer goals:
@@ -42,7 +42,7 @@ public enum GentildonnaChallengeKind
 /// Progress lives in the relic for the fight only (a fight restarts from scratch when reloaded).
 /// </summary>
 [Pool(typeof(EventRelicPool))]
-public class GentildonnasChallenge : ShionTheBruiserRelic, IHiddenRelic
+public class GentildonnasChallenge : ShionTheBruiserRelic
 {
     public const decimal PowerSoloPercent = 20m;
     public const decimal PowerMultiPercent = 60m;

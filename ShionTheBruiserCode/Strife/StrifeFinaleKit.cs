@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Models.Orbs;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -111,6 +112,37 @@ internal sealed class FinaleActor
             MainFile.Logger.Warn($"[Strife] Finale anim {trigger} on {Character.Id.Entry}: {e.Message}");
         }
     }
+
+    /// <summary>
+    /// Plays an animation by its own name (Spine: "heavy_attack"; sprites: "energy"), then back to idle. For the ones
+    /// the usual triggers don't cover.
+    /// </summary>
+    public void PlayNamed(string name, string? spriteTrigger = null)
+    {
+        if (!IsValid) return;
+        try
+        {
+            if (Visuals.SpineBody is { } spine)
+            {
+                SafeSpine(spine, name);
+                spine.GetAnimationState().AddAnimation("idle_loop");
+                return;
+            }
+            if (!Spawned && spriteTrigger != null && Player?.Creature.GetCreatureNode() is { } node)
+            {
+                node.SetAnimationTrigger(spriteTrigger);
+                return;
+            }
+            CustomAnimation.PlayCustomAnimation(Visuals, spriteTrigger ?? name, name);
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Warn($"[Strife] Finale anim {name} on {Character.Id.Entry}: {e.Message}");
+        }
+    }
+
+    /// <summary>The body node (Spine sprite or AnimatedSprite2D).</summary>
+    public CanvasItem? Body => IsValid ? Visuals.GetCurrentBody() as CanvasItem : null;
 
     /// <summary>Sets a Spine animation, ignoring skeletons that don't have it.</summary>
     public static void SafeSpine(MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaSprite spine, string name, bool loop = false)
@@ -280,6 +312,7 @@ internal static class FinaleFx
     public static void Hit(FinaleContext ctx, FinaleHits hits, string? vfx = "vfx/vfx_attack_blunt", Color? splash = null,
         bool big = false, Vector2? at = null)
     {
+        if (hits.Left <= 0) return;
         var damage = hits.Next();
         var architect = ctx.ArchitectCreature;
         var container = NCombatRoom.Instance?.CombatVfxContainer;
@@ -403,19 +436,102 @@ internal static class FinaleFx
         tween.TweenCallback(Callable.From(item.QueueFree));
     }
 
-    /// <summary>Draws every creature of the room (and these actors) as a black silhouette, or back to normal.</summary>
-    public static void Silhouettes(bool on, IEnumerable<FinaleActor> actors)
+    private const string LookKey = "strife_finale";
+    private static readonly List<CanvasItem> Hidden = [];
+    private static readonly List<(NCreature? Node, CanvasItem? Body)> Silhouetted = [];
+
+    /// <summary>
+    /// Only <paramref name="keep"/> (and the Architect) stay on screen, as black silhouettes; every other creature and
+    /// finale actor is hidden. <see cref="EndIsolate"/> puts everything back.
+    /// </summary>
+    public static void Isolate(FinaleContext ctx, IEnumerable<FinaleActor> keep, IEnumerable<FinaleActor> actors)
     {
-        const string key = "strife_finale";
+        EndIsolate();
         if (NCombatRoom.Instance is not { } room) return;
+        var kept = keep.ToList();
+        var keptNodes = kept.Where(a => !a.Spawned).Select(a => a.Player?.Creature.GetCreatureNode()).ToHashSet();
         foreach (var node in room.CreatureNodes.Where(GodotObject.IsInstanceValid))
         {
-            CreatureLook.SetMaterial(node, key, CreatureLook.ImpactFramePriority, on ? CreatureLook.Silhouette : null);
+            if (node == ctx.ArchitectNode || keptNodes.Contains(node))
+            {
+                CreatureLook.SetMaterial(node, LookKey, CreatureLook.ImpactFramePriority, CreatureLook.Silhouette);
+                Silhouetted.Add((node, null));
+            }
+            else if (node.Visible)
+            {
+                node.Visible = false;
+                Hidden.Add(node);
+            }
         }
         foreach (var actor in actors.Where(a => a.Spawned && a.IsValid))
         {
-            if (actor.Visuals.GetCurrentBody() is CanvasItem body) body.Material = on ? CreatureLook.Silhouette : null;
+            if (kept.Contains(actor))
+            {
+                if (actor.Body is { } body)
+                {
+                    body.Material = CreatureLook.Silhouette;
+                    Silhouetted.Add((null, body));
+                }
+            }
+            else if (actor.Visuals.Visible)
+            {
+                actor.Visuals.Visible = false;
+                Hidden.Add(actor.Visuals);
+            }
         }
+    }
+
+    public static void EndIsolate()
+    {
+        foreach (var item in Hidden.Where(GodotObject.IsInstanceValid)) item.Visible = true;
+        Hidden.Clear();
+        foreach (var (node, body) in Silhouetted)
+        {
+            if (node != null && GodotObject.IsInstanceValid(node)) CreatureLook.SetMaterial(node, LookKey, CreatureLook.ImpactFramePriority, null);
+            if (body != null && GodotObject.IsInstanceValid(body)) body.Material = null;
+        }
+        Silhouetted.Clear();
+    }
+
+    /// <summary>A quick colored flash (a hit's color).</summary>
+    public static void Flash(Vector2 at, Color color, float size, float time = 0.25f)
+    {
+        if (Orb(at, color, size) is not { } flash) return;
+        var tween = flash.CreateTween().SetParallel();
+        tween.TweenProperty(flash, "scale", flash.Scale * 1.6f, time);
+        tween.TweenProperty(flash, "modulate:a", 0f, time);
+        tween.Chain().TweenCallback(Callable.From(flash.QueueFree));
+    }
+
+    /// <summary>One of the Defect's real orbs (its idle animation), in front of the creatures. Null if it can't be made.</summary>
+    public static Node2D? RealOrb(OrbModel orb, Vector2 at, float scale = 1f)
+    {
+        if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return null;
+        try
+        {
+            var sprite = orb.CreateSprite();
+            container.AddChild(sprite);
+            sprite.GlobalPosition = at;
+            sprite.Scale = Vector2.One * scale;
+            if (sprite.GetNodeOrNull("SpineSkeleton") is { } skeleton)
+            {
+                sprite.RunWhenSpineReady(new MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaSprite(skeleton), state => state.SetAnimation("idle_loop"));
+            }
+            return sprite;
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Warn($"[Strife] Finale: no sprite for {orb.Id.Entry}: {e.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>That orb's own evoke effect, aimed at <paramref name="target"/> (lightning strike, frost burst, dark blast...).</summary>
+    public static void Evoke(Node2D? orb, Vector2 target)
+    {
+        if (orb is not MegaCrit.Sts2.Core.Nodes.Orbs.NOrbVfx vfx || !GodotObject.IsInstanceValid(vfx)) return;
+        try { vfx.OnEvoke([target]); }
+        catch (Exception e) { MainFile.Logger.Warn($"[Strife] Finale: orb evoke failed: {e.Message}"); }
     }
 
     /// <summary>Afterimages trailing that actor (Hyper Guard's), or off.</summary>
