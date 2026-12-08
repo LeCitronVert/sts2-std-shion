@@ -3114,7 +3114,8 @@ Setup
 
 Fight flow
 - [ ] Fight start: he takes the emeralds, keeps Red on his staff, his gold Ring bar shows 1000 (× player scaling), first intent is Summon.
-- [ ] The boss arrives with 1 emerald (Blue the first time). He never Blocks.
+- [ ] (Later change) The first boss always carries Cyan (its Emerald Challenge is the first one on), and beating it gives Cyan back first.
+- [ ] The boss arrives with 1 emerald (Cyan the first time). He never Blocks.
 - [ ] His turns alternate: boss +3 Strength, then Emerald Power + an elite from the boss's act (no new elite while 2 groups are alive).
 - [ ] Ancient's Power on him: hovering says "Heavily reduces damage taken when not attacking."
 - [ ] While he doesn't intend to attack: hitting him for 7 steals 1 Ring, for 45 steals 2, for 120 steals 3 (bar and your Rings). The damage number still shows the full amount.

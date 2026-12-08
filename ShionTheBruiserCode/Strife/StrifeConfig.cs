@@ -49,7 +49,7 @@ public static class StrifeConfig
     public const ChaosEmeraldColor ArchitectEmerald = ChaosEmeraldColor.Red;
 
     /// <summary>The emerald always handed to his first boss (the first challenge); the rest are shuffled.</summary>
-    public const ChaosEmeraldColor FirstBossEmerald = ChaosEmeraldColor.Blue;
+    public const ChaosEmeraldColor FirstBossEmerald = ChaosEmeraldColor.Cyan;
 
     /// <summary>Strength he gives the boss on his "buff the boss" turns.</summary>
     public const int BossStrengthBuff = 3;
