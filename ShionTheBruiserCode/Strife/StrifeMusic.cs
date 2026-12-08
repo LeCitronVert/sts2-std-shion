@@ -12,7 +12,9 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <list type="bullet">
 /// <item>"All Clear" from the Chaos Emeralds cutscene on, and everywhere in Act 4 outside of fights.</item>
 /// <item>Each track loops between its own points (<see cref="LoopPoints"/>).</item>
-/// <item>In a fight with Super Form: "Egg Reverie" while the local player has Rings, "Egg Panicky" at 0 Rings.</item>
+/// <item>In a fight with Super Form: "Egg Reverie" (since 2026-12-08 also at 0 Rings: the "no Rings" track was removed).</item>
+/// <item>Cosmo's ending (<see cref="CosmoEnding"/>): "cosmo_ending.mp3".</item>
+/// <item>The Architect's Finish This phase (his 3rd Ring bar emptied): <see cref="FinishThisPhase"/>, Super Form or not.</item>
 /// </list>
 /// Visual/audio only: never touches the game state.
 /// </summary>
@@ -22,7 +24,7 @@ public static class StrifeMusic
 
     public static readonly string AllClear = Audio("music", "all_clear.mp3");
     public static readonly string EggReverie = Audio("music", "egg_reverie.mp3");
-    public static readonly string EggPanic = Audio("music", "egg_panic.mp3");
+    public static readonly string FinishThisPhase = Audio("music", "finish_this_phase.mp3");
     public static readonly string TransformSfx = Audio("sfx", "s3k_6a.wav");
     public static readonly string GameOver = Audio("music", "game_over.mp3");
 
@@ -31,7 +33,6 @@ public static class StrifeMusic
     {
         [AllClear] = (0.0, 53.0),
         [EggReverie] = (3.0, 2 * 60 + 52.0),
-        [EggPanic] = (1.0, 60 + 14.0),
     };
 
     private static string? _current;
@@ -49,6 +50,12 @@ public static class StrifeMusic
     /// <summary>Picks the track for the current situation, and switches to it if needed.</summary>
     public static void Refresh()
     {
+        // Cosmo's ending has its own song, even after the Architect's defeat silenced the rest
+        if (StrifeRun.State?.CurrentRoom is MegaCrit.Sts2.Core.Rooms.EventRoom { CanonicalEvent: CosmoEnding })
+        {
+            Play(CosmoEnding.Music);
+            return;
+        }
         if (Silenced)
         {
             Stop();
@@ -63,9 +70,10 @@ public static class StrifeMusic
 
         var track = AllClear;
         var me = state == null ? null : LocalContext.GetMe(state.Players);
-        if (!CutsceneActive && me != null && CombatManager.Instance.IsInProgress && me.Creature.HasPower<SuperFormPower>())
+        if (!CutsceneActive && me != null && CombatManager.Instance.IsInProgress)
         {
-            track = Rings.Get(me.Creature) > 0 ? EggReverie : EggPanic;
+            if (StrifeArchitect.Of(me) is { InFinishPhase: true }) track = FinishThisPhase;
+            else if (me.Creature.HasPower<SuperFormPower>()) track = EggReverie;
         }
         Play(track);
     }

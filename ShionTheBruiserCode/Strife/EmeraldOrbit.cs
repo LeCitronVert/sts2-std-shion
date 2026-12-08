@@ -14,7 +14,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// The Chaos Emeralds the Act 4 Architect still holds. Visual only. Since 2026-12-01:
 /// <list type="bullet">
 /// <item>They circle around him (a flat ellipse, the far half behind his body), except the one on his staff
-/// (<see cref="StrifeArchitect.StaffEmerald"/>), which sits at <see cref="StaffAnchor"/>.</item>
+/// (<see cref="StrifeArchitect.StaffEmeralds"/>), which sit at <see cref="StaffAnchor"/> (side by side when there are two).</item>
 /// <item>Given to a boss (<see cref="StrifeArchitect.EmeraldGiven"/>): the emerald leaves the orbit and flies to the middle
 /// of the room, where it shines brightly until it's won back.</item>
 /// <item>Won back (<see cref="StrifeArchitect.EmeraldReturned"/>): it pops out of the middle of the room (or his staff),
@@ -56,7 +56,8 @@ public static class EmeraldOrbit
     private static Orbit? _orbit;
 
     /// <summary>The emerald on his staff, and the ones shining in the middle of the room (by color).</summary>
-    private static Sprite2D? _staff;
+    /// <summary>The emeralds shown on his staff, by color.</summary>
+    private static readonly Dictionary<ChaosEmeraldColor, Sprite2D> StaffSprites = new();
     private static Node2D? _center;
     private static readonly Dictionary<ChaosEmeraldColor, Sprite2D> CenterSprites = [];
     /// <summary>Emeralds flying to the middle of the room (they show up there once they arrive).</summary>
@@ -165,30 +166,42 @@ public static class EmeraldOrbit
 
     private static bool IsValid(Node? node) => node != null && GodotObject.IsInstanceValid(node) && node.IsInsideTree();
 
+    /// <summary>Spacing between two staff emeralds, as a fraction of his body width.</summary>
+    private const float StaffSpacing = 0.07f;
+
     private static void SyncStaff(StrifeArchitect architect)
     {
-        var color = architect.Creature.IsDead ? null : architect.StaffEmerald;
-        if (color == null)
+        List<ChaosEmeraldColor> colors = architect.Creature.IsDead ? [] : architect.StaffEmeralds.ToList();
+        foreach (var (color, sprite) in StaffSprites.ToList())
         {
-            if (IsValid(_staff)) _staff!.QueueFree();
-            _staff = null;
-            return;
+            if (colors.Contains(color) && IsValid(sprite)) continue;
+            if (IsValid(sprite)) sprite.QueueFree();
+            StaffSprites.Remove(color);
         }
-        if (IsValid(_staff) && _staff!.HasMeta("emerald_color") && _staff.GetMeta("emerald_color").AsInt32() == (int)color) return;
-        if (IsValid(_staff)) _staff!.QueueFree();
-        _staff = null;
+        if (colors.Count == 0) return;
 
         var node = architect.Creature.GetCreatureNode();
         if (node?.Visuals is not { } visuals || !IsValid(visuals)) return;
-        var sprite = CreateEmerald(color.Value, out var baseScale);
-        if (sprite == null) return;
         var body = BodyOrbit.BodyRect(visuals);
-        sprite.Name = "StrifeStaffEmerald";
-        sprite.SetMeta("emerald_color", (int)color.Value);
-        sprite.Position = body.Position + body.Size * StaffAnchor;
-        visuals.AddChild(sprite);
-        _staff = sprite;
-        Pulse(sprite, baseScale, 0.25f);
+        for (var i = 0; i < colors.Count; i++)
+        {
+            var color = colors[i];
+            var shift = (i - (colors.Count - 1) / 2f) * StaffSpacing * body.Size.X;
+            var at = body.Position + body.Size * StaffAnchor + new Vector2(shift, 0f);
+            if (StaffSprites.TryGetValue(color, out var existing))
+            {
+                existing.Position = at;
+                continue;
+            }
+            var sprite = CreateEmerald(color, out var baseScale);
+            if (sprite == null) continue;
+            sprite.Name = $"StrifeStaffEmerald{color}";
+            sprite.SetMeta("emerald_color", (int)color);
+            sprite.Position = at;
+            visuals.AddChild(sprite);
+            StaffSprites[color] = sprite;
+            Pulse(sprite, baseScale, 0.25f);
+        }
     }
 
     // ── The middle of the room ───────────────────────────────────────────────
@@ -521,11 +534,10 @@ public static class EmeraldOrbit
         if (TestMode.IsOn) return false;
         Vector2? from = null;
         // From his staff, or from the middle of the room (the boss's emeralds), else from the boss itself
-        if (bearer == architect.Creature && IsValid(_staff) && _staff!.GetMeta("emerald_color").AsInt32() == (int)color)
+        if (bearer == architect.Creature && StaffSprites.Remove(color, out var staff) && IsValid(staff))
         {
-            from = _staff.GlobalPosition;
-            _staff.QueueFree();
-            _staff = null;
+            from = staff.GlobalPosition;
+            staff.QueueFree();
         }
         else if (CenterSprites.Remove(color, out var centered) && GodotObject.IsInstanceValid(centered))
         {

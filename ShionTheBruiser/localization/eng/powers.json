@@ -633,11 +633,11 @@
   "SHIONTHEBRUISER-EMERALD_BEARER.description": "Carries Chaos Emeralds taken by the Architect. Their Emerald Challenges are on while it holds them. Defeat it to win them back.",
   "SHIONTHEBRUISER-EMERALD_BEARER.smartDescription": "Carries the [gold]{Emerald}[/gold] taken by the Architect.\n{OnArchitect:cond:>0?Its Emerald Challenge is on while he holds it. Empty his health bar while he attacks to win it back.|{Count:plural:Its Emerald Challenge is|Their Emerald Challenges are} on while it fights. Defeat it to win {Count:plural:it|them} back.}",
   "SHIONTHEBRUISER-FIELD_EXPERIMENT.title": "Field Experiment",
-  "SHIONTHEBRUISER-FIELD_EXPERIMENT.description": "While anything the Architect summoned is still fighting, he only takes a fraction of the damage.",
-  "SHIONTHEBRUISER-FIELD_EXPERIMENT.smartDescription": "While anything the Architect summoned is still fighting, he only takes [blue]{Percent}%[/blue] of the damage.",
+  "SHIONTHEBRUISER-FIELD_EXPERIMENT.description": "While anything the Architect summoned is still fighting, attacks that hit a random enemy never hit him.",
+  "SHIONTHEBRUISER-FIELD_EXPERIMENT.smartDescription": "While anything the Architect summoned is still fighting, attacks that hit a random enemy never hit him.",
   "SHIONTHEBRUISER-MAKE_YOUR_POINT.title": "Make Your Point",
-  "SHIONTHEBRUISER-MAKE_YOUR_POINT.description": "When the boss he summoned is defeated (or his health bar emptied), he powers up and attacks every turn, with one more hit each time, until his health bar is emptied.\nThen he's [gold]Stunned[/gold], loses that [gold]Strength[/gold] and blasts away every player's [gold]Rings[/gold].",
-  "SHIONTHEBRUISER-MAKE_YOUR_POINT.smartDescription": "When the boss he summoned is defeated (or his health bar emptied), he powers up and attacks every turn, with one more hit each time, until his health bar is emptied.\nThen he's [gold]Stunned[/gold], loses that [gold]Strength[/gold] and blasts away every player's [gold]Rings[/gold].",
+  "SHIONTHEBRUISER-MAKE_YOUR_POINT.description": "When the boss he summoned is defeated, he powers up and attacks every turn, with one more hit each time.\nWhen his [gold]Rings[/gold] run out, he blasts away every player's [gold]Rings[/gold] and everything he summoned.",
+  "SHIONTHEBRUISER-MAKE_YOUR_POINT.smartDescription": "When the boss he summoned is defeated, he powers up and attacks every turn, with one more hit each time.\nWhen his [gold]Rings[/gold] run out, he blasts away every player's [gold]Rings[/gold] and everything he summoned.",
   "SHIONTHEBRUISER-GROWING_IMPATIENCE.title": "Growing Impatience",
   "SHIONTHEBRUISER-GROWING_IMPATIENCE.description": "Every set number of cards a player plays in a turn, the Architect attacks that player, harder each time. The third time in a turn, that player's turn also ends. The number of cards goes up with the Ascension level.",
   "SHIONTHEBRUISER-GROWING_IMPATIENCE.smartDescription": "Every [blue]{Amount}[/blue] cards a player plays in a turn, the Architect attacks that player for [blue]{Damage1}[/blue], then [blue]{Damage2}[/blue], then [blue]{Damage3}[/blue] damage.\nThe third time in a turn, that player's turn also ends.",
@@ -754,5 +754,11 @@
   "SHIONTHEBRUISER-SHADOW_RESURGENCE_POWER.smartDescription": "Lost in her darkness. She comes back to her senses after her attack in [blue]{Amount}[/blue] turn(s).",
   "SHIONTHEBRUISER-SUPER_LUCK_POWER.title": "Super Luck",
   "SHIONTHEBRUISER-SUPER_LUCK_POWER.description": "If Abby deals unblocked attack damage, she gains [blue]1[/blue] [gold]Vigor[/gold] next turn.",
-  "SHIONTHEBRUISER-SUPER_LUCK_POWER.smartDescription": "If Abby deals unblocked attack damage, she gains [blue]1[/blue] [gold]Vigor[/gold] next turn."
+  "SHIONTHEBRUISER-SUPER_LUCK_POWER.smartDescription": "If Abby deals unblocked attack damage, she gains [blue]1[/blue] [gold]Vigor[/gold] next turn.",
+  "SHIONTHEBRUISER-ANCIENTS_POWER.title": "Ancient's Power",
+  "SHIONTHEBRUISER-ANCIENTS_POWER.description": "Heavily reduces damage taken when not attacking.",
+  "SHIONTHEBRUISER-ANCIENTS_POWER.smartDescription": "Heavily reduces damage taken when not attacking.",
+  "SHIONTHEBRUISER-STRIFE_TODO1.title": "TODO",
+  "SHIONTHEBRUISER-STRIFE_TODO1.description": "At the start of your turn, you may [gold]Transform[/gold] a card in your [gold]Hand[/gold] into your Finish This. If your [gold]Hand[/gold] is empty, add it to your [gold]Hand[/gold] instead.",
+  "SHIONTHEBRUISER-STRIFE_TODO1.smartDescription": "At the start of your turn, you may [gold]Transform[/gold] a card in your [gold]Hand[/gold] into your Finish This. If your [gold]Hand[/gold] is empty, add it to your [gold]Hand[/gold] instead."
 }

@@ -1,0 +1,515 @@
+using BaseLib.Utils;
+using Godot;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
+using ShionTheBruiser.ShionTheBruiserCode.Visuals;
+
+namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
+
+/// <summary>
+/// Someone taking part in the Architect finale (<see cref="StrifeFinale"/>): a player's own creature visuals, or the visuals
+/// of a character who isn't in the party, spawned next to the players for the occasion. Visual only.
+/// </summary>
+internal sealed class FinaleActor
+{
+    public CharacterModel Character { get; }
+
+    /// <summary>The party member it is (null for a spawned character).</summary>
+    public Player? Player { get; }
+
+    public NCreatureVisuals Visuals { get; }
+
+    /// <summary>Spawned for the finale (freed at the end); otherwise a player's visuals, put back where they were.</summary>
+    public bool Spawned { get; }
+
+    /// <summary>A creature for the APIs that need one (its own; for a spawned character, the player who played the card).</summary>
+    public Creature Anchor { get; }
+
+    private readonly Vector2 _homeLocal;
+    private readonly Vector2 _homeScale;
+
+    /// <summary>Where it stands (global).</summary>
+    public Vector2 Home { get; }
+
+    private FinaleActor(CharacterModel character, Player? player, NCreatureVisuals visuals, bool spawned, Creature anchor)
+    {
+        Character = character;
+        Player = player;
+        Visuals = visuals;
+        Spawned = spawned;
+        Anchor = anchor;
+        _homeLocal = visuals.Position;
+        _homeScale = visuals.Scale;
+        Home = visuals.GlobalPosition;
+    }
+
+    public bool IsValid => GodotObject.IsInstanceValid(Visuals) && Visuals.IsInsideTree();
+
+    public Rect2 Bounds => IsValid ? Visuals.Bounds.GetGlobalRect() : new Rect2(Home, Vector2.One);
+
+    public Vector2 Center => Bounds.GetCenter();
+
+    /// <summary>A player's own visuals (null when they have none, e.g. dead and removed).</summary>
+    public static FinaleActor? ForPlayer(Player player)
+    {
+        if (player.Creature.GetCreatureNode() is not { } node || !GodotObject.IsInstanceValid(node.Visuals)) return null;
+        if (player.Creature.IsDead) return null;
+        return new FinaleActor(player.Character, player, node.Visuals, false, player.Creature);
+    }
+
+    /// <summary>A character who isn't in the party, standing at <paramref name="at"/> (feet, global), invisible until shown.</summary>
+    public static FinaleActor? Spawn(CharacterModel character, Node container, Vector2 at, Vector2 scale, Creature anchor)
+    {
+        NCreatureVisuals visuals;
+        try { visuals = character.CreateVisuals(); }
+        catch (Exception e)
+        {
+            MainFile.Logger.Warn($"[Strife] Finale: no visuals for {character.Id.Entry}: {e.Message}");
+            return null;
+        }
+        visuals.Name = $"Finale{character.Id.Entry}";
+        container.AddChild(visuals);
+        visuals.Bounds.MouseFilter = Control.MouseFilterEnum.Ignore;
+        visuals.Scale = scale;
+        visuals.GlobalPosition = at;
+        visuals.Modulate = new Color(1f, 1f, 1f, 0f);
+        if (visuals.SpineBody is { } spine) SafeSpine(spine, "idle_loop", loop: true);
+        else CustomAnimation.PlayCustomAnimation(visuals, "Idle", "idle");
+        return new FinaleActor(character, null, visuals, true, anchor);
+    }
+
+    /// <summary>Plays one of the usual triggers: "Attack", "Cast", "Hit", "Idle".</summary>
+    public void Anim(string trigger)
+    {
+        if (!IsValid) return;
+        try
+        {
+            if (!Spawned && Player?.Creature.GetCreatureNode() is { } node)
+            {
+                node.SetAnimationTrigger(trigger);
+                return;
+            }
+            if (Visuals.SpineBody is { } spine)
+            {
+                var name = trigger switch { "Attack" => "attack", "Cast" => "cast", "Hit" => "hurt", _ => "idle_loop" };
+                SafeSpine(spine, name, loop: trigger == "Idle");
+                if (trigger != "Idle") spine.GetAnimationState().AddAnimation("idle_loop");
+                return;
+            }
+            CustomAnimation.PlayCustomAnimation(Visuals, trigger, trigger.ToLowerInvariant());
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Warn($"[Strife] Finale anim {trigger} on {Character.Id.Entry}: {e.Message}");
+        }
+    }
+
+    /// <summary>Sets a Spine animation, ignoring skeletons that don't have it.</summary>
+    public static void SafeSpine(MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaSprite spine, string name, bool loop = false)
+    {
+        try { spine.GetAnimationState().SetAnimation(name, loop); }
+        catch (Exception) { /* no such animation */ }
+    }
+
+    public Tween? MoveTo(Vector2 globalFeet, float time, Tween.TransitionType trans = Tween.TransitionType.Quad,
+        Tween.EaseType ease = Tween.EaseType.Out)
+    {
+        if (!IsValid) return null;
+        var tween = Visuals.CreateTween();
+        tween.TweenProperty(Visuals, "global_position", globalFeet, time).SetTrans(trans).SetEase(ease);
+        return tween;
+    }
+
+    /// <summary>Jumps in an arc to <paramref name="globalFeet"/>.</summary>
+    public void JumpTo(Vector2 globalFeet, float time, float height)
+    {
+        if (!IsValid) return;
+        var from = Visuals.GlobalPosition;
+        var tween = Visuals.CreateTween();
+        tween.TweenMethod(Callable.From<float>(t =>
+        {
+            if (!IsValid) return;
+            var pos = from.Lerp(globalFeet, t);
+            pos.Y -= height * 4f * t * (1f - t);
+            Visuals.GlobalPosition = pos;
+        }), 0f, 1f, time);
+    }
+
+    public void SnapTo(Vector2 globalFeet)
+    {
+        if (IsValid) Visuals.GlobalPosition = globalFeet;
+    }
+
+    /// <summary>Faces right (true) or left.</summary>
+    public void Face(bool right)
+    {
+        if (!IsValid) return;
+        var x = Math.Abs(_homeScale.X) * (right ? 1f : -1f);
+        Visuals.Scale = new Vector2(x, Visuals.Scale.Y);
+    }
+
+    public void Fade(float alpha, float time)
+    {
+        if (!IsValid) return;
+        var tween = Visuals.CreateTween();
+        tween.TweenProperty(Visuals, "modulate:a", alpha, time);
+    }
+
+    public void ReturnHome(float time)
+    {
+        if (!IsValid) return;
+        Face(true);
+        var tween = Visuals.CreateTween().SetParallel();
+        tween.TweenProperty(Visuals, "position", _homeLocal, time).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(Visuals, "rotation", 0f, time);
+        tween.TweenProperty(Visuals, "scale", _homeScale, time);
+    }
+
+    /// <summary>End of the finale: a spawned character goes away, a player is put back exactly as they were.</summary>
+    public void Release()
+    {
+        if (!GodotObject.IsInstanceValid(Visuals)) return;
+        if (Spawned)
+        {
+            Visuals.QueueFree();
+            return;
+        }
+        Visuals.Position = _homeLocal;
+        Visuals.Scale = _homeScale;
+        Visuals.Rotation = 0f;
+        Visuals.Modulate = Colors.White;
+        Visuals.Visible = true;
+    }
+}
+
+/// <summary>
+/// Hands out the damage numbers of one finale attack: <paramref name="hits"/> parts of <paramref name="share"/>, a little
+/// uneven, adding up exactly to it. Seeded, so every client shows the same numbers (no shared RNG used).
+/// </summary>
+internal sealed class FinaleHits(long share, int hits, int seed)
+{
+    private readonly Random _rng = new(seed);
+    private long _left = share;
+    private int _hitsLeft = Math.Max(1, hits);
+
+    public long Left => _left;
+
+    public int Next()
+    {
+        if (_hitsLeft <= 1)
+        {
+            var last = _left;
+            _left = 0;
+            _hitsLeft = 0;
+            return (int)Math.Min(int.MaxValue, last);
+        }
+        var even = (double)_left / _hitsLeft;
+        var part = (long)Math.Max(0, Math.Round(even * (0.6 + _rng.NextDouble() * 0.8)));
+        part = Math.Min(part, _left);
+        _left -= part;
+        _hitsLeft--;
+        return (int)Math.Min(int.MaxValue, part);
+    }
+}
+
+/// <summary>What every finale attack gets: the Architect, the stage and the damage to show.</summary>
+internal sealed class FinaleContext(StrifeArchitect architect, Random cosmetic)
+{
+    public StrifeArchitect Architect { get; } = architect;
+    public Creature ArchitectCreature => Architect.Creature;
+
+    /// <summary>For looks only (directions, offsets): seeded, the same on every client.</summary>
+    public Random Cosmetic { get; } = cosmetic;
+
+    public NCreature? ArchitectNode => ArchitectCreature.GetCreatureNode();
+
+    public Rect2 ArchitectBounds => ArchitectNode is { } node && GodotObject.IsInstanceValid(node.Visuals)
+        ? node.Visuals.Bounds.GetGlobalRect()
+        : new Rect2(Viewport.GetCenter(), Vector2.One);
+
+    public Vector2 ArchitectCenter => ArchitectBounds.GetCenter();
+
+    /// <summary>The Architect's feet (global).</summary>
+    public Vector2 ArchitectFeet => ArchitectNode is { } node && GodotObject.IsInstanceValid(node.Visuals)
+        ? node.Visuals.GlobalPosition
+        : ArchitectCenter;
+
+    public Rect2 Viewport => NCombatRoom.Instance is { } room && GodotObject.IsInstanceValid(room)
+        ? room.GetViewportRect()
+        : new Rect2(0f, 0f, 1920f, 1080f);
+
+    /// <summary>In front of the room's creatures.</summary>
+    public Node? FrontLayer => NCombatRoom.Instance?.CombatVfxContainer;
+
+    /// <summary>Behind the room's creatures.</summary>
+    public Node? BackLayer => NCombatRoom.Instance?.BackCombatVfxContainer;
+
+    /// <summary>Spot in front of (to the left of) the Architect for an attacker of that width (feet, global).</summary>
+    public Vector2 InFrontOfArchitect(FinaleActor actor, float gap = 0.15f)
+    {
+        var bounds = ArchitectBounds;
+        var width = actor.Bounds.Size.X;
+        return new Vector2(bounds.Position.X - width * (0.35f + gap), ArchitectFeet.Y);
+    }
+
+    /// <summary>Behind (to the right of) the Architect.</summary>
+    public Vector2 BehindArchitect(FinaleActor actor)
+    {
+        var bounds = ArchitectBounds;
+        return new Vector2(bounds.End.X + actor.Bounds.Size.X * 0.3f, ArchitectFeet.Y);
+    }
+}
+
+/// <summary>The finale's shared effects. Visual only; the waits are the game's (the same on every client).</summary>
+internal static class FinaleFx
+{
+    private static string FxScene(string name) => Path.Join(MainFile.ResPath, "scenes", "fx", name + ".tscn");
+
+    /// <summary>A finale wait: game time (slow motion stretches it), not cut short by the fight ending.</summary>
+    public static Task W(float seconds) => Cmd.Wait(seconds, ignoreCombatEnd: true);
+
+    /// <summary>One hit on the Architect: its damage number, a spark, a hit effect and his flinch.</summary>
+    public static void Hit(FinaleContext ctx, FinaleHits hits, string? vfx = "vfx/vfx_attack_blunt", Color? splash = null,
+        bool big = false, Vector2? at = null)
+    {
+        var damage = hits.Next();
+        var architect = ctx.ArchitectCreature;
+        var container = NCombatRoom.Instance?.CombatVfxContainer;
+        if (container == null) return;
+        var numberAt = at ?? ctx.ArchitectCenter + new Vector2((float)(ctx.Cosmetic.NextDouble() - 0.5) * 80f, (float)(ctx.Cosmetic.NextDouble() - 0.5) * 80f);
+        container.AddChildSafely(NDamageNumVfx.Create(numberAt, damage));
+        container.AddChildSafely(NHitSparkVfx.Create(architect, requireInteractable: false));
+        if (vfx != null) VfxCmd.PlayOnCreatureCenter(architect, vfx);
+        if (splash is { } color) Splash(numberAt, color, big ? 2f : 1f);
+        ctx.ArchitectNode?.SetAnimationTrigger("Hit");
+        NGame.Instance?.ScreenShake(big ? ShakeStrength.Strong : ShakeStrength.Weak, big ? ShakeDuration.Normal : ShakeDuration.Short);
+    }
+
+    /// <summary>Shows whatever damage a finale attack didn't hand out (so the total is always exact).</summary>
+    public static void Flush(FinaleContext ctx, FinaleHits hits)
+    {
+        if (hits.Left > 0) Hit(ctx, hits, "vfx/vfx_heavy_blunt", big: true);
+    }
+
+    /// <summary>Slows the whole game down for <paramref name="realSeconds"/> (real time), then back to normal.</summary>
+    public static async Task SlowMo(float realSeconds, float scale = 0.2f)
+    {
+        var previous = Engine.TimeScale;
+        Engine.TimeScale = scale;
+        try { await W(realSeconds * scale); }
+        finally { Engine.TimeScale = previous <= 0 ? 1.0 : previous; }
+    }
+
+    /// <summary>A burst of colored particles (blood, sparks).</summary>
+    public static void Splash(Vector2 at, Color color, float size = 1f, int amount = 28)
+    {
+        if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return;
+        var particles = new CpuParticles2D
+        {
+            Emitting = false,
+            OneShot = true,
+            Explosiveness = 0.95f,
+            Amount = amount,
+            Lifetime = 0.55,
+            Direction = Vector2.Up,
+            Spread = 180f,
+            Gravity = new Vector2(0f, 900f),
+            InitialVelocityMin = 220f * size,
+            InitialVelocityMax = 520f * size,
+            ScaleAmountMin = 4f * size,
+            ScaleAmountMax = 9f * size,
+            Color = color,
+        };
+        container.AddChild(particles);
+        particles.GlobalPosition = at;
+        particles.Emitting = true;
+        var timer = particles.GetTree().CreateTimer(1.2);
+        timer.Timeout += () => { if (GodotObject.IsInstanceValid(particles)) particles.QueueFree(); };
+    }
+
+    private static Texture2D? _glow;
+
+    /// <summary>White radial gradient, opaque at the center and transparent at the edge.</summary>
+    public static Texture2D Glow => _glow ??= new GradientTexture2D
+    {
+        Width = 128,
+        Height = 128,
+        Fill = GradientTexture2D.FillEnum.Radial,
+        FillFrom = new Vector2(0.5f, 0.5f),
+        FillTo = new Vector2(0.5f, 0f),
+        Gradient = new Gradient
+        {
+            Offsets = [0f, 0.4f, 1f],
+            Colors = [new Color(1f, 1f, 1f, 1f), new Color(1f, 1f, 1f, 0.5f), new Color(1f, 1f, 1f, 0f)],
+        },
+    };
+
+    /// <summary>A glowing ball (energy blast, orb, magic) in front of everything, at <paramref name="at"/>.</summary>
+    public static Sprite2D? Orb(Vector2 at, Color color, float size)
+    {
+        if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return null;
+        var sprite = new Sprite2D
+        {
+            Texture = Glow,
+            Modulate = color,
+            Scale = Vector2.One * (size / 128f),
+            Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
+        };
+        container.AddChild(sprite);
+        sprite.GlobalPosition = at;
+        return sprite;
+    }
+
+    /// <summary>A ball flying from <paramref name="from"/> to <paramref name="to"/>, then gone.</summary>
+    public static void Shoot(Vector2 from, Vector2 to, Color color, float size, float time)
+    {
+        if (Orb(from, color, size) is not { } orb) return;
+        var tween = orb.CreateTween();
+        tween.TweenProperty(orb, "global_position", to, time).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        tween.TweenCallback(Callable.From(orb.QueueFree));
+    }
+
+    /// <summary>A full-screen color, behind or in front of the creatures, faded in. Free it with <see cref="FadeOutAndFree"/>.</summary>
+    public static ColorRect? Screen(Color color, bool behindCreatures, float fadeIn)
+    {
+        var layer = behindCreatures ? NCombatRoom.Instance?.BackCombatVfxContainer : NCombatRoom.Instance?.CombatVfxContainer;
+        if (layer == null) return null;
+        var rect = new ColorRect
+        {
+            Color = color,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Position = new Vector2(-5000f, -5000f),
+            Size = new Vector2(10000f, 10000f),
+            Modulate = new Color(1f, 1f, 1f, fadeIn > 0 ? 0f : 1f),
+        };
+        layer.AddChild(rect);
+        if (fadeIn > 0) rect.CreateTween().TweenProperty(rect, "modulate:a", 1f, fadeIn);
+        return rect;
+    }
+
+    public static void FadeOutAndFree(CanvasItem? item, float time)
+    {
+        if (item == null || !GodotObject.IsInstanceValid(item)) return;
+        var tween = item.CreateTween();
+        tween.TweenProperty(item, "modulate:a", 0f, time);
+        tween.TweenCallback(Callable.From(item.QueueFree));
+    }
+
+    /// <summary>Draws every creature of the room (and these actors) as a black silhouette, or back to normal.</summary>
+    public static void Silhouettes(bool on, IEnumerable<FinaleActor> actors)
+    {
+        const string key = "strife_finale";
+        if (NCombatRoom.Instance is not { } room) return;
+        foreach (var node in room.CreatureNodes.Where(GodotObject.IsInstanceValid))
+        {
+            CreatureLook.SetMaterial(node, key, CreatureLook.ImpactFramePriority, on ? CreatureLook.Silhouette : null);
+        }
+        foreach (var actor in actors.Where(a => a.Spawned && a.IsValid))
+        {
+            if (actor.Visuals.GetCurrentBody() is CanvasItem body) body.Material = on ? CreatureLook.Silhouette : null;
+        }
+    }
+
+    /// <summary>Afterimages trailing that actor (Hyper Guard's), or off.</summary>
+    public static Node2D? Afterimages(FinaleActor actor, Color color)
+    {
+        if (!actor.IsValid) return null;
+        var afterimage = GD.Load<PackedScene>(FxScene("afterimage")).Instantiate<Node2D>();
+        actor.Visuals.AddChild(afterimage);
+        actor.Visuals.MoveChild(afterimage, 0);
+        afterimage.Call("set_style", color);
+        afterimage.Call("set_facing", 1f);
+        afterimage.Call("set_body", actor.Visuals.GetCurrentBody());
+        afterimage.Call("set_active", true);
+        return afterimage;
+    }
+
+    public static void StopAfterimages(Node2D? afterimage)
+    {
+        if (afterimage == null || !GodotObject.IsInstanceValid(afterimage)) return;
+        afterimage.Call("set_active", false);
+        var timer = afterimage.GetTree().CreateTimer(0.6);
+        timer.Timeout += () => { if (GodotObject.IsInstanceValid(afterimage)) afterimage.QueueFree(); };
+    }
+
+    /// <summary>Come What May's speed lines over the whole screen, behind that actor.</summary>
+    public static void Speedlines(FinaleActor actor)
+    {
+        if (!actor.IsValid) return;
+        var speedlines = GD.Load<PackedScene>(FxScene("come_what_may_speedlines")).Instantiate<Node2D>();
+        actor.Visuals.AddChild(speedlines);
+        actor.Visuals.MoveChild(speedlines, 0);
+        speedlines.Call("play");
+    }
+
+    /// <summary>Instant transmission: a thin bright beam where the actor vanishes or appears.</summary>
+    public static void Beam(Vector2 center, float height, Color color)
+    {
+        if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return;
+        var beam = new ColorRect
+        {
+            Color = new Color(color, 0.9f),
+            Size = new Vector2(14f, height),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        container.AddChild(beam);
+        beam.GlobalPosition = new Vector2(center.X - 7f, center.Y - height * 0.5f);
+        var tween = beam.CreateTween().SetParallel();
+        tween.TweenProperty(beam, "size:x", 0f, 0.2);
+        tween.TweenProperty(beam, "position:x", beam.Position.X + 7f, 0.2);
+        tween.TweenProperty(beam, "modulate:a", 0f, 0.2);
+        tween.Chain().TweenCallback(Callable.From(beam.QueueFree));
+    }
+
+    /// <summary>Instant transmission: speed lines converging on a point for a split second.</summary>
+    public static void SpeedBurst(Vector2 center, Color color)
+    {
+        if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return;
+        for (var i = 0; i < 10; i++)
+        {
+            var angle = Mathf.Tau * i / 10f;
+            var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            var line = new Line2D { Width = 4f, DefaultColor = new Color(color, 0.85f) };
+            line.AddPoint(dir * 160f);
+            line.AddPoint(dir * 60f);
+            container.AddChild(line);
+            line.GlobalPosition = center;
+            var tween = line.CreateTween().SetParallel();
+            tween.TweenProperty(line, "scale", Vector2.One * 0.2f, 0.18);
+            tween.TweenProperty(line, "modulate:a", 0f, 0.18);
+            tween.Chain().TweenCallback(Callable.From(line.QueueFree));
+        }
+    }
+
+    /// <summary>The Architect's visuals (moved around by some attacks, put back by <see cref="ResetArchitect"/>).</summary>
+    public static NCreatureVisuals? ArchitectVisuals(FinaleContext ctx) =>
+        ctx.ArchitectNode is { } node && GodotObject.IsInstanceValid(node.Visuals) ? node.Visuals : null;
+
+    private static Vector2? _architectHome;
+    private static Vector2? _architectScale;
+
+    public static void RememberArchitect(FinaleContext ctx)
+    {
+        if (ArchitectVisuals(ctx) is not { } visuals) return;
+        _architectHome = visuals.Position;
+        _architectScale = visuals.Scale;
+    }
+
+    public static void ResetArchitect(FinaleContext ctx, float time)
+    {
+        if (ArchitectVisuals(ctx) is not { } visuals || _architectHome is not { } home || _architectScale is not { } scale) return;
+        var tween = visuals.CreateTween().SetParallel();
+        tween.TweenProperty(visuals, "position", home, time).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(visuals, "scale", scale, time);
+        tween.TweenProperty(visuals, "rotation", 0f, time);
+        tween.TweenProperty(visuals, "modulate", Colors.White, time);
+    }
+}

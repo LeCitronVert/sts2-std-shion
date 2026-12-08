@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Helpers;
 using System.Text.Json;
 using Godot;
 using HarmonyLib;
@@ -217,7 +218,7 @@ public static class StrifeRunHistoryPatch
     }
 }
 
-/// <summary>The true victory: "Victory!", placeholder text, damage dealt, and confetti.</summary>
+/// <summary>The true victory: "Victory!", the line for the player's answer to Cosmo, damage dealt, and confetti.</summary>
 [HarmonyPatch(typeof(NGameOverScreen), "InitializeBannerAndQuote")]
 public static class StrifeGameOverPatch
 {
@@ -238,9 +239,11 @@ public static class StrifeGameOverPatch
         BannerRef(__instance)?.label.SetTextAutoSize(new LocString(StrifeScores.Table, "SHIONTHEBRUISER-STRIFE_VICTORY.banner").GetRawText());
 
         var text = new LocString(StrifeScores.Table, "SHIONTHEBRUISER-STRIFE_VICTORY.text");
-        text.Add("ClassName", me == null ? "" : StrifeDialogueEvent.ClassName(me.Character));
+        text.Add("Ending", me == null ? "" : CosmoEnding.VictoryLine(me));
         text.Add("Damage", StrifeScores.CurrentRunDamage);
         if (VictoryLabelRef(__instance) is { } label && GodotObject.IsInstanceValid(label)) label.Text = text.GetFormattedText();
+        // Out of the ending's white
+        TaskHelper.RunSafely(StrifeWhiteout.FadeOut(1.2f));
 
         for (var i = 0; i < ConfettiBursts; i++)
         {

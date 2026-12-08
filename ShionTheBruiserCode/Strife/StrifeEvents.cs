@@ -19,7 +19,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Character;
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// Shared base of the Act 4 Architect cutscenes: Combat layout (the Architect stands in his victory room), one speech
+/// Shared base of the Act 4 Architect cutscenes (the intro; the ending is Cosmo's, <see cref="CosmoEnding"/>): Combat layout (the Architect stands in his victory room), one speech
 /// bubble per line, a button to go to the next line. Lines are built for the local player's character (text only).
 /// ICustomModel: BaseLib then gives the Id the mod prefix, which the loc keys use (SHIONTHEBRUISER-...).
 /// </summary>
@@ -242,31 +242,6 @@ public sealed class StrifeArchitectIntro : StrifeDialogueEvent
     }
 }
 
-/// <summary>
-/// After the Act 4 Architect is "defeated": the end-of-playthrough lines (placeholder, will be character dependent),
-/// then the true victory (<see cref="StrifeVictory"/>).
-/// </summary>
-public sealed class StrifeEnding : StrifeDialogueEvent
-{
-    public override EncounterModel CanonicalEncounter => ModelDb.Encounter<TheArchitectEventEncounter>();
-
-    protected override string LastOptionKey => $"{Id.Entry}.options.END";
-
-    protected override List<LocString> BuildLines() => [Line("0"), Line("1"), Line("2")];
-
-    protected override async Task OnLastOption()
-    {
-        if (Owner == null) return;
-        if (Owner.RunState.Players.Count > 1)
-        {
-            MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance?.SetWaitingForOtherPlayersOverlayVisible(visible: true);
-        }
-        // Like the base game's Architect: every player clicks, then RunManager.EnterNextAct ends the run for everyone
-        RunManager.Instance.ActChangeSynchronizer.SetLocalPlayerReady();
-        await Task.CompletedTask;
-    }
-}
-
 /// <summary>Act 4's boss node opens the Architect's intro instead of going straight into the fight.</summary>
 [HarmonyPatch(typeof(RunManager), "CreateRoom")]
 public static class StrifeRoomPatch
@@ -287,6 +262,6 @@ public static class StrifeVictoryRoomPatch
     [HarmonyPostfix]
     public static void Postfix(AbstractRoom __instance, ref bool __result)
     {
-        if (!__result && __instance is EventRoom { CanonicalEvent: StrifeEnding }) __result = true;
+        if (!__result && __instance is EventRoom { CanonicalEvent: CosmoEnding }) __result = true;
     }
 }

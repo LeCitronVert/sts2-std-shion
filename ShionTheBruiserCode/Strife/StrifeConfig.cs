@@ -13,11 +13,14 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// </summary>
 public static class StrifeConfig
 {
-    // ── Fight cycle (since 2026-12-01) ──────────────────────────────────────
-    // 3 rounds: he summons a boss carrying emeralds and defends (summon bar). Boss beaten or bar emptied → the boss
-    // vanishes and drops its emeralds; he powers up (Strength) and attacks with more hits every turn (angry bar).
-    // Angry bar emptied → stunned, he loses that Strength and blasts every player's Rings away; then the next boss.
-    // The 3rd angry bar emptied: he's defeated.
+    // ── Fight cycle (since 2026-12-08) ──────────────────────────────────────
+    // 3 rounds, each with its own Ring bar (RingBars). His bar is how many Rings the players must steal from him; while
+    // he doesn't intend to attack, Ancient's Power makes each hit steal only its number of digits.
+    // Round: he summons a boss carrying 1 emerald, then alternates "boss +Strength" and "Emerald Power + an elite of the
+    // boss's act". Boss beaten → its emerald goes back, he powers up (AngryStrength) and attacks harder every turn.
+    // Bar emptied → shockwave: his staff emeralds go back, every player loses all Rings, his summons die (a boss still
+    // alive gives him its round's Strength), he takes the next staff emeralds and summons the next boss.
+    // The 3rd bar emptied: no more bar, FinalStrength, and every player can make their Finish This.
 
     /// <summary>The boss he summons each round: an unfought boss of Act 1 (the visited variant first), then Act 2, then Act 3.</summary>
     public enum BossSlot
@@ -33,65 +36,50 @@ public static class StrifeConfig
     public static readonly IReadOnlyList<BossSlot> BossCycle = [BossSlot.VisitedAct1, BossSlot.Act2, BossSlot.Act3];
 
     /// <summary>How many emeralds (and Emerald Challenges) each boss of <see cref="BossCycle"/> carries (random colors).</summary>
-    public static readonly IReadOnlyList<int> EmeraldsPerBoss = [1, 2, 3];
+    public static readonly IReadOnlyList<int> EmeraldsPerBoss = [1, 1, 1];
 
-    /// <summary>The emerald the Architect keeps on his staff (its challenge is on him) until his first angry bar is emptied.</summary>
+    /// <summary>
+    /// How many emeralds he keeps on his staff each round (their challenges are on). Round 0 is always
+    /// <see cref="ArchitectEmerald"/>; the next ones are random among those still seized.
+    /// 1 + 1 + 2 on his staff and 1 per boss: all 7.
+    /// </summary>
+    public static readonly IReadOnlyList<int> StaffEmeraldsPerRound = [1, 1, 2];
+
+    /// <summary>The emerald the Architect keeps on his staff in the first round.</summary>
     public const ChaosEmeraldColor ArchitectEmerald = ChaosEmeraldColor.Red;
 
     /// <summary>The emerald always handed to his first boss (the first challenge); the rest are shuffled.</summary>
     public const ChaosEmeraldColor FirstBossEmerald = ChaosEmeraldColor.Blue;
 
-    /// <summary>
-    /// From this round on (0-based), every <see cref="EliteEveryTurns"/>th turn of a summon phase he summons the next elite
-    /// of this list (it loops) instead of defending. Round 0 (Act 1 boss): he only defends.
-    /// </summary>
-    public const int ElitesFromRound = 1;
-    public const int EliteEveryTurns = 2;
+    /// <summary>Strength he gives the boss on his "buff the boss" turns.</summary>
+    public const int BossStrengthBuff = 3;
 
     /// <summary>
-    /// Emerald Power (since 2026-12-04): every <see cref="EmeraldPowerEveryTurns"/>th turn of a summon phase (counted from
-    /// the turn after the summon, on top of his defend or elite summon), each Emerald Challenge of the boss's emeralds
-    /// gains <see cref="EmeraldPowerStacks"/>.
+    /// Emerald Power: on his other summon-phase turns (with an elite summon), each Emerald Challenge of the boss's
+    /// emerald gains <see cref="EmeraldPowerStacks"/>.
     /// </summary>
-    public const int EmeraldPowerEveryTurns = 2;
     public const int EmeraldPowerStacks = 1;
 
-    public static readonly IReadOnlyList<Func<EncounterModel>> EliteCycle =
-    [
-        ModelDb.Encounter<BygoneEffigyElite>, ModelDb.Encounter<ByrdonisElite>,
-        ModelDb.Encounter<PhrogParasiteElite>, ModelDb.Encounter<SkulkingColonyElite>,
-        ModelDb.Encounter<PhantasmalGardenersElite>, ModelDb.Encounter<TerrorEelElite>,
-        ModelDb.Encounter<DecimillipedeElite>, ModelDb.Encounter<EntomancerElite>,
-        ModelDb.Encounter<InfestedPrismsElite>, ModelDb.Encounter<KnightsElite>,
-        ModelDb.Encounter<MechaKnightElite>, ModelDb.Encounter<SoulNexusElite>,
-    ];
-
     /// <summary>
-    /// He defends instead of summoning an elite while this many summoned groups (boss included) are still fighting.
+    /// He doesn't summon an elite while this many summoned groups (boss included) are still fighting.
     /// 2 = the boss and one elite: the layout has one spot behind (the boss) and one in front (the elite).
     /// </summary>
     public const int MaxGroupsAlive = 2; //todo : choose value
 
-    /// <summary>Block he gains when he summons a boss and when he defends (× players).</summary>
-    public const int SelfBlockPerMove = 30; //todo : choose value
+    // ── Ring bars (× players × (1 + PerExtraPlayer × extra players): ×1 solo, ×3 duo, ×6 for 3, ×10 for 4) ──
 
-    /// <summary>Damage he takes (and Rings it gives) while anything he summoned is still fighting.</summary>
-    public const decimal DamageTakenWhileSummons = 0.25m;
-
-    // ── Health bars (× players × (1 + PerExtraPlayer × extra players): ×1 solo, ×3 duo, ×6 for 3, ×10 for 4) ──
-
-    /// <summary>His health bar while a boss he summoned is fighting (no bar on the turn he summons it).</summary>
-    public const int SummonBarHp = 450;
-
-    /// <summary>His health bar when he's angry, per round.</summary>
-    public static readonly IReadOnlyList<int> AngryBarHp = [1000, 3000 /*todo : choose value*/, 4000];
+    /// <summary>His Ring bar, per round. Shown from the start of the fight.</summary>
+    public static readonly IReadOnlyList<int> RingBars = [1000, 2000, 4000];
 
     public const decimal BarHpPerExtraPlayer = 0.5m;
 
     // ── Angry phase ──────────────────────────────────────────────────────────
 
-    /// <summary>Strength he gains when he powers up, per round. He loses it when his angry bar is emptied.</summary>
-    public static readonly IReadOnlyList<int> AngryStrength = [50, 100, 200];
+    /// <summary>Strength he gains when that round's boss dies (he keeps it for the rest of the fight).</summary>
+    public static readonly IReadOnlyList<int> AngryStrength = [50, 100, 150];
+
+    /// <summary>Strength he gains once his 3rd bar is emptied (the Finish This phase).</summary>
+    public const int FinalStrength = 150;
 
     /// <summary>His angry attack: this many hits of this damage (before Strength), one more hit each turn.</summary>
     public const int AngryHitDamage = 20;
@@ -152,7 +140,7 @@ public static class StrifeConfig
     /// <summary>Number of "POWER_UP_LINE.N" loc entries (he says one when he powers up).</summary>
     public const int PowerUpLineCount = 4;
 
-    /// <summary>Number of "EMERALD_LOST_LINE.N" loc entries (he says one when the players take the emerald on his staff).</summary>
+    /// <summary>Number of "EMERALD_LOST_LINE.N" loc entries (he says one with each shockwave, as his staff emeralds go back).</summary>
     public const int EmeraldLostLineCount = 4;
 
     /// <summary>Number of "IMPATIENCE_LINE.N" loc entries (he says one each time Growing Impatience strikes).</summary>
@@ -160,6 +148,9 @@ public static class StrifeConfig
 
     /// <summary>Number of "YOINK_LINE.N" loc entries (he says one when he takes the emeralds, at the first turn start).</summary>
     public const int YoinkLineCount = 5;
+
+    /// <summary>Number of "FINALE_REACTION.N" loc entries (he says one while the Finish This cards spin).</summary>
+    public const int FinaleReactionCount = 4;
 
     // ── Super Form ───────────────────────────────────────────────────────────
 

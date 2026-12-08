@@ -140,11 +140,10 @@ public static class RemovedCreatureTurnStartPatch
 }
 
 /// <summary>
-/// Random-target and all-enemy attacks (<see cref="AttackCommand.TargetingRandomOpponents"/> /
-/// <see cref="AttackCommand.TargetingAllOpponents"/>) pick their targets among living opponents, not hittable ones,
-/// so they still landed on the Architect (for 0) while his <see cref="FieldExperiment"/> protects him: random hits were
-/// wasted on him and on-hit effects triggered. Leave him out of those targets while he's protected.
-/// The list is re-read on every hit, so he becomes a valid target again as soon as his protection ends.
+/// Random-target attacks (<see cref="AttackCommand.TargetingRandomOpponents"/>) pick their targets among living
+/// opponents. Since 2026-12-08 his <see cref="FieldExperiment"/> only means this: while his summons fight, random hits
+/// never pick him (all-enemy attacks still hit him). The list is re-read on every hit, so he becomes a valid target again
+/// as soon as his last summon is gone.
 /// </summary>
 [HarmonyPatch(typeof(AttackCommand), "GetPossibleTargets")]
 public static class StrifeArchitectMultiTargetPatch
@@ -152,7 +151,7 @@ public static class StrifeArchitectMultiTargetPatch
     [HarmonyPostfix]
     public static void Postfix(AttackCommand __instance, ref IReadOnlyList<Creature> __result)
     {
-        if (!__instance.IsMultiTargeted || !__result.Any(FieldExperiment.IsProtected)) return;
+        if (!__instance.IsRandomlyTargeted || !__result.Any(FieldExperiment.IsProtected)) return;
         __result = __result.Where(c => !FieldExperiment.IsProtected(c)).ToList();
     }
 }

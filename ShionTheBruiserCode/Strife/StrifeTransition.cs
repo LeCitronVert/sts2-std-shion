@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Helpers;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
@@ -23,7 +24,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <item>After the Act 3 Architect, if every player holds a Unity: the Chaos Emeralds cutscene, the missing
 /// Chaos Emeralds (since 2026-11-29) and Super Form, then Act 4 is added to the run and entered. The Act 4 Architect takes
 /// all 7 at the start of his fight; they're won back one per boss.</item>
-/// <item>After the Act 4 boss: the ending room (<see cref="StrifeEnding"/>).</item>
+/// <item>After the Act 4 boss: Cosmo's ending (<see cref="CosmoEnding"/>), faded into through white.</item>
 /// <item>After the ending room: the true victory.</item>
 /// </list>
 /// </summary>
@@ -37,7 +38,7 @@ public static class StrifeTransition
         if (state == null || state.CurrentActIndex < state.Acts.Count - 1) return true;
 
         var room = state.CurrentRoom;
-        if (room is EventRoom { CanonicalEvent: StrifeEnding })
+        if (room is EventRoom { CanonicalEvent: CosmoEnding })
         {
             __result = StrifeVictory.WinRun(state);
             return false;
@@ -128,10 +129,14 @@ public static class StrifeTransition
     {
         using (new NetLoadingHandle(RunManager.Instance.NetService))
         {
+            // To white first; the game's own (black) transition happens under it
+            await StrifeWhiteout.FadeIn(1.2f);
             if (TestMode.IsOff) await NGame.Instance.Transition.RoomFadeOut();
             StrifeRun.ClearScreens();
-            await RunManager.Instance.EnterRoom(new EventRoom(ModelDb.Event<StrifeEnding>()));
+            await RunManager.Instance.EnterRoom(new EventRoom(ModelDb.AncientEvent<CosmoEnding>()));
+            StrifeMusic.Refresh();
             await StrifeRun.FadeIn();
+            await StrifeWhiteout.FadeOut(1.5f);
         }
     }
 }
@@ -188,7 +193,7 @@ public static class StrifeArchitectWinRunPatch
     }
 }
 
-/// <summary>The run's true ending, after <see cref="StrifeEnding"/>.</summary>
+/// <summary>The run's true ending, after <see cref="CosmoEnding"/>.</summary>
 public static class StrifeVictory
 {
     /// <summary>Set once the Act 4 run is won, for the game over screen (banner, text, confetti).</summary>
@@ -217,6 +222,8 @@ public static class StrifeRunLaunchPatch
     public static void Postfix()
     {
         StrifeVictory.ResetForNewRun();
+        CosmoEnding.ResetForNewRun();
         StrifeMusic.Silenced = false;
+        TaskHelper.RunSafely(StrifeWhiteout.FadeOut(0f));
     }
 }

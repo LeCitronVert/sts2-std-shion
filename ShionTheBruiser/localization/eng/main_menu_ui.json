@@ -15,5 +15,8 @@
   "SHIONTHEBRUISER-STRIFE_SCORES.multiplayer": "Multiplayer",
   "SHIONTHEBRUISER-STRIFE_SCORES.run_history": "[gold]Damage dealt to the Architect: {Damage}[/gold] (Best: {Best})",
   "SHIONTHEBRUISER-STRIFE_VICTORY.banner": "Victory!",
-  "SHIONTHEBRUISER-STRIFE_VICTORY.text": "PLACEHOLDER\n{ClassName} probably won. I think.\n\nDamage dealt to the Architect: {Damage}"
+  "SHIONTHEBRUISER-STRIFE_VICTORY.text": "{Ending}\n\nDamage dealt to the Architect: {Damage}",
+  "SHIONTHEBRUISER-STRIFE_VICTORY.ending.AGGRESSIVE": "In the end, {ClassName} couldn't let go.",
+  "SHIONTHEBRUISER-STRIFE_VICTORY.ending.PACIFIC": "{ClassName} is off to new horizons.",
+  "SHIONTHEBRUISER-STRIFE_VICTORY.ending.HOME": "{FirstName} returned home."
 }

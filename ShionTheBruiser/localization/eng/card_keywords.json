@@ -80,5 +80,7 @@
   "SHIONTHEBRUISER-VALKYRSTRIKE.title": "Valkyr Strike",
   "SHIONTHEBRUISER-VALKYRSTRIKE.description": "[gold]The Valkyrs[/gold] deal [blue]6[/blue] damage to ALL enemies. This damage is increased by [gold]Recon[/gold].",
   "SHIONTHEBRUISER-VALKYRBLOCK.title": "Valkyr Block",
-  "SHIONTHEBRUISER-VALKYRBLOCK.description": "[gold]The Valkyrs[/gold] grant [blue]5[/blue] [gold]Block[/gold]. This [gold]Block[/gold] is increased by [gold]Recon[/gold]."
+  "SHIONTHEBRUISER-VALKYRBLOCK.description": "[gold]The Valkyrs[/gold] grant [blue]5[/blue] [gold]Block[/gold]. This [gold]Block[/gold] is increased by [gold]Recon[/gold].",
+  "SHIONTHEBRUISER-FINALBLAST.title": "Final Blast",
+  "SHIONTHEBRUISER-FINALBLAST.description": "Defeats the Architect."
 }

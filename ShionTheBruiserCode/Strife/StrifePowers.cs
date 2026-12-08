@@ -88,14 +88,16 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
         _uncappedHpLoss = 0;
         var total = result.BlockedDamage + unblocked;
         Architect?.AddDamage(total);
+        if (Architect is not { } architect) return;
 
-        // The attacker gains Rings equal to the damage he suffered
-        if (unblocked > 0 && (dealer?.Player ?? dealer?.PetOwner) is { } attacker && attacker.Creature.IsAlive)
+        // Since 2026-12-08 the full damage counts (score, numbers, on-hit effects), but his Ring bar only loses the
+        // Rings stolen: the damage itself while he intends to attack, its number of digits otherwise (Ancient's Power).
+        var stolen = architect.RingsStolenBy(unblocked);
+        if (stolen > 0 && (dealer?.Player ?? dealer?.PetOwner) is { } attacker && attacker.Creature.IsAlive)
         {
-            await Rings.Gain(choiceContext, attacker.Creature, unblocked);
+            await Rings.Gain(choiceContext, attacker.Creature, stolen);
         }
-
-        if (Architect is { } architect) await architect.OnBarDamaged(unblocked);
+        await architect.OnBarDamaged(stolen);
     }
 
     /// <summary>
@@ -110,10 +112,14 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
         if ((applier?.Player ?? applier?.PetOwner) is not { } player || !player.Creature.IsAlive) return;
 
         var inflicted = (int)(power.Amount < 0 ? -amount : amount);
-        if (inflicted <= 0) return;
+        if (inflicted <= 0 || Architect is not { } architect) return;
+        // Since 2026-12-08 inflicting a debuff steals Rings off his bar too (its digits while he doesn't intend to attack)
+        var stolen = architect.RingsStolenBy(inflicted);
+        if (stolen <= 0) return;
         // Visual only: the Rings burst out of him, as many as are granted
-        RingScatter.Play(Owner, inflicted);
-        await Rings.Gain(choiceContext, player.Creature, inflicted);
+        RingScatter.Play(Owner, stolen);
+        await Rings.Gain(choiceContext, player.Creature, stolen);
+        await architect.OnBarDamaged(stolen);
     }
 
     public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature,
@@ -202,33 +208,41 @@ public sealed class BalanceInAllThings : ShionTheBruiserPower
 }
 
 /// <summary>
-/// While anything he summoned is still fighting, the Architect takes only <see cref="StrifeConfig.DamageTakenWhileSummons"/>
-/// of the damage (so the Rings it gives drop too). Since 2026-11-28 he can always be targeted.
+/// Since 2026-12-08: while anything he summoned is still fighting, attacks that hit a random enemy never pick the Architect
+/// (see <see cref="StrifeArchitectMultiTargetPatch"/>). It no longer reduces the damage he takes.
 /// </summary>
 public sealed class FieldExperiment : ShionTheBruiserPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DynamicVar("Percent", StrifeConfig.DamageTakenWhileSummons * 100m)];
-
     private bool Protects(Creature? creature) =>
         creature == Owner && Owner.IsAlive && Owner.Monster is StrifeArchitect { AnySummonAlive: true };
 
-    /// <summary>Whether this creature is an Architect currently protected by his Field Experiment.</summary>
+    /// <summary>Whether this creature is an Architect currently left out of random targets by his Field Experiment.</summary>
     public static bool IsProtected(Creature creature) => creature.GetPower<FieldExperiment>()?.Protects(creature) ?? false;
-
-    public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource
-        , CardPlay? cardPlay
-    ) =>
-        Protects(target) ? StrifeConfig.DamageTakenWhileSummons : 1m;
 }
 
 /// <summary>
-/// Angry phase (since 2026-12-01). When the boss he summoned is beaten (or his bar emptied), he powers up and attacks every
-/// turn, one more hit each time, until his health bar is emptied. Then he's stunned, loses that Strength and blasts away
-/// every player's Rings. Information only: the logic is in <see cref="StrifeArchitect"/>.
+/// Ancient's Power (since 2026-12-08): while the Architect doesn't intend to attack, the damage he takes (and debuff stacks
+/// inflicted on him) only steal as many Rings off his bar as the amount has digits (1-9 → 1, 10-99 → 2...). The damage
+/// itself is untouched: numbers, score and on-hit effects see all of it. Information only: the logic is in
+/// <see cref="StrifeArchitect.RingsStolenBy"/>.
+/// </summary>
+public sealed class AncientsPower : ShionTheBruiserPower
+{
+    public override PowerType Type => PowerType.Buff;
+    public override PowerStackType StackType => PowerStackType.Single;
+
+    // No icon of its own yet (MISSING_IMAGES.tsv): the Ring icon
+    public override string CustomPackedIconPath => RingVisuals.RingIconPath;
+    public override string CustomBigIconPath => RingVisuals.RingIconPath;
+}
+
+/// <summary>
+/// Angry phase (since 2026-12-08). When the boss he summoned is beaten, he powers up and attacks every turn, one more hit
+/// each time. When his Ring bar is emptied, his shockwave blasts away every player's Rings and kills his summons.
+/// Information only: the logic is in <see cref="StrifeArchitect"/>.
 /// </summary>
 public sealed class MakeYourPoint : ShionTheBruiserPower
 {

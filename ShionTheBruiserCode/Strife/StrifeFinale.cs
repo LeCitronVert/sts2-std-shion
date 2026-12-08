@@ -1,0 +1,285 @@
+using Godot;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Characters;
+using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.TestSupport;
+
+namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
+
+/// <summary>
+/// The Architect finale (since 2026-12-08), played by <see cref="FinishThisCard"/> on every client:
+/// <list type="number">
+/// <item>The played card stays in the middle. The other players' Finish This, and those of every character who isn't in
+/// the party (they appear next to the players), fly in and form a circle around it.</item>
+/// <item>The ancients are heard (Neow, Vakuu, Tezcatara) and their Finish This join the circle.</item>
+/// <item>The circle spins; the Architect reacts (a random FINALE_REACTION line).</item>
+/// <item>The cards stack behind the played one, then everyone does their super attack, one after the other
+/// (<see cref="StrifeFinaleAttacks"/>), and the ancients' cards a volley of explosions. The damage numbers add up to
+/// exactly the damage he took this fight (<see cref="StrifeArchitect.TotalDamage"/>).</item>
+/// <item>Fade to white: he "dies" (in-story he survives) and the fight is won; Cosmo's ending (<see cref="CosmoEnding"/>) follows.</item>
+/// </list>
+/// Visuals only, except his defeat at the end. The waits are game waits and the cosmetic randomness is seeded from the
+/// fight, so every client goes through it the same way.
+/// </summary>
+public static class StrifeFinale
+{
+    private const float CardScale = 0.55f;
+    private const float CircleRadius = 330f;
+    private const float GatherTime = 0.6f;
+    private const float SpinTime = 2.6f;
+
+    private static readonly IReadOnlyList<string> AncientSfx =
+    [
+        "event:/sfx/npcs/neow/neow_welcome",
+        //todo : Vakuu and Tezcatara have no voice sfx in the game: stand-ins
+        "event:/sfx/enemy/enemy_attacks/spectral_knight/spectral_knight_soul_flame",
+        "event:/sfx/characters/attack_fire",
+    ];
+
+    /// <summary>Whether a finale is playing (for other visuals to stay out of the way).</summary>
+    public static bool Playing { get; private set; }
+
+    public static async Task Play(FinishThisCard played, StrifeArchitect architect)
+    {
+        if (Playing || architect.Creature.IsDead) return;
+        if (TestMode.IsOn || NCombatRoom.Instance is null || architect.Creature.CombatState is not { } combatState)
+        {
+            await architect.DefeatByFinale();
+            return;
+        }
+
+        Playing = true;
+        var total = architect.TotalDamage;
+        var seed = unchecked((int)(total * 31 + combatState.RoundNumber));
+        var ctx = new FinaleContext(architect, new Random(seed));
+        var actors = new List<FinaleActor>();
+        var cards = new List<NCard>();
+        ColorRect? white = null;
+        try
+        {
+            FinaleFx.RememberArchitect(ctx);
+            var cast = BuildCast(played, combatState.Players, ctx, actors);
+            var center = PlayedCardCenter(played, ctx);
+
+            // 1. The other Finish This fly in and circle the played one; the characters who aren't here appear
+            foreach (var actor in actors.Where(a => a.Spawned)) actor.Fade(1f, 0.5f);
+            var slots = cast.Count(c => c.Card != played) + FinishThisCards.Ancients.Count;
+            var index = 0;
+            foreach (var member in cast.Where(c => c.Card != played))
+            {
+                if (CreateCard(member.Card, member.Actor?.Center ?? center) is { } node)
+                {
+                    cards.Add(node);
+                    FlyToCircle(node, center, index++, slots);
+                }
+            }
+            await FinaleFx.W(GatherTime + 0.4f);
+
+            // 2. The ancients are heard, and their cards join
+            var owner = played.Owner;
+            for (var i = 0; i < FinishThisCards.Ancients.Count; i++)
+            {
+                SfxCmd.Play(AncientSfx[Math.Min(i, AncientSfx.Count - 1)]);
+                var ancient = owner.Creature.CombatState!.CreateCard(FinishThisCards.Ancients[i], owner);
+                var from = new Vector2(center.X + (i - 1) * 300f, ctx.Viewport.Position.Y - 200f);
+                if (CreateCard(ancient, from) is { } node)
+                {
+                    cards.Add(node);
+                    FlyToCircle(node, center, index++, slots);
+                }
+                await FinaleFx.W(0.45f);
+            }
+            await FinaleFx.W(GatherTime);
+
+            // 3. They spin together, and he reacts
+            Spin(cards, center, slots);
+            await FinaleFx.W(0.5f);
+            architect.SayFinaleReaction();
+            await FinaleFx.W(SpinTime - 0.5f);
+
+            // 4. They stack behind the played card, then everyone attacks
+            for (var i = 0; i < cards.Count; i++)
+            {
+                var node = cards[i];
+                if (!GodotObject.IsInstanceValid(node)) continue;
+                node.ZIndex = -1 - i;
+                var tween = node.CreateTween().SetParallel();
+                tween.TweenProperty(node, "global_position", center + new Vector2(10f + i * 4f, 10f + i * 4f), 0.35)
+                    .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+                tween.TweenProperty(node, "rotation", 0f, 0.35);
+            }
+            await FinaleFx.W(0.6f);
+            foreach (var node in cards) FinaleFx.FadeOutAndFree(node, 0.3f);
+            if (NCard.FindOnTable(played, PileType.Play) is { } playedNode) FinaleFx.FadeOutAndFree(playedNode, 0.3f);
+            cards.Clear();
+            await FinaleFx.W(0.3f);
+
+            var attackers = cast.Where(c => c.Actor != null).ToList();
+            var shares = Split(total, attackers.Count + 1, ctx.Cosmetic);
+            for (var i = 0; i < attackers.Count; i++)
+            {
+                var member = attackers[i];
+                var hits = StrifeFinaleAttacks.HitCount(member.Actor!);
+                var budget = new FinaleHits(shares[i], hits, seed + i * 7919);
+                try { await StrifeFinaleAttacks.Play(ctx, member.Actor!, actors, budget); }
+                catch (Exception e) { MainFile.Logger.Error($"[Strife] Finale attack of {member.Actor!.Character.Id.Entry} failed: {e}"); }
+                FinaleFx.Flush(ctx, budget);
+                FinaleFx.ResetArchitect(ctx, 0.25f);
+                await FinaleFx.W(0.45f);
+            }
+            var ancientsHits = new FinaleHits(shares[^1], StrifeFinaleAttacks.AncientVolleyHits, seed - 1);
+            await StrifeFinaleAttacks.AncientVolley(ctx, owner, ancientsHits);
+            FinaleFx.Flush(ctx, ancientsHits);
+
+            // 5. Fade to white
+            await FinaleFx.W(0.4f);
+            white = FinaleFx.Screen(Colors.White, behindCreatures: false, fadeIn: 1.2f);
+            if (white != null) white.ZIndex = 100;
+            await FinaleFx.W(1.5f);
+        }
+        finally
+        {
+            foreach (var node in cards) if (GodotObject.IsInstanceValid(node)) node.QueueFree();
+            foreach (var actor in actors) actor.Release();
+            FinaleFx.ResetArchitect(ctx, 0f);
+            Engine.TimeScale = 1.0;
+            Playing = false;
+        }
+
+        await architect.DefeatByFinale();
+        // The white fades out on the victory
+        if (white != null && GodotObject.IsInstanceValid(white))
+        {
+            var tween = white.CreateTween();
+            tween.TweenInterval(0.5);
+            tween.TweenProperty(white, "modulate:a", 0f, 1.5);
+            tween.TweenCallback(Callable.From(white.QueueFree));
+        }
+    }
+
+    private sealed record CastMember(FinishThisCard Card, FinaleActor? Actor);
+
+    /// <summary>
+    /// Who takes part: the player who played it first, then the other players, then every playable character who isn't in
+    /// the party (spawned next to the players, in two rows going left).
+    /// </summary>
+    private static List<CastMember> BuildCast(FinishThisCard played, IReadOnlyList<Player> players, FinaleContext ctx, List<FinaleActor> actors)
+    {
+        var cast = new List<CastMember>();
+        var owner = played.Owner;
+        var combatState = owner.Creature.CombatState!;
+        foreach (var player in players.OrderBy(p => p == owner ? 0 : 1))
+        {
+            // A dead player's character comes back for it like the ones who aren't here (below)
+            if (FinaleActor.ForPlayer(player) is not { } actor)
+            {
+                if (player == owner) cast.Add(new CastMember(played, null));
+                continue;
+            }
+            actors.Add(actor);
+            var card = player == owner ? played : combatState.CreateCard(FinishThisCards.For(player.Character), player);
+            cast.Add(new CastMember((FinishThisCard)card, actor));
+        }
+
+        var present = actors.Select(a => a.Character.Id).ToHashSet();
+        var absent = ModelDb.AllCharacters
+            .Where(c => c.IsPlayable && c is not RandomCharacter && !present.Contains(c.Id))
+            .DistinctBy(c => c.Id)
+            .ToList();
+
+        var container = ctx.BackLayer;
+        var reference = actors.FirstOrDefault()?.Visuals;
+        if (container == null || reference == null) return cast;
+        var leftmost = actors.Min(a => a.Bounds.Position.X);
+        var feetY = actors.Max(a => a.Home.Y);
+        var scale = reference.Scale;
+        var left = ctx.Viewport.Position.X + 90f;
+        var perRow = Math.Max(1, (absent.Count + 1) / 2);
+        var step = Math.Max(70f, (leftmost - left) / (perRow + 0.5f));
+        for (var i = 0; i < absent.Count; i++)
+        {
+            var row = i % 2;
+            var column = i / 2;
+            var at = new Vector2(leftmost - step * (column + 0.6f) - row * step * 0.5f, feetY - row * 70f);
+            var rowScale = row == 0 ? scale : scale * 0.85f;
+            if (FinaleActor.Spawn(absent[i], container, at, rowScale, owner.Creature) is not { } actor) continue;
+            actors.Add(actor);
+            // A dead player's card stays theirs; the others are made for the occasion
+            var cardOwner = players.FirstOrDefault(p => p.Character.Id == absent[i].Id && p != owner) ?? owner;
+            var card = combatState.CreateCard(FinishThisCards.For(absent[i]), cardOwner);
+            cast.Add(new CastMember((FinishThisCard)card, actor));
+        }
+        return cast;
+    }
+
+    /// <summary>Where the played card sits while it resolves (global, in the UI's space).</summary>
+    private static Vector2 PlayedCardCenter(FinishThisCard played, FinaleContext ctx)
+    {
+        if (NCard.FindOnTable(played, PileType.Play) is { } node && GodotObject.IsInstanceValid(node)) return node.GlobalPosition;
+        return ctx.Viewport.GetCenter();
+    }
+
+    private static NCard? CreateCard(CardModel model, Vector2 at)
+    {
+        if (NCombatRoom.Instance?.Ui is not { } ui || NCard.Create(model) is not { } node) return null;
+        ui.AddChildSafely(node);
+        node.UpdateVisuals(PileType.Play, CardPreviewMode.Normal);
+        node.GlobalPosition = at;
+        node.Scale = Vector2.One * 0.2f;
+        return node;
+    }
+
+    private static Vector2 CirclePoint(Vector2 center, int index, int count, float turn = 0f)
+    {
+        var angle = -Mathf.Pi / 2f + Mathf.Tau * index / Math.Max(1, count) + turn;
+        return center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.75f) * CircleRadius;
+    }
+
+    private static void FlyToCircle(NCard node, Vector2 center, int index, int count)
+    {
+        var tween = node.CreateTween().SetParallel();
+        tween.TweenProperty(node, "global_position", CirclePoint(center, index, count), GatherTime)
+            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(node, "scale", Vector2.One * CardScale, GatherTime);
+    }
+
+    /// <summary>The circle turns twice, speeding up then slowing down.</summary>
+    private static void Spin(List<NCard> cards, Vector2 center, int count)
+    {
+        for (var i = 0; i < cards.Count; i++)
+        {
+            var node = cards[i];
+            if (!GodotObject.IsInstanceValid(node)) continue;
+            var index = i;
+            var tween = node.CreateTween();
+            tween.TweenMethod(Callable.From<float>(turn =>
+            {
+                if (!GodotObject.IsInstanceValid(node)) return;
+                node.GlobalPosition = CirclePoint(center, index, count, turn);
+                node.Rotation = Mathf.Sin(turn * 2f) * 0.12f;
+            }), 0f, Mathf.Tau * 2f, SpinTime).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        }
+    }
+
+    /// <summary>Splits the total among the attackers, unevenly (as the base game's Architect does), adding up exactly.</summary>
+    private static long[] Split(long total, int parts, Random rng)
+    {
+        var weights = Enumerable.Range(0, parts).Select(_ => 0.7 + rng.NextDouble() * 0.6).ToArray();
+        var sum = weights.Sum();
+        var shares = new long[parts];
+        long given = 0;
+        for (var i = 0; i < parts - 1; i++)
+        {
+            shares[i] = (long)(total * weights[i] / sum);
+            given += shares[i];
+        }
+        shares[^1] = Math.Max(0, total - given);
+        return shares;
+    }
+}

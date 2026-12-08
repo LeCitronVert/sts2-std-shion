@@ -1,0 +1,42 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://ShionTheBruiser/scenes/ancients/cosmo_ending.gdshader" id="1_shader"]
+[ext_resource type="Script" path="res://ShionTheBruiser/scenes/ancients/cosmo_ending.gd" id="2_script"]
+[ext_resource type="Texture2D" path="res://ShionTheBruiser/images/ancients/cosmo_ending/zigzag_light.png" id="3_light"]
+[ext_resource type="Texture2D" path="res://ShionTheBruiser/images/ancients/cosmo_ending/zigzag_dark.png" id="4_dark"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dream"]
+shader = ExtResource("1_shader")
+shader_parameter/light_strip = ExtResource("3_light")
+shader_parameter/dark_strip = ExtResource("4_dark")
+shader_parameter/base_color = Color(0.973, 0.969, 0.757, 1)
+shader_parameter/rect_size = Vector2(1920, 1080)
+shader_parameter/pixel_scale = 5.0
+shader_parameter/light_speed = 45.0
+shader_parameter/dark_speed = -28.0
+shader_parameter/hue = 0.0
+shader_parameter/saturation = 1.0
+
+[node name="CosmoEnding" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Dream" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_dream")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -480.0
+offset_top = -270.0
+offset_right = 480.0
+offset_bottom = 270.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_script")

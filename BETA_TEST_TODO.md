@@ -3105,3 +3105,103 @@ Changes
 - Buff sound in the Form shapeshift = vanilla `event:/sfx/buff`, played when the morph into the icon completes (before the colors come back).
 - Water storm: icons shown for every copied Power whose applied power can be found (same lookup as Forms); powers with none keep the current icon. Buff sound only for Slal's Forms (the others aren't silenced, so they already play it).
 - Storm tunables at the top of scenes/fx/form_storm.gd (spin 4 turns/s, 0.14s morph + 0.08s color per icon, 0.4s wind-down).
+
+## 56. Architect rework: Ancient's Power, Ring bars, shockwaves, Finish This finale (2026-12-08)
+
+Setup
+- [ ] Re-export the pck (new images/card_portraits/finish_this/ and big/finish_this/ art, new audio/music/finish_this_phase.mp3; egg_panic.mp3 deleted).
+- [ ] Optional: install the updated Gunvolt & Copen mod too (it now has Visuals/StrifeFinaleInterop.cs for Final X-Shredder).
+
+Fight flow
+- [ ] Fight start: he takes the emeralds, keeps Red on his staff, his gold Ring bar shows 1000 (× player scaling), first intent is Summon.
+- [ ] The boss arrives with 1 emerald (Blue the first time). He never Blocks.
+- [ ] His turns alternate: boss +3 Strength, then Emerald Power + an elite from the boss's act (no new elite while 2 groups are alive).
+- [ ] Ancient's Power on him: hovering says "Heavily reduces damage taken when not attacking."
+- [ ] While he doesn't intend to attack: hitting him for 7 steals 1 Ring, for 45 steals 2, for 120 steals 3 (bar and your Rings). The damage number still shows the full amount.
+- [ ] Debuffs: applying 12 Weak at once steals 2 Rings the same way.
+- [ ] While he intends to attack: the whole damage is stolen. Bullet/Whistle changing his intent away from an attack brings the reduction back.
+- [ ] Field Experiment: no damage reduction anymore; random-target attacks never pick him.
+- [ ] Boss dies: its emerald goes back, his intent becomes Buff, next turn +50 Strength, then his attacks grow every turn.
+- [ ] Bar emptied: shockwave (flash, rings, strong shake), his staff emerald goes back, every player loses all Rings, the remaining elites die, a boss still alive dies and gives him its Strength right away; he takes a new emerald, bar refills to 2000, intent = summon the 2nd boss.
+- [ ] Round 2: boss death = +100 Strength (immediately if he killed it himself, e.g. via the shockwave).
+- [ ] Round 3: he holds TWO emeralds on his staff, bar 4000, boss death = +150.
+- [ ] 3rd bar emptied: shockwave, he gives back all the remaining emeralds, no bar anymore (the damage counter is back), intent Buff, +150 Strength, then he attacks forever.
+- [ ] Every living player gets the "TODO" buff. At their turn start (after their other powers): pick 0-1 hand card to Transform into their Finish This; with an empty hand it's added instead.
+- [ ] Music: the Finish This phase plays finish_this_phase.mp3 instead of the normal Act 4 song. The old "no rings" song (Egg Panic) is gone; Super Form still plays Egg Reverie.
+- [ ] MP: the bars scale (×3 duo, ×6 for 3, ×10 for 4); every player can make and play their Finish This.
+
+Finish This cards
+- [ ] 0 cost, keyword Final Blast ("Defeats the Architect."), each character's art and line: Fell Cleave, Dark Shroud, Screen Of Death, My Judgement, His Revenge, Meteor Crash, Form Form, To Pieces, Battle Cry, Death Volley (beta), Final X-Shredder, Final Blast for everyone else.
+- [ ] Meteor Crash: line and art change while Shion is Berserk (meteor_crash_berserk).
+- [ ] Final X-Shredder: line depends on whether Gunvolt or Copen is Tagged-In.
+- [ ] Never shows up in rewards, shops or random generation.
+
+Finale (play a Finish This)
+- [ ] The played card stays in the middle; the other players' cards and those of every character not in the party fly into a circle; the absent characters appear behind/left of the players (two rows).
+- [ ] Neow, Vakuu, Tezcatara are heard one by one and their cards (Neow's Fury, Apparition, Brightest Flame art; Neow's titled "your due") drop in.
+- [ ] The circle spins; he says one of "You...", "How could this be?!", "Hold... What are you...?", "No way... I can't believe this...!".
+- [ ] Cards stack behind the played one and fade; each character attacks in turn, then the ancients' volley of explosions.
+- [ ] Add up the damage numbers: the total equals the damage he took over the whole fight.
+- [ ] Fade to white, he dies, the fight is won, the existing ending dialogue follows. Nobody is left moved, tinted or silhouetted afterwards.
+- [ ] MP: everyone sees the same sequence and numbers, no desync, the fight ends for all.
+- [ ] Fast mode / skipping: the fight still ends cleanly.
+
+Finale attacks (rough versions: check each looks OK and nothing breaks)
+- [ ] Ironclad: 8 quick hits, jump, slow motion, heavy blow with purple blood, back.
+- [ ] Silent: green haze, everything as silhouettes, she reappears behind him, 10 hits green/purple.
+- [ ] Defect: 5 colored orbs circle him, surround the Architect, converge, 12 explosions.
+- [ ] Regent: flies to the middle, minion dive bombs, hyperbeam.
+- [ ] Necrobinder: Osty grows 5×, flies above him and slams 6 times (squash/stretch), back to normal (a spawned Necrobinder gets a temporary Osty).
+- [ ] Shion: afterimage dash, he's knocked around while she instant-transmissions 5 times, back, 10 energy blasts with recoil.
+- [ ] Seels: hit sends him to the center, white screen + silhouettes, copies streak through him, back to normal, blood on each delayed hit.
+- [ ] Slal: paper spins, jump, slow motion; the Architect morphs into every Slal Form icon with a bounce each; final hit, Slal reels back.
+- [ ] Fry: each Valkyr pops up (White clock + slow, Noire aura + sweat, Yellow/Red carpet bombing, Blue blade, Violet 5 dark orbs, Green grows them), dash, slow motion, blade and orbs explode.
+- [ ] Gunvolt & Copen (as a player, with their mod): blue and red "Final X-Shredder" cut-ins, Lumen cut-in, Lola's Neon Rays, Voltaic Chains, Astrasphere ×3, Twin Shredder dash + hit stop, 30 slashes.
+- [ ] Fool (beta), any other mod character, and Gunvolt when not a player: speed lines + their usual Architect attack effects.
+
+Visuals (placeholders, MISSING_IMAGES.tsv)
+- [ ] Ancient's Power and the "TODO" buff borrow the Ring icon.
+
+**Decisions I made**
+- His turn order: Strength for the boss first, then Emerald Power + elite, alternating.
+- Staff emeralds after Red are random among those still seized; 1 + 1 + 2 on his staff and 1 per boss = all 7.
+- Elites stay when the boss dies (only the shockwave kills them).
+- Rings stolen = bar reduction = Rings the attacker gains (your pick). Debuffs steal and lower the bar too. Instakills use the same digit rule.
+- His real HP stays huge; the bar is drawn on his health bar. So Doom (and anything based on his HP) no longer matters on him.
+- The shockwave reuses the EMERALD_LOST lines (no new lines invented).
+- The "TODO" buff is given immediately at the 3rd shockwave, so the transform happens from the next turn start.
+- Finish This is a Skill targeting yourself, Token rarity. A dead player's character still joins the finale with their card.
+- Damage numbers: the total is split unevenly between attackers (+ a share for the ancients), each attack splits its share into hits.
+- Vakuu and Tezcatara have no voice sfx in the game: stand-ins (spectral knight soul flame, fire attack).
+- Final X-Shredder is played by the Gunvolt mod (ModInterop, no hard dependency); without it, or for a spawned (non-player) Gunvolt, it's the generic attack.
+- Music is silenced once he's defeated by the finale.
+
+## 57. Cosmo's good ending (2026-12-08)
+
+Setup
+- [ ] Re-export the pck (new scenes/ancients/cosmo_ending.tscn + .gd + .gdshader, images/ancients/cosmo_ending/zigzag_light.png + zigzag_dark.png, audio/music/cosmo_ending.mp3, audio/sfx/disappear.wav).
+
+Changes
+- [ ] After the Architect's finale and the won fight: the screen fades to white, then out of white into the dream scene. The old placeholder Architect ending lines are gone.
+- [ ] Dream scene: pale yellow middle, the two zigzag strips down both sides (mirrored), scrolling at different speeds, pixels crisp; colors drift to a new random hue/saturation every 2.5-5s.
+- [ ] Music: cosmo_ending.mp3 plays (loops) in the dream and keeps going on the victory screen.
+- [ ] Cosmo's ancient UI (her green bubbles, "Cosmo / Mother of (re)Animation" banner, no portrait): greeting → your character's narrated reaction → congratulations → narrated inner reaction → "Tell me... what now? Where do you want to go?". One random line per group; Next buttons Look up / Listen / ... / Answer.
+- [ ] Reaction: Dreamers get the "It's Cosmo" lines; others get the "plant girl / Cosmo again" lines if Cosmo replaced Neow this run, else the "stranger" lines.
+- [ ] Inner reaction groups: Ironclad/Silent/Shion/Fry/Copen (she's lying), Fool/Regent/Seels/Slal (relief), Necrobinder/Defect/Gunvolt (unease), anyone else (unsure).
+- [ ] Answers as ancient option buttons (no relic icon): your character's aggressive line ("Go back and finish the job.") and pacific line ("Move on."); Dreamers also get a go-home line ("Go home to Tails Dreamer."). Shion's go-home line is her normal or Berserk one, 50/50. Shion's aggressive line is red.
+- [ ] Copen & Gunvolt: the lines follow who's Tagged-In (Gunvolt's lines vs Copen's).
+- [ ] Other mod characters: "(He's still alive.)" / "(I want to go home.)".
+- [ ] After answering: Cosmo's reaction (random line for that kind of answer) and a Proceed button. Proceed: "disappear" sound, fade to white, then the victory screen, out of the white.
+- [ ] Victory text: "In the end, (class) couldn't let go." / "(class) is off to new horizons." / "(first name) returned home.", then the damage dealt to the Architect. Banner and confetti as before.
+- [ ] MP: each player has their own talk and answer; the white waits until everyone pressed Proceed; each player's victory text is their own answer.
+- [ ] A player holding Wax Choker (blocks ancients) still gets the answers.
+- [ ] Back to the menu and into a new run: no leftover white screen.
+
+**Decisions I made**
+- The ending is a hidden ancient (SHIONTHEBRUISER-COSMO_ENDING) only for its UI: never on a map, no relics, no heal. It replaces the StrifeEnding event (removed with its loc).
+- Cosmo's reaction to your answer is the event page text after the choice (in quotes), like an ancient's "done" text, not a speech bubble.
+- Narrated character lines use the narration format ([i], smaller). (blue)Neow(/blue) → [blue], (red) → [red].
+- "Cosmo replaced Neow this run" = Act 1's ancient was Cosmo (same for the whole party).
+- Next button labels invented: Look up, Listen, ..., Answer.
+- Dream layout tunables are shader uniforms in cosmo_ending.tscn (pixel_scale 5, speeds 45 / -28); hue timing in cosmo_ending.gd.
+- Without a recorded answer (shouldn't happen), the victory text uses the "new horizons" line.

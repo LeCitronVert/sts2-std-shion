@@ -24,3 +24,22 @@ public static class GunvoltInterop
     /// <summary>Its Djinn's Wish card (canonical), or null when the mod isn't installed.</summary>
     public static CardModel? DjinnsWish => IsLoaded ? ModelDb.AllCards.FirstOrDefault(c => c.Id.Entry == DjinnsWishId) : null;
 }
+
+/// <summary>
+/// The Architect finale's link to the Gunvolt mod (StsGunvoltCopen.StsGunvoltCopenCode.Visuals.StrifeFinaleInterop), through
+/// BaseLib's mod interop. When the mod isn't loaded nothing is patched and these bodies run: the "mod missing" fallback.
+/// </summary>
+[BaseLib.Utils.ModInterop.ModInterop(GunvoltInterop.ModId, "StsGunvoltCopen.StsGunvoltCopenCode.Visuals.StrifeFinaleInterop")]
+public static class GunvoltFinaleInterop
+{
+    /// <summary>Whether that player is the Copen and Gunvolt duo with Gunvolt Tagged-In (false without the mod).</summary>
+    public static bool IsGunvoltTaggedIn(MegaCrit.Sts2.Core.Entities.Players.Player player) => false;
+
+    /// <summary>
+    /// Final X-Shredder, the duo's finale attack (cut-in, Lumen, Lola, voltaic chains, astraspheres, the X slash). Calls
+    /// <paramref name="hit"/> for each of its hits. Returns false when the mod isn't there to play it (then the generic
+    /// attack plays instead).
+    /// </summary>
+    public static Task<bool> FinalXShredder(MegaCrit.Sts2.Core.Entities.Creatures.Creature owner,
+        MegaCrit.Sts2.Core.Entities.Creatures.Creature target, Func<Task> hit) => Task.FromResult(false);
+}
