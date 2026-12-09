@@ -11,10 +11,10 @@ using ShionTheBruiser.ShionTheBruiserCode.Cards;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// CONNECT (Team-Up), on the Defect: whenever you Evoke an Orb, your Partner Channels a copy of it.
+/// Happy Fleet (Team-Up), on the Defect: whenever you Evoke an Orb, your Partner Channels a copy of it.
 /// Whenever your Partner plays a Power, gain 1 Focus. Both are multiplied by Amount.
 /// </summary>
-public class Connect : TeamUpPower
+public class HappyFleet : TeamUpPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -45,8 +45,8 @@ public class Connect : TeamUpPower
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var card = cardPlay.Card;
-        // The copy of CONNECT that created this power doesn't count.
-        if (Owner.IsDead || card.Type != CardType.Power || card is DefectConnect || !Partners.Contains(card.Owner.Creature)) return;
+        // The copy of Happy Fleet that created this power doesn't count.
+        if (Owner.IsDead || card.Type != CardType.Power || card is DefectHappyFleet || !Partners.Contains(card.Owner.Creature)) return;
 
         Flash();
         await PowerCmd.Apply<FocusPower>(choiceContext, Owner, Amount, Owner, null);

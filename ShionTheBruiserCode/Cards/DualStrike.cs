@@ -14,10 +14,10 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Team-Up (anyone): deal 16 damage. Both you and your partner's Attack modifiers apply for this card.
+/// Colorless Team-Up (anyone → anyone): deal 16 damage. Both you and your partner's Attack modifiers apply for this card.
 /// The partner deals the damage; the Initiator's damage modifiers and Critical Hit chance are added on top of theirs.
 /// </summary>
-public class ShionDualStrike() : ShionTeamUpCard(1,
+public class DualStrike() : ColorlessTeamUpCard(1,
     CardType.Attack,
     TargetType.AnyEnemy), ICritHitRateContributor
 {

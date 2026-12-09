@@ -6,7 +6,14 @@ using MegaCrit.Sts2.Core.Models.Characters;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
-// Team-Ups initiated by the vanilla characters (see TeamUpCard). Each base puts the card in its class's pool.
+// Team-Ups initiated by the vanilla characters, or by anyone for Colorless ones (see TeamUpCard). Each base puts the card in its class's pool.
+
+/// <summary>Colorless Team-Ups: any class can initiate them.</summary>
+[Pool(typeof(ColorlessCardPool))]
+public abstract class ColorlessTeamUpCard(int cost, CardType type, TargetType target) : TeamUpCard(cost, type, target)
+{
+    public override CharacterModel? InitiatorCharacter => null;
+}
 
 [Pool(typeof(IroncladCardPool))]
 public abstract class IroncladTeamUpCard(int cost, CardType type, TargetType target) : TeamUpCard(cost, type, target)

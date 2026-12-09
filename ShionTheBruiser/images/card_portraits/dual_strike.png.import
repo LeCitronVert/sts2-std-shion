@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://vd6or8xtpw0p"
-path="res://.godot/imported/shion_dual_strike.png-6cafefd482a066af10189c1143d7f152.ctex"
+uid="uid://cqd75ha8fr36j"
+path="res://.godot/imported/dual_strike.png-d2c2cbd6f4873cfd7a6d11f8dbf189a9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ShionTheBruiser/images/card_portraits/big/shion_dual_strike.png"
-dest_files=["res://.godot/imported/shion_dual_strike.png-6cafefd482a066af10189c1143d7f152.ctex"]
+source_file="res://ShionTheBruiser/images/card_portraits/dual_strike.png"
+dest_files=["res://.godot/imported/dual_strike.png-d2c2cbd6f4873cfd7a6d11f8dbf189a9.ctex"]
 
 [params]
 

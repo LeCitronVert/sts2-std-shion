@@ -1,6 +1,6 @@
 63f7b34db8d8cdea90c76aacccf841ec
-::res://::1796734130
-BETA_TEST_TODO.md::TextFile::-1::1796742962::0::1::::<><><>0<>0<><>::
+::res://::1796847638
+BETA_TEST_TODO.md::TextFile::-1::1796847841::0::1::::<><><>0<>0<><>::
 export_presets.cfg::TextFile::-1::1781940056::0::1::::<><><>0<>0<><>::
 README.md::TextFile::-1::1796215760::0::1::::<><><>0<>0<><>::
 ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
@@ -8,8 +8,8 @@ ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
 finale_loop_seam_preview.mp3::AudioStreamMP3::3199740610903344978::1796742227::1796743055::1::::<><><>0<>0<>00333a16da452e615e9f9bd524c1621e<>res://.godot/imported/finale_loop_seam_preview.mp3-ebed02b3ea8932681025be68073aa689.mp3str::
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1796743607
-ShionTheBruiser.deps.json::JSON::-1::1796743052::0::1::::<><><>0<>0<><>::
+::res://bin/ExportRelease/net9.0/publish/::1796847951
+ShionTheBruiser.deps.json::JSON::-1::1796847951::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
 ::res://ci/::1794598486
@@ -48,7 +48,7 @@ cosmo_map_outline.png::CompressedTexture2D::947208570367827263::1794068562::1794
 ::res://ShionTheBruiser/images/ancients/cosmo_ending/::1796733679
 zigzag_dark.png::CompressedTexture2D::6514724968771102621::1796733368::1796733679::1::::<><><>0<>0<>df1039f4864a5a913f9b6a96eff38598<>res://.godot/imported/zigzag_dark.png-d382f9f347a31c4b777617f93fd81da7.ctex::
 zigzag_light.png::CompressedTexture2D::437077904253294447::1796733368::1796733679::1::::<><><>0<>0<>395956d21eaf5ae6ed9ffe84a7a51f9d<>res://.godot/imported/zigzag_light.png-701167130a39f33e5b0a76262264361a.ctex::
-::res://ShionTheBruiser/images/card_portraits/::1796730787
+::res://ShionTheBruiser/images/card_portraits/::1796847788
 all_out_attack.png::CompressedTexture2D::8650508069548672495::1793531670::1793532504::1::::<><><>0<>0<>f13544a784a9bd6bc4af199c16023ac6<>res://.godot/imported/all_out_attack.png-f54bda6ad8a0255122c32f3428ec8847.ctex::
 cacophony.png::CompressedTexture2D::962768695978171583::1793531670::1793532504::1::::<><><>0<>0<>b0228e6efcff5de600830a63965a8281<>res://.godot/imported/cacophony.png-b36aeeecc62a0d86a299daa710989b20.ctex::
 card.png::CompressedTexture2D::1049500711854334682::1781940056::1782158780::1::::<><><>0<>0<>e86ff99e55e178dfa257e115aff98269<>res://.godot/imported/card.png-ed4193b7714d803835eb3395cc67803f.ctex::
@@ -57,6 +57,7 @@ cosmo_guidance.png::CompressedTexture2D::2493547857642524238::1783264292::178326
 cosmo_kindness.png::CompressedTexture2D::3010387381750335871::1783264296::1783268294::1::::<><><>0<>0<>e08dd6511a3dfeb697a006f07d7097ef<>res://.godot/imported/cosmo_kindness.png-a4ecdf3f67fde3f6d1320f25ceb26a83.ctex::
 defect_connect.png::CompressedTexture2D::5474456092897026033::1794661674::1794662019::1::::<><><>0<>0<>e14c9da08c35935f74dd9f51a4f0d852<>res://.godot/imported/defect_connect.png-ef0152e81c6164f8e370018c44211680.ctex::
 defect_happy_fleet.png::CompressedTexture2D::822518252987910599::1793531670::1793532503::1::::<><><>0<>0<>2358cfa8cbf62edc6aa27290b99ce5cd<>res://.godot/imported/defect_happy_fleet.png-64e5a15d07e29952f63c163bac2b0f82.ctex::
+dual_strike.png::CompressedTexture2D::5904052885612776591::1793183296::1796847954::1::::<><><>0<>0<>f0f944d0412388fa64bb656bbe86bce4<>res://.godot/imported/dual_strike.png-d2c2cbd6f4873cfd7a6d11f8dbf189a9.ctex::
 emerald_power_avatar.png::CompressedTexture2D::3838244383984762804::1795710652::1795711361::1::::<><><>0<>0<>46b25112018f0b284caf7d565ad66671<>res://.godot/imported/emerald_power_avatar.png-d0c272fbc65889b27609ed2f31d66338.ctex::
 emerald_power_bullet.png::CompressedTexture2D::3607218698851713646::1795710653::1795711361::1::::<><><>0<>0<>c276605869d2bdf42ad010581348d35a<>res://.godot/imported/emerald_power_bullet.png-ae9e2b89d64e1225c9dc93157cb96613.ctex::
 emerald_power_extra.png::CompressedTexture2D::2841495850206653785::1795710653::1795711361::1::::<><><>0<>0<>1b31a27dacbb8ddeb3288348e39e6c48<>res://.godot/imported/emerald_power_extra.png-528ac784190ffe3f07ad97f2f439ca50.ctex::
@@ -338,7 +339,6 @@ shion_dragon_roar.png::CompressedTexture2D::9039984182285170585::1782575950::178
 shion_dragon_smash.png::CompressedTexture2D::9073860770009575211::1782759786::1782762902::1::::<><><>0<>0<>c0897a486f6e41067b6e9baa6938a813<>res://.godot/imported/shion_dragon_smash.png-d64a1c8fb00c4737b8690f10509f6ef0.ctex::
 shion_dragon_strike.png::CompressedTexture2D::1461142669962399029::1782412984::1782426298::1::::<><><>0<>0<>f6d683add85b880cdda013a3629b9646<>res://.godot/imported/shion_dragon_strike.png-6a3c065f9d116c7922616a49122100aa.ctex::
 shion_dragon_tiger_flash.png::CompressedTexture2D::5389590925465396964::1793183296::1793184636::1::::<><><>0<>0<>3f39c951cba9585ea8145ff164e6e8d6<>res://.godot/imported/shion_dragon_tiger_flash.png-45569bee8e787fa32f88df2eb59315f6.ctex::
-shion_dual_strike.png::CompressedTexture2D::5904052885612776591::1793183296::1793184636::1::::<><><>0<>0<>0e2ed3fd883f597daca61a7b90b2c84c<>res://.godot/imported/shion_dual_strike.png-6c5bdd622b949bf81c4a2a26acf253d5.ctex::
 shion_eccentrics.png::CompressedTexture2D::8408011519177104911::1793183296::1793184636::1::::<><><>0<>0<>aa4f92b8f666cbb6b5faa336e53bbf65<>res://.godot/imported/shion_eccentrics.png-be6d29eb800749714a9b5bce4f3c047a.ctex::
 shion_eepy.png::CompressedTexture2D::6902480805304677288::1782769092::1782771517::1::::<><><>0<>0<>413d1172b3bde0399f008f7c7960be0f<>res://.godot/imported/shion_eepy.png-f320b3230617f2e9e07f4d4a5c64b37b.ctex::
 shion_eleventh_hour.png::CompressedTexture2D::90271597655418703::1784495796::1784495815::1::::<><><>0<>0<>d4e75bc7761fa08a3c2f816b86f64547<>res://.godot/imported/shion_eleventh_hour.png-079ef4d9e9ffeb07d910918688b2ce4f.ctex::
@@ -399,11 +399,12 @@ shion_rage_strike.png::CompressedTexture2D::1021342148923994859::1782575098::178
 shion_revenge_drive.png::CompressedTexture2D::1291024508507522177::1782915350::1782915441::1::::<><><>0<>0<>3fe148db3c38a220e64aa201385cac70<>res://.godot/imported/shion_revenge_drive.png-2a2b67ce9dec75c54fb449f015ced443.ctex::
 shion_shield_breaker.png::CompressedTexture2D::9174413227080954538::1782662714::1782762902::1::::<><><>0<>0<>14741d530db3fd2209bd069739d010fa<>res://.godot/imported/shion_shield_breaker.png-10447d0bb1017518a11e1b6a3a6a2b9b.ctex::
 shion_shield_buster.png::CompressedTexture2D::6877667433662821405::1782912510::1782915441::1::::<><><>0<>0<>9a329bb54a96b1b047ffde6f391709da<>res://.godot/imported/shion_shield_buster.png-884c1c2f6d2d25019657db39e281ad16.ctex::
-shion_show_of_strength.png::CompressedTexture2D::3085269052681316421::1784489070::1784491067::1::::<><><>0<>0<>895f2274d9273b41bc6db4e95662e9de<>res://.godot/imported/shion_show_of_strength.png-06fda5c4bb971794edeec25c870c6f94.ctex::
+shion_show_of_strength.png::CompressedTexture2D::3085269052681316421::1796847787::1796847954::1::::<><><>0<>0<>895f2274d9273b41bc6db4e95662e9de<>res://.godot/imported/shion_show_of_strength.png-06fda5c4bb971794edeec25c870c6f94.ctex::
 shion_silent_sorrow.png::CompressedTexture2D::2808543252917886493::1783093066::1783268781::1::::<><><>0<>0<>681ff2af48e9a742e9339aab05eb2b90<>res://.godot/imported/shion_silent_sorrow.png-27c13119dd47efc3b0594e42a27f0b88.ctex::
 shion_spirit_break.png::CompressedTexture2D::1783872626685579655::1782934342::1782934904::1::::<><><>0<>0<>9af88373945fe88d2ed44142dcc9be2f<>res://.godot/imported/shion_spirit_break.png-44596123aeb2998b4d563140e215bbda.ctex::
 shion_spirit_burst.png::CompressedTexture2D::8408833088013893154::1782931730::1782933157::1::::<><><>0<>0<>23948c003dd9f6b9fedf983b8d54515c<>res://.godot/imported/shion_spirit_burst.png-b3b50cdb6e67ee3ce31479f8ed77d7db.ctex::
 shion_starting_gate.png::CompressedTexture2D::2574554682678424063::1782773984::1782775280::1::::<><><>0<>0<>cd3a0796b9b0cf1c7ec4fa6bac949c08<>res://.godot/imported/shion_starting_gate.png-3a1c5bd03ea9b0ef86269b5481f88f93.ctex::
+shion_steadfast_ally.png::CompressedTexture2D::229754641440140396::1796847788::1796847954::1::::<><><>0<>0<>5cce382b6b486d5638f8f0c0a5a08a5e<>res://.godot/imported/shion_steadfast_ally.png-ac786586c87cbf772deb17e01908d013.ctex::
 shion_stellar_strike.png::CompressedTexture2D::4730756841906600565::1782916384::1782919075::1::::<><><>0<>0<>89cc7bf5129c90c228c497adbbb2a2e7<>res://.godot/imported/shion_stellar_strike.png-4631bc57d2eeacc83112d5447dfcfcae.ctex::
 shion_strike.png::CompressedTexture2D::59826923369783066::1782064075::1782158780::1::::<><><>0<>0<>708df522604abebc98878a0d66da87d8<>res://.godot/imported/shion_strike.png-b5488aed6242ac0bb6158e9bfd75b8b7.ctex::
 shion_team_blast.png::CompressedTexture2D::8692658941956068272::1794480295::1794483630::1::::<><><>0<>0<>24e253092f099ed11484d32dd7eb8a6b<>res://.godot/imported/shion_team_blast.png-78099387e8670a5f0de6a68dc3022a59.ctex::
@@ -614,7 +615,7 @@ shion_rage_strike.png::CompressedTexture2D::3137219442416636165::1782894264::178
 shion_revenge_drive.png::CompressedTexture2D::3253608621728335882::1782915350::1782915441::1::::<><><>0<>0<>2426b7c334390fb6e2397002a62a237b<>res://.godot/imported/shion_revenge_drive.png-93a16ba586511bda1a3f708cb2084d30.ctex::
 shion_shield_breaker.png::CompressedTexture2D::1596423991553297229::1782894264::1782894264::1::::<><><>0<>0<>5a986fec838c25a117f01a7d7aa536ea<>res://.godot/imported/shion_shield_breaker.png-722c8ce3539de9b22a9b09f81b1bd74d.ctex::
 shion_shield_buster.png::CompressedTexture2D::9056547195567261143::1782912510::1782915441::1::::<><><>0<>0<>19177578697f082e7ea81b10ae9d8e72<>res://.godot/imported/shion_shield_buster.png-33bd83ff91075b93d78521f7b31cc331.ctex::
-shion_show_of_strength.png::CompressedTexture2D::3883744894868509430::1784489070::1784491067::1::::<><><>0<>0<>5aae82d6bc5b3b24315b52c5a932ed3f<>res://.godot/imported/shion_show_of_strength.png-4f1a421ff3cf47347d4ec9734bc213e6.ctex::
+shion_show_of_strength.png::CompressedTexture2D::3883744894868509430::1796847787::1796847954::1::::<><><>0<>0<>5aae82d6bc5b3b24315b52c5a932ed3f<>res://.godot/imported/shion_show_of_strength.png-4f1a421ff3cf47347d4ec9734bc213e6.ctex::
 shion_silent_sorrow.png::CompressedTexture2D::457595382484178177::1783093066::1783268781::1::::<><><>0<>0<>27d40493d07c9e4eeb6e45f1d85b8aa2<>res://.godot/imported/shion_silent_sorrow.png-46de8562215c45f119182b936badc0b6.ctex::
 shion_spirit_break.png::CompressedTexture2D::623428594533650905::1782934342::1782934904::1::::<><><>0<>0<>4c6a45c54ef4de9e2374117668939695<>res://.godot/imported/shion_spirit_break.png-3a65ce0e3fb92087b949b475997298f9.ctex::
 shion_spirit_burst.png::CompressedTexture2D::7466542965510398824::1782931730::1782933157::1::::<><><>0<>0<>096b224d1b1db8ba675cd25d9e6127dc<>res://.godot/imported/shion_spirit_burst.png-34df44c95491c77a3e758339e782a54b.ctex::
@@ -637,7 +638,7 @@ slal_wall_of_text.png::CompressedTexture2D::6096153770101103649::1785189360::178
 special_stage.png::CompressedTexture2D::8845264401202963198::1793017840::1793018465::1::::<><><>0<>0<>2fbc103b8f3d1cc96cd06b92fe2b05b7<>res://.godot/imported/special_stage.png-cd0d00afe6492e2bd603f5bc33d24ee7.ctex::
 vine.png::CompressedTexture2D::3937027341405920730::1796389637::1796390375::1::::<><><>0<>0<>4bf6ecfd7f7975c6a02b72d931295e8d<>res://.godot/imported/vine.png-a763b061efc940ce635fe7f0ba7ca3cb.ctex::
 yes.png::CompressedTexture2D::5279192743463950200::1783248434::1783250447::1::::<><><>0<>0<>87bbd865506a411f480cb67c509dc39c<>res://.godot/imported/yes.png-816f261255c7e33f7f4cf5b55e6f45af.ctex::
-::res://ShionTheBruiser/images/card_portraits/big/::1796730787
+::res://ShionTheBruiser/images/card_portraits/big/::1796847787
 all_out_attack.png::CompressedTexture2D::6299955981734787318::1793531670::1793532504::1::::<><><>0<>0<>018e75d02c396f131e3b827ee30ad69e<>res://.godot/imported/all_out_attack.png-150cd7f91daff9bc3ec674ac1a176de0.ctex::
 berserk_drive.png::CompressedTexture2D::1173516633182531861::1783421669::1783421693::1::::<><><>0<>0<>a0e7ab2b45a81d3fbcd341103134a846<>res://.godot/imported/berserk_drive.png-005441c15d646c8791a92b1851669ba4.ctex::
 cacophony.png::CompressedTexture2D::2972143823063063703::1793531670::1793532504::1::::<><><>0<>0<>cb1ca32c3f4937d900b847c9d7093d92<>res://.godot/imported/cacophony.png-490c1868402284d9411fd89762322f28.ctex::
@@ -648,6 +649,7 @@ cosmo_kindness.png::CompressedTexture2D::421994949345297143::1783421669::1783421
 defect_connect.png::CompressedTexture2D::791442442940871550::1794661673::1794662020::1::::<><><>0<>0<>25c11d16aaef45385349a332f43c110d<>res://.godot/imported/defect_connect.png-4e625ce3dc7e6365113ccdf301546007.ctex::
 defect_happy_fleet.png::CompressedTexture2D::3218615790331649069::1793531670::1793532504::1::::<><><>0<>0<>a35718887efe91f352443f38aa221e05<>res://.godot/imported/defect_happy_fleet.png-29ad4140dd8171330fb0edeee1a6ce34.ctex::
 defensive_debuff.png::CompressedTexture2D::8253566199647080106::1783421669::1783421693::1::::<><><>0<>0<>e9d032616e81d05b224b1f7f7f372570<>res://.godot/imported/defensive_debuff.png-92805cb20bb4a936a8064711a9260cd0.ctex::
+dual_strike.png::CompressedTexture2D::1482067022497807489::1793183296::1796847955::1::::<><><>0<>0<>51b440831293100025b1bf3144228d02<>res://.godot/imported/dual_strike.png-bd754a25bb9e0be8c28ae9a639b2ad60.ctex::
 emerald_power_avatar.png::CompressedTexture2D::6757171091430952071::1795710652::1795711361::1::::<><><>0<>0<>4bdf9166aedc02d4711e352d7d316cf0<>res://.godot/imported/emerald_power_avatar.png-dd630e34f9a1621cf64561c4f2ee54bf.ctex::
 emerald_power_bullet.png::CompressedTexture2D::1783788867473418261::1795710653::1795711361::1::::<><><>0<>0<>95a3baeda933243b6a01c799df7cb98f<>res://.godot/imported/emerald_power_bullet.png-7572e29ab95b802092c760b2c67cbb88.ctex::
 emerald_power_extra.png::CompressedTexture2D::5051950173731508753::1795710653::1795711361::1::::<><><>0<>0<>44b312db6e4e6c1cf662bceceac4a2b8<>res://.godot/imported/emerald_power_extra.png-b120bbc9447cbbab98dfc53dcd48ebf2.ctex::
@@ -930,7 +932,6 @@ shion_dragon_roar.png::CompressedTexture2D::4641995878674208347::1783421669::178
 shion_dragon_smash.png::CompressedTexture2D::1231285562846041085::1783421669::1783421693::1::::<><><>0<>0<>0c1592b47663fb607fd5991fb78cb752<>res://.godot/imported/shion_dragon_smash.png-073483eed387233a8a076fa62e278c44.ctex::
 shion_dragon_strike.png::CompressedTexture2D::1350016722985249232::1783421669::1783421693::1::::<><><>0<>0<>a3e5a5bf5939e8cd62f75f1e469c2877<>res://.godot/imported/shion_dragon_strike.png-e3e9609d3515878ccace972e47be4317.ctex::
 shion_dragon_tiger_flash.png::CompressedTexture2D::9204276526681047988::1793183296::1793184637::1::::<><><>0<>0<>904076276a7852f9babc0ddaaf19c1a3<>res://.godot/imported/shion_dragon_tiger_flash.png-3dc5701ced511a20ec623c191e9e9a34.ctex::
-shion_dual_strike.png::CompressedTexture2D::1482067022497807489::1793183296::1793184637::1::::<><><>0<>0<>da609718e2f07cbc1447bddb8753bb66<>res://.godot/imported/shion_dual_strike.png-6cafefd482a066af10189c1143d7f152.ctex::
 shion_eccentrics.png::CompressedTexture2D::4505445038372572301::1793183296::1793184636::1::::<><><>0<>0<>cf65407db40c1e86e350ccdecbca9bf5<>res://.godot/imported/shion_eccentrics.png-d928c22a1d661010b803d6747eddb928.ctex::
 shion_eepy.png::CompressedTexture2D::6289650036919204759::1783421669::1783421693::1::::<><><>0<>0<>bb78dde2055aef27f7d0017ef0f7bee9<>res://.godot/imported/shion_eepy.png-2bb8b4b4d0dc8141296285966c862df6.ctex::
 shion_eleventh_hour.png::CompressedTexture2D::7268731932788420439::1784495796::1784495815::1::::<><><>0<>0<>4c4532f2cd91c919361d8acc69766377<>res://.godot/imported/shion_eleventh_hour.png-f08b301692ce2ff27162b25763c6e44a.ctex::
@@ -991,11 +992,12 @@ shion_rage_strike.png::CompressedTexture2D::5227018520332983324::1783421669::178
 shion_revenge_drive.png::CompressedTexture2D::1588460666321273676::1783421669::1783421691::1::::<><><>0<>0<>603bb5875c7e56cffa8217e1b6391299<>res://.godot/imported/shion_revenge_drive.png-9ca7047766f6bc1d9cf9582f955f2935.ctex::
 shion_shield_breaker.png::CompressedTexture2D::6009117878170776739::1783421669::1783421691::1::::<><><>0<>0<>95a89aca636171e4c945f0dbb89911c9<>res://.godot/imported/shion_shield_breaker.png-8d5d638cbbf0494203d36157f0f4121a.ctex::
 shion_shield_buster.png::CompressedTexture2D::1916729734248039161::1783421669::1783421691::1::::<><><>0<>0<>905a9861d44f518de81b16024e23b86c<>res://.godot/imported/shion_shield_buster.png-70fdc4a4212c1f267c838fff7313de3c.ctex::
-shion_show_of_strength.png::CompressedTexture2D::5784793936952594394::1784489070::1784491067::1::::<><><>0<>0<>74a8960959a991db7b843764040781ff<>res://.godot/imported/shion_show_of_strength.png-8db26503bfcceb1e6192e61523bb2713.ctex::
+shion_show_of_strength.png::CompressedTexture2D::5784793936952594394::1796847787::1796847955::1::::<><><>0<>0<>74a8960959a991db7b843764040781ff<>res://.godot/imported/shion_show_of_strength.png-8db26503bfcceb1e6192e61523bb2713.ctex::
 shion_silent_sorrow.png::CompressedTexture2D::557336765091482649::1783421669::1783421691::1::::<><><>0<>0<>1122ae19e3cb77062135e4d82aca0dcd<>res://.godot/imported/shion_silent_sorrow.png-ee3724be387e2d75db3f2b9255c1a7cb.ctex::
 shion_spirit_break.png::CompressedTexture2D::2135861130717767964::1783421669::1783421691::1::::<><><>0<>0<>eee1b2263eb4b1f3cca5c1835566365e<>res://.godot/imported/shion_spirit_break.png-ac1e9f1c909ef1e54d4555d62e2d3c2d.ctex::
 shion_spirit_burst.png::CompressedTexture2D::4813185297480077664::1783421669::1783421691::1::::<><><>0<>0<>72b279ab9090beefd985a74b04aa2dcd<>res://.godot/imported/shion_spirit_burst.png-f0d59894bc7fda0a795f9e13d02f69ab.ctex::
 shion_starting_gate.png::CompressedTexture2D::241032136077721844::1783421669::1783421691::1::::<><><>0<>0<>d26788f08de50bb617d2805b8ec3aeb1<>res://.godot/imported/shion_starting_gate.png-d6e40945955c9fb906c03a762ca111a4.ctex::
+shion_steadfast_ally.png::CompressedTexture2D::549025273520164153::1796847788::1796847955::1::::<><><>0<>0<>3ae02659b124c1059535d163b4123926<>res://.godot/imported/shion_steadfast_ally.png-99e41656a8ec2b7f641a136432ff042e.ctex::
 shion_stellar_strike.png::CompressedTexture2D::3040239772077489036::1783421669::1783421691::1::::<><><>0<>0<>fef2825961de8016023730b201a78e36<>res://.godot/imported/shion_stellar_strike.png-de2682c573b863432677c3cdea51b128.ctex::
 shion_strike.png::CompressedTexture2D::5163261705607317369::1783421669::1783421691::1::::<><><>0<>0<>5def5e771b5cce7437b32ffc5208a949<>res://.godot/imported/shion_strike.png-b1c47b7c6c6ad86932f29b6ba555bdac.ctex::
 shion_team_blast.png::CompressedTexture2D::8613482605633158669::1794480295::1794483630::1::::<><><>0<>0<>577c3229a0548d01f75f9ac92dda8987<>res://.godot/imported/shion_team_blast.png-859194a4f15eef91fc31442436ad9e3c.ctex::
@@ -1819,12 +1821,12 @@ violet.png::CompressedTexture2D::6593596422037749338::1795875442::1795876334::1:
 white.png::CompressedTexture2D::1675721807128828740::1795875442::1795876334::1::::<><><>0<>0<>1d01e2e6c675b3021939ba6450d3070c<>res://.godot/imported/white.png-ab674350c0c7a0f28c98ec07e5b452b4.ctex::
 yellow.png::CompressedTexture2D::1123197853276748073::1795875442::1795876334::1::::<><><>0<>0<>2026b8061e1f645e8d083a5d1ce820e7<>res://.godot/imported/yellow.png-ff3f338073e99cb37130f4a108a43d16.ctex::
 ::res://ShionTheBruiser/localization/::1781940056
-::res://ShionTheBruiser/localization/eng/::1796743048
+::res://ShionTheBruiser/localization/eng/::1796847675
 acts.json::JSON::-1::1794316645::0::1::::<><><>0<>0<><>::
 ancients.json::JSON::-1::1796736356::0::1::::<><><>0<>0<><>::
-cards.json::JSON::-1::1796743048::0::1::::<><><>0<>0<><>::
+cards.json::JSON::-1::1796847720::0::1::::<><><>0<>0<><>::
 card_keywords.json::JSON::-1::1796742524::0::1::::<><><>0<>0<><>::
-card_selection.json::JSON::-1::1793183274::0::1::::<><><>0<>0<><>::
+card_selection.json::JSON::-1::1796847746::0::1::::<><><>0<>0<><>::
 characters.json::JSON::-1::1794599393::0::1::::<><><>0<>0<><>::
 combat_messages.json::JSON::-1::1795876143::0::1::::<><><>0<>0<><>::
 enchantments.json::JSON::-1::1792675405::0::1::::<><><>0<>0<><>::
@@ -1836,7 +1838,7 @@ main_menu_ui.json::JSON::-1::1796741751::0::1::::<><><>0<>0<><>::
 monsters.json::JSON::-1::1796731341::0::1::::<><><>0<>0<><>::
 orbs.json::JSON::-1::1795135848::0::1::::<><><>0<>0<><>::
 potions.json::JSON::-1::1793813903::0::1::::<><><>0<>0<><>::
-powers.json::JSON::-1::1796742855::0::1::::<><><>0<>0<><>::
+powers.json::JSON::-1::1796847638::0::1::::<><><>0<>0<><>::
 relics.json::JSON::-1::1796740498::0::1::::<><><>0<>0<><>::
 rest_site_ui.json::JSON::-1::1796022005::0::1::::<><><>0<>0<><>::
 static_hover_tips.json::JSON::-1::1795954395::0::1::::<><><>0<>0<><>::
@@ -1959,15 +1961,16 @@ CosmoUnlockSync.cs::CSharpScript::3728460906655928414::1796466132::0::1::::<><><
 PartyDialogue.cs::CSharpScript::241308958335632356::1793733768::0::1::::<><><>0<>0<><>::
 SeelsPartyDialogues.cs::CSharpScript::4380548894581781510::1795136433::0::1::::<><><>0<>0<><>::
 ShionPartyDialogues.cs::CSharpScript::7951062430476225983::1795136433::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Cards/::1796584801
-AllOutAttack.cs::CSharpScript::2887618467325418642::1795020717::0::1::::<><><>0<>0<><>::
+::res://ShionTheBruiserCode/Cards/::1796847720
+AllOutAttack.cs::CSharpScript::2887618467325418642::1796847675::0::1::::<><><>0<>0<><>::
 Cacophony.cs::CSharpScript::1218577494853376132::1793646275::0::1::::<><><>0<>0<><>::
 CosmoDetermination.cs::CSharpScript::4903082444639403780::1793719838::0::1::::<><><>0<>0<><>::
 CosmoGuidance.cs::CSharpScript::4895954223051435257::1793719838::0::1::::<><><>0<>0<><>::
 CosmoKindness.cs::CSharpScript::2527117697509655675::1793731526::0::1::::<><><>0<>0<><>::
 CosmoPlea.cs::CSharpScript::5310405975915189845::1794130388::0::1::::<><><>0<>0<><>::
-DefectConnect.cs::CSharpScript::5642152477271041941::1794661448::0::1::::<><><>0<>0<><>::
-DefectHappyFleet.cs::CSharpScript::3172904004112143826::1793532064::0::1::::<><><>0<>0<><>::
+DefectConnect.cs::CSharpScript::5642152477271041941::1796847638::0::1::::<><><>0<>0<><>::
+DefectHappyFleet.cs::CSharpScript::3172904004112143826::1796847638::0::1::::<><><>0<>0<><>::
+DualStrike.cs::CSharpScript::2588163775368440997::1796847675::0::1::::<><><>0<>0<><>::
 EmeraldPowerAvatar.cs::CSharpScript::1710035411496067402::1795794704::0::1::::<><><>0<>0<><>::
 EmeraldPowerBullet.cs::CSharpScript::931516501015383575::1795975389::0::1::::<><><>0<>0<><>::
 EmeraldPowerCard.cs::CSharpScript::2663560236979648867::1796084272::0::1::::<><><>0<>0<><>::
@@ -2011,7 +2014,7 @@ FryComebackMechanic.cs::CSharpScript::3883040434756106346::1796456407::0::1::::<
 FryCripplingTheCompetition.cs::CSharpScript::2527760701432774666::1796456151::0::1::::<><><>0<>0<><>::
 FryCrosshairAware.cs::CSharpScript::2607474458877344019::1795786262::0::1::::<><><>0<>0<><>::
 FryCurbStompBattle.cs::CSharpScript::4112360176177110567::1796456237::0::1::::<><><>0<>0<><>::
-FryDecapitationStrike.cs::CSharpScript::2476776899221589908::1795136070::0::1::::<><><>0<>0<><>::
+FryDecapitationStrike.cs::CSharpScript::2476776899221589908::1796847675::0::1::::<><><>0<>0<><>::
 FryDecoyTrial.cs::CSharpScript::1013869086898690121::1795786262::0::1::::<><><>0<>0<><>::
 FryDefend.cs::CSharpScript::3125745039528961843::1792675405::0::1::::<><><>0<>0<><>::
 FryDefendCommand.cs::CSharpScript::7499059727917362925::1795135057::0::1::::<><><>0<>0<><>::
@@ -2256,7 +2259,6 @@ ShionDragonsMight.cs::CSharpScript::8698830652557604718::1782776611::0::1::::<><
 ShionDragonsong.cs::CSharpScript::3739779855039255285::1783426282::0::1::::<><><>0<>0<><>::
 ShionDragonStrike.cs::CSharpScript::5761327322615258117::1794598061::0::1::::<><><>0<>0<><>::
 ShionDragonTigerFlash.cs::CSharpScript::7234481735379742727::1795790833::0::1::::<><><>0<>0<><>::
-ShionDualStrike.cs::CSharpScript::2588163775368440997::1795020717::0::1::::<><><>0<>0<><>::
 ShionEccentrics.cs::CSharpScript::6180846885891970007::1793290306::0::1::::<><><>0<>0<><>::
 ShionEepy.cs::CSharpScript::7361024668647920590::1793731234::0::1::::<><><>0<>0<><>::
 ShionEleventhHour.cs::CSharpScript::7996235626826529916::1792264242::0::1::::<><><>0<>0<><>::
@@ -2324,6 +2326,7 @@ ShionSilentSorrow.cs::CSharpScript::644383000453763538::1792870359::0::1::::<><>
 ShionSpiritBreak.cs::CSharpScript::370282619846393119::1792442439::0::1::::<><><>0<>0<><>::
 ShionSpiritBurst.cs::CSharpScript::6688252339549327116::1792264217::0::1::::<><><>0<>0<><>::
 ShionStartingGate.cs::CSharpScript::8562619483509781257::1782775793::0::1::::<><><>0<>0<><>::
+ShionSteadfastAlly.cs::CSharpScript::2418929181702659459::1796847720::0::1::::<><><>0<>0<><>::
 ShionStellarStrike.cs::CSharpScript::4309172699459210992::1794598061::0::1::::<><><>0<>0<><>::
 ShionStrike.cs::CSharpScript::8408367939145974781::1794598061::0::1::::<><><>0<>0<><>::
 ShionTeamBlast.cs::CSharpScript::3393496179733656039::1793533266::0::1::::<><><>0<>0<><>::
@@ -2334,7 +2337,7 @@ ShionUma.cs::CSharpScript::7161926289584648397::1782775622::0::1::::<><><>0<>0<>
 ShionUnusualStrategies.cs::CSharpScript::4073147821231419699::1783150333::0::1::::<><><>0<>0<><>::
 ShionWatchAndLearn.cs::CSharpScript::2526337280930937758::1793183108::0::1::::<><><>0<>0<><>::
 SilentBladestorm.cs::CSharpScript::5366983226236343884::1793532028::0::1::::<><><>0<>0<><>::
-SilentViciousStrike.cs::CSharpScript::2829416001087310706::1795020717::0::1::::<><><>0<>0<><>::
+SilentViciousStrike.cs::CSharpScript::2829416001087310706::1796847675::0::1::::<><><>0<>0<><>::
 SlalAbsorption.cs::CSharpScript::4525273370805449960::1793290489::0::1::::<><><>0<>0<><>::
 SlalAnchorThrow.cs::CSharpScript::4090245567086415269::1792779101::0::1::::<><><>0<>0<><>::
 SlalAnglerfishForm.cs::CSharpScript::3537330402931727397::1796456495::0::1::::<><><>0<>0<><>::
@@ -2450,8 +2453,8 @@ SlalWalkingEncyclopedia.cs::CSharpScript::6736505859485798935::1796213384::0::1:
 SlalWallOfText.cs::CSharpScript::2191618882358923795::1796456985::0::1::::<><><>0<>0<><>::
 SpecialStage.cs::CSharpScript::6933988245479906911::1796213492::0::1::::<><><>0<>0<><>::
 TeamBlastCard.cs::CSharpScript::5393131353986010823::1793532028::0::1::::<><><>0<>0<><>::
-TeamUpCard.cs::CSharpScript::8367221124518386261::1796459742::0::1::::<><><>0<>0<><>::
-VanillaTeamUpCards.cs::CSharpScript::8593453290595336640::1794661302::0::1::::<><><>0<>0<><>::
+TeamUpCard.cs::CSharpScript::8367221124518386261::1796847665::0::1::::<><><>0<>0<><>::
+VanillaTeamUpCards.cs::CSharpScript::8593453290595336640::1796847675::0::1::::<><><>0<>0<><>::
 Vine.cs::CSharpScript::915118815591785585::1796389645::0::1::::<><><>0<>0<><>::
 Yes.cs::CSharpScript::1548182700875497738::1792756623::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiserCode/Character/::1796460108
@@ -2507,7 +2510,7 @@ TrialConsoleCmd.cs::CSharpScript::1251589990830629362::1796224484::0::1::::<><><
 WelcomeToPonyville.cs::CSharpScript::8376656507658718959::1796213626::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiserCode/Extensions/::1784594829
 StringExtensions.cs::CSharpScript::7657938563527260869::1796459731::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Helper/::1796468025
+::res://ShionTheBruiserCode/Helper/::1796847752
 BaseLibRewardLoadFix.cs::CSharpScript::6248571435243917827::1796468181::0::1::::<><><>0<>0<><>::
 ChaosEmeraldHelper.cs::CSharpScript::5035153769625751730::1796389513::0::1::::<><><>0<>0<><>::
 DreamersMechanicsHelper.cs::CSharpScript::1367708701330932763::1795710799::0::1::::<><><>0<>0<><>::
@@ -2526,10 +2529,10 @@ SeelsMechanicsHelper.cs::CSharpScript::8100201785959170499::1795020730::0::1::::
 ShionHooksHelper.cs::CSharpScript::7312245568866882451::1793728451::0::1::::<><><>0<>0<><>::
 ShionMechanicsHelper.cs::CSharpScript::2990478697957247076::1795612549::0::1::::<><><>0<>0<><>::
 ShionProgress.cs::CSharpScript::4217433565030492710::1796466141::0::1::::<><><>0<>0<><>::
-SlalMechanicsHelper.cs::CSharpScript::3955379173374721020::1796742417::0::1::::<><><>0<>0<><>::
+SlalMechanicsHelper.cs::CSharpScript::3955379173374721020::1796847752::0::1::::<><><>0<>0<><>::
 Sts2Compat.cs::CSharpScript::7580616628398242031::1795020759::0::1::::<><><>0<>0<><>::
 TeamUpAttackHelper.cs::CSharpScript::4974467160017223561::1795020717::0::1::::<><><>0<>0<><>::
-TeamUpHelper.cs::CSharpScript::4276879372354178547::1794063267::0::1::::<><><>0<>0<><>::
+TeamUpHelper.cs::CSharpScript::4276879372354178547::1796847665::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiserCode/Monsters/::1796467797
 AbbyMonster.cs::CSharpScript::7065894295935417984::1796467644::0::1::::<><><>0<>0<><>::
 BloodInklet.cs::CSharpScript::8588995559894159750::1794598190::0::1::::<><><>0<>0<><>::
@@ -2576,7 +2579,7 @@ SeekRestSitePatch.cs::CSharpScript::2938708185198662857::1793016819::0::1::::<><
 ShionAncientRelicPatches.cs::CSharpScript::1924961160751329131::1796466207::0::1::::<><><>0<>0<><>::
 TeamBlastHiddenPilePatch.cs::CSharpScript::2785949779694875366::1793177883::0::1::::<><><>0<>0<><>::
 TeamBlastRestSiteResetPatch.cs::CSharpScript::5469159569133076223::1793486290::0::1::::<><><>0<>0<><>::
-TeamUpPatches.cs::CSharpScript::4786867569928225186::1794598398::0::1::::<><><>0<>0<><>::
+TeamUpPatches.cs::CSharpScript::4786867569928225186::1796847665::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiserCode/Potions/::1793567534
 CottonCandy.cs::CSharpScript::5285314688492318686::1792779141::0::1::::<><><>0<>0<><>::
 CriticalPotion.cs::CSharpScript::1928527186095989498::1793012183::0::1::::<><><>0<>0<><>::
@@ -2591,7 +2594,7 @@ ShionTheBruiserPotion.cs::CSharpScript::9201725349623556408::1783339625::0::1:::
 SlalTheEndlessPotion.cs::CSharpScript::8376483660968667012::1784597711::0::1::::<><><>0<>0<><>::
 SlimePotion.cs::CSharpScript::7989781476553595685::1793813802::0::1::::<><><>0<>0<><>::
 UltraSpicyBrew.cs::CSharpScript::9048578971562818039::1784853353::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Powers/::1796743055
+::res://ShionTheBruiserCode/Powers/::1796847638
 AceOfSpade.cs::CSharpScript::899769670653131295::1793740867::0::1::::<><><>0<>0<><>::
 AggravatingDemeanor.cs::CSharpScript::8129228658966784852::1793719953::0::1::::<><><>0<>0<><>::
 AnchoredDown.cs::CSharpScript::5901246561197500973::1792505028::0::1::::<><><>0<>0<><>::
@@ -2633,7 +2636,6 @@ CompetitiveSpirit.cs::CSharpScript::6760749595507080196::1795612549::0::1::::<><
 Concession.cs::CSharpScript::80854943664379675::1793895116::0::1::::<><><>0<>0<><>::
 Conclusion.cs::CSharpScript::2706445204222891017::1792778670::0::1::::<><><>0<>0<><>::
 Confusion.cs::CSharpScript::8048853769951691982::1793452321::0::1::::<><><>0<>0<><>::
-Connect.cs::CSharpScript::1283569466890221259::1794661448::0::1::::<><><>0<>0<><>::
 ContinuityThread.cs::CSharpScript::4035396133213721992::1796213449::0::1::::<><><>0<>0<><>::
 CoolBandages.cs::CSharpScript::4887038531725767910::1795020729::0::1::::<><><>0<>0<><>::
 CorruptedPunchConstructPower.cs::CSharpScript::3547552219209249201::1795136070::0::1::::<><><>0<>0<><>::
@@ -2709,6 +2711,7 @@ Gutsy.cs::CSharpScript::2855502864341694401::1792870594::0::1::::<><><>0<>0<><>:
 HackStrength.cs::CSharpScript::5002497610234683171::1794130303::0::1::::<><><>0<>0<><>::
 HackStrengthDown.cs::CSharpScript::2162207966976053147::1794130303::0::1::::<><><>0<>0<><>::
 HammerArm.cs::CSharpScript::1644474629120178685::1783191513::0::1::::<><><>0<>0<><>::
+HappyFleet.cs::CSharpScript::1283569466890221259::1796847638::0::1::::<><><>0<>0<><>::
 HatTip.cs::CSharpScript::4590432287326539963::1793567546::0::1::::<><><>0<>0<><>::
 HealingWinds.cs::CSharpScript::6451955326649769441::1796456078::0::1::::<><><>0<>0<><>::
 HematomaWounds.cs::CSharpScript::1654535625184308640::1794131093::0::1::::<><><>0<>0<><>::
@@ -2941,7 +2944,7 @@ ShionCritSingleton.cs::CSharpScript::3951621572379558951::1795020717::0::1::::<>
 SlalApparenceSingleton.cs::CSharpScript::6424703020693251239::1795785639::0::1::::<><><>0<>0<><>::
 SlalFormShiftSingleton.cs::CSharpScript::4099306422316713328::1796532279::0::1::::<><><>0<>0<><>::
 TeamBlastSingleton.cs::CSharpScript::5790765917409709916::1795020717::0::1::::<><><>0<>0<><>::
-::res://ShionTheBruiserCode/Strife/::1796742818
+::res://ShionTheBruiserCode/Strife/::1796847933
 ArchitectDamageBar.cs::CSharpScript::4986802641182675709::1796731158::0::1::::<><><>0<>0<><>::
 BodyOrbit.cs::CSharpScript::822191477551430028::1796213492::0::1::::<><><>0<>0<><>::
 CosmoEnding.cs::CSharpScript::8958673321941618400::1796741764::0::1::::<><><>0<>0<><>::
@@ -2956,7 +2959,7 @@ RingScatter.cs::CSharpScript::8167519024606702439::1796213492::0::1::::<><><>0<>
 RingVisuals.cs::CSharpScript::5751529978465663958::1796741370::0::1::::<><><>0<>0<><>::
 StrifeAct.cs::CSharpScript::7521935706373178052::1796213492::0::1::::<><><>0<>0<><>::
 StrifeArchitect.cs::CSharpScript::3891841416887482482::1796731341::0::1::::<><><>0<>0<><>::
-StrifeConfig.cs::CSharpScript::5194969378607141301::1796734003::0::1::::<><><>0<>0<><>::
+StrifeConfig.cs::CSharpScript::5194969378607141301::1796847933::0::1::::<><><>0<>0<><>::
 StrifeCutscene.cs::CSharpScript::8549358868802686770::1796213492::0::1::::<><><>0<>0<><>::
 StrifeEvents.cs::CSharpScript::1494724222137211437::1796733486::0::1::::<><><>0<>0<><>::
 StrifeFinale.cs::CSharpScript::6616620332985226177::1796742961::0::1::::<><><>0<>0<><>::
@@ -2970,7 +2973,7 @@ StrifeRun.cs::CSharpScript::7029773787308503780::1796213492::0::1::::<><><>0<>0<
 StrifeScores.cs::CSharpScript::6195433211841160956::1796738047::0::1::::<><><>0<>0<><>::
 StrifeShockwaveVfx.cs::CSharpScript::2144015519625818659::1796731202::0::1::::<><><>0<>0<><>::
 StrifeShrine.cs::CSharpScript::1966910140778160854::1796736356::0::1::::<><><>0<>0<><>::
-StrifeShrineOptions.cs::CSharpScript::6703214049692407879::1796736185::0::1::::<><><>0<>0<><>::
+StrifeShrineOptions.cs::CSharpScript::6703214049692407879::1796847682::0::1::::<><><>0<>0<><>::
 StrifeTransition.cs::CSharpScript::7442780205977205097::1796742818::0::1::::<><><>0<>0<><>::
 SuperForm.cs::CSharpScript::4845857576258439275::1796473908::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiserCode/Timeline/::1794068724

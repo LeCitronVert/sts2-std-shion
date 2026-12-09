@@ -1,44 +1,41 @@
-using BaseLib.Utils;
-using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Models.Powers;
+using ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Defect Team Blast. ALL other players (upgraded: ALL players) gain as many Orb Slots as you have,
-/// and Channel a copy of each of your Orbs.
+/// Team-Up (anyone), Defect (Happy Fleet): whenever you Evoke an Orb, your partner Channels a copy of it.
+/// Whenever your partner plays a Power, gain 1 Focus. Ethereal (upgraded: not Ethereal).
 /// </summary>
-[Pool(typeof(DefectCardPool))]
-public class DefectHappyFleet() : TeamBlastCard(CardType.Skill, TargetType.AllAllies)
+public class DefectHappyFleet() : DefectTeamUpCard(2,
+    CardType.Power,
+    TargetType.Self)
 {
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.Static(StaticHoverTip.Channeling)];
+    public override CharacterModel? PartnerCharacter => null;
 
-    protected override async Task OnTeamBlast(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override IEnumerable<CardKeyword> TeamUpKeywords => [CardKeyword.Ethereal];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FocusPower>(1)];
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.Static(StaticHoverTip.Evoke),
+        HoverTipFactory.Static(StaticHoverTip.Channeling),
+        HoverTipFactory.FromPower<FocusPower>(),
+    ];
+
+    protected override async Task OnTeamUp(PlayerChoiceContext choiceContext, CardPlay play, Player initiator, Player partner)
     {
-        if (Owner.PlayerCombatState is not { } ownerState) return;
-
-        // Snapshot first, since the Defect may receive the copies too
-        var slots = ownerState.OrbQueue.Capacity;
-        var orbs = ownerState.OrbQueue.Orbs.Select(o => o.Id).ToList();
-
-        foreach (var player in LivingPlayers.Where(p => IsUpgraded || p != Owner))
-        {
-            if (slots > 0)
-            {
-                await OrbCmd.AddSlots(player, slots);
-            }
-            foreach (var orbId in orbs)
-            {
-                await OrbCmd.Channel(choiceContext, ModelDb.GetById<OrbModel>(orbId).ToMutable(), player);
-            }
-        }
+        await TeamUpPower.Apply<HappyFleet>(choiceContext, initiator.Creature, partner.Creature, 1, this);
     }
 
     protected override void OnUpgrade()
     {
+        RemoveKeyword(CardKeyword.Ethereal);
     }
 }

@@ -1,41 +1,44 @@
+using BaseLib.Utils;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
-using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Powers;
-using ShionTheBruiser.ShionTheBruiserCode.Powers;
+using MegaCrit.Sts2.Core.Models.CardPools;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Team-Up (anyone), Defect: whenever you Evoke an Orb, your partner Channels a copy of it.
-/// Whenever your partner plays a Power, gain 1 Focus. Ethereal (upgraded: not Ethereal).
+/// Defect Team Blast (CONNECT). ALL other players (upgraded: ALL players) gain as many Orb Slots as you have,
+/// and Channel a copy of each of your Orbs.
 /// </summary>
-public class DefectConnect() : DefectTeamUpCard(2,
-    CardType.Power,
-    TargetType.Self)
+[Pool(typeof(DefectCardPool))]
+public class DefectConnect() : TeamBlastCard(CardType.Skill, TargetType.AllAllies)
 {
-    public override CharacterModel? PartnerCharacter => null;
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.Static(StaticHoverTip.Channeling)];
 
-    protected override IEnumerable<CardKeyword> TeamUpKeywords => [CardKeyword.Ethereal];
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FocusPower>(1)];
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.Static(StaticHoverTip.Evoke),
-        HoverTipFactory.Static(StaticHoverTip.Channeling),
-        HoverTipFactory.FromPower<FocusPower>(),
-    ];
-
-    protected override async Task OnTeamUp(PlayerChoiceContext choiceContext, CardPlay play, Player initiator, Player partner)
+    protected override async Task OnTeamBlast(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await TeamUpPower.Apply<Connect>(choiceContext, initiator.Creature, partner.Creature, 1, this);
+        if (Owner.PlayerCombatState is not { } ownerState) return;
+
+        // Snapshot first, since the Defect may receive the copies too
+        var slots = ownerState.OrbQueue.Capacity;
+        var orbs = ownerState.OrbQueue.Orbs.Select(o => o.Id).ToList();
+
+        foreach (var player in LivingPlayers.Where(p => IsUpgraded || p != Owner))
+        {
+            if (slots > 0)
+            {
+                await OrbCmd.AddSlots(player, slots);
+            }
+            foreach (var orbId in orbs)
+            {
+                await OrbCmd.Channel(choiceContext, ModelDb.GetById<OrbModel>(orbId).ToMutable(), player);
+            }
+        }
     }
 
     protected override void OnUpgrade()
     {
-        RemoveKeyword(CardKeyword.Ethereal);
     }
 }

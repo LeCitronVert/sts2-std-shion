@@ -16,7 +16,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
 /// Team-Up (anyone), Silent: deal 6 (9) damage, and apply Poison equal to the HP the enemy lost.
-/// Both you and your partner's Attack modifiers apply for this card (same approach as <see cref="ShionDualStrike"/>).
+/// Both you and your partner's Attack modifiers apply for this card (same approach as <see cref="DualStrike"/>).
 /// </summary>
 public class SilentViciousStrike() : SilentTeamUpCard(1,
     CardType.Attack,

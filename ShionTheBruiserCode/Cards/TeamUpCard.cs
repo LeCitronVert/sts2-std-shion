@@ -34,8 +34,8 @@ public abstract class TeamUpCard(int cost, CardType type, TargetType target) :
     /// <summary>The Partner's class. Null when any class can be the Partner.</summary>
     public abstract CharacterModel? PartnerCharacter { get; }
 
-    /// <summary>The class whose pool has this card.</summary>
-    public abstract CharacterModel InitiatorCharacter { get; }
+    /// <summary>The class whose pool has this card. Null for Colorless Team-Ups, which any class can initiate.</summary>
+    public abstract CharacterModel? InitiatorCharacter { get; }
 
     public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
 

@@ -47,7 +47,7 @@ public static class TeamUpDescriptionPatch
         if (__instance is not TeamUpCard card) return;
 
         var line = new LocString("card_keywords", "SHIONTHEBRUISER-TEAMUP.cardText");
-        line.Add("Class", TeamUpHelper.GetClassName(card.IsPartnerCopy ? card.InitiatorCharacter : card.PartnerCharacter));
+        line.Add("Class", TeamUpHelper.GetClassName(card.IsPartnerCopy ? card.Initiator!.Character : card.PartnerCharacter));
         __result = string.IsNullOrEmpty(__result) ? line.GetFormattedText() : line.GetFormattedText() + "\n" + __result;
     }
 }

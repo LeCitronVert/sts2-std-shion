@@ -16,7 +16,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// <summary>
 /// Generic Team Blast. Deal 50 damage (upgraded: 60 damage to ALL enemies). ALL players' Attack modifiers apply.
 /// You deal the damage; the other players' damage modifiers and Critical Hit chance are added on top of yours
-/// (same approach as <see cref="ShionDualStrike"/>).
+/// (same approach as <see cref="DualStrike"/>).
 /// </summary>
 [Pool(typeof(ColorlessCardPool))]
 public class AllOutAttack() : TeamBlastCard(CardType.Attack, TargetType.AnyEnemy), ICritHitRateContributor

@@ -18,12 +18,17 @@ public static class TeamUpHelper
         return card.PartnerCharacter == null || card.PartnerCharacter.Id == character.Id;
     }
 
+    public static bool IsInitiatorCharacter(TeamUpCard card, CharacterModel character)
+    {
+        return card.InitiatorCharacter == null || card.InitiatorCharacter.Id == character.Id;
+    }
+
     /// <summary>
     /// Loot only offers a Team-Up when the run has its Initiator's class, and another player of its Partner's class.
     /// </summary>
     public static bool IsAvailableInRun(TeamUpCard card, IRunState runState)
     {
-        return runState.Players.Any(initiator => initiator.Character.Id == card.InitiatorCharacter.Id
+        return runState.Players.Any(initiator => IsInitiatorCharacter(card, initiator.Character)
             && runState.Players.Any(partner => partner != initiator && IsPartnerCharacter(card, partner.Character)));
     }
 
@@ -42,7 +47,7 @@ public static class TeamUpHelper
     /// </summary>
     public static IEnumerable<TeamUpCard> GetAvailableTeamUps(Player player)
     {
-        return AllTeamUps.Where(card => card.InitiatorCharacter.Id == player.Character.Id
+        return AllTeamUps.Where(card => IsInitiatorCharacter(card, player.Character)
             && player.RunState.Players.Any(partner => partner != player && IsPartnerCharacter(card, partner.Character)));
     }
 

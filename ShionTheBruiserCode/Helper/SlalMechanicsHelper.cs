@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Commands;
@@ -6,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Extensions;
 using MegaCrit.Sts2.Core.Factories;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
@@ -515,13 +517,28 @@ public static class SlalMechanicsHelper
         var cards = CreateRandomCards(player, count, upgraded, options.Where(c => c.CanBeGeneratedInCombat));
         if (cards.Count == 0) return null;
 
-        var chosen = await CardSelectCmd.FromChooseACardScreen(choiceContext, cards, player, canSkip: true);
+        var chosen = await ChooseOneSkippable(choiceContext, cards, player);
         if (chosen != null)
         {
             if (freeThisTurn && !chosen.EnergyCost.CostsX) chosen.SetToFreeThisTurn();
             await CardPileCmd.AddGeneratedCardToCombat(chosen, PileType.Hand, player);
         }
         return chosen;
+    }
+
+    /// <summary>
+    /// Pick one of <paramref name="cards"/> or skip. The choose-a-card screen only fits 3 cards,
+    /// so more than that (e.g. Mimic 4+) use a skippable grid instead.
+    /// </summary>
+    public static async Task<CardModel?> ChooseOneSkippable(PlayerChoiceContext choiceContext, IReadOnlyList<CardModel> cards, Player player)
+    {
+        if (cards.Count <= 3)
+        {
+            return await CardSelectCmd.FromChooseACardScreen(choiceContext, cards, player, canSkip: true);
+        }
+
+        var prefs = new CardSelectorPrefs(new LocString("card_selection", "SHIONTHEBRUISER-TO_ADD_TO_HAND"), 0, 1);
+        return (await CardSelectCmd.FromSimpleGrid(choiceContext, cards, player, prefs)).FirstOrDefault();
     }
 
     /// <summary>
@@ -533,7 +550,7 @@ public static class SlalMechanicsHelper
         var cards = CreateRandomCards(player, count, upgraded, options.Where(c => c.CanBeGeneratedInCombat));
         cards.Add(CreateGoofballTokenPower(player, upgraded));
 
-        var chosen = await CardSelectCmd.FromChooseACardScreen(choiceContext, cards, player, canSkip: true);
+        var chosen = await ChooseOneSkippable(choiceContext, cards, player);
         if (chosen != null)
         {
             await CardPileCmd.AddGeneratedCardToCombat(chosen, PileType.Hand, player);

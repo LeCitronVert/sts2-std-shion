@@ -23,7 +23,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
 /// Team-Up (anyone), Fry: the partner deals 9 damage, plus Fry's Stars and the partner's number of unique buffs.
-/// Both you and your partner's Attack modifiers apply for this card (same approach as <see cref="ShionDualStrike"/>).
+/// Both you and your partner's Attack modifiers apply for this card (same approach as <see cref="DualStrike"/>).
 /// </summary>
 public class FryDecapitationStrike() : FryTeamUpCard(2,
     CardType.Attack,

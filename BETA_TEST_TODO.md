@@ -3445,3 +3445,23 @@ Emerald / mechanics
 - Sucking-In Lines reads the Exhausted card's cost while still in Hand (X and no Star cost count as 0); upgrade still costs 0.
 - Fresh Idea+ can't become a token (the sheet says Uncommon card).
 - Pinwheel Form's old "Focus this turn" power (PinwheelFormFocus) is left in the code but nothing uses it.
+
+## 69. Team-Up / Team Blast fixes, Steadfast Ally (2026-12-09)
+
+Setup
+- [ ] Re-export the pck (new/changed portraits: Show of Strength, Steadfast Ally, Dual Strike renamed to `dual_strike.png`). Let MegaDot reimport `dual_strike.png` (its `.import` files were renamed by hand).
+
+Changes
+- [ ] Defect: the Team Blast is now **CONNECT** (orb slots + orb copies to the team) and the Team-Up is now **Happy Fleet** (Evoke copies / Focus link, Defect → anyone). Art follows the names. The Team-Up's power is now called Happy Fleet too.
+- [ ] Show of Strength: new art (small, big and beta).
+- [ ] Cartoonish Mimicry on a card costing 4+: a grid lets you pick 1 of the Mimic cards (or skip) instead of softlocking. Mimic 3 or less still uses the usual 3-card screen. Same fix for every Mimic / "choose a card to add to Hand" with more than 3 choices (Mimic or Shapeshift with 3+ Mimic cards included).
+- [ ] Dual Strike: Colorless Team-Up (anyone → anyone). Shows up in rewards/shops for every class in multiplayer, not just Shion. The partner's copy says "Team-Up: (Initiator's class)".
+- [ ] Steadfast Ally (Shion → anyone, Skill, 0, Exhaust): you and your partner draw 1 (2) and those cards cost 1 less Energy and 1 less Star this combat (X costs untouched, never below 0).
+- [ ] Team Blasts: a played Team Blast goes to the Exhaust Pile (Skills/Attacks) and never comes back from the Discard Pile; other Team Blasts get Exhausted. (Code already did this through TeamBlastSingleton; nothing changed, just confirm in game.)
+- [ ] Gift from the Chao Garden: only offers Team-Ups whose Partner class is on the team (e.g. no Offer Life with only a Defect ally).
+
+**Decisions I made**
+- Dual Strike's class/ID were renamed (`ShionDualStrike` → `DualStrike`, `SHION_DUAL_STRIKE` → `DUAL_STRIKE`): existing saves holding the old card lose it.
+- Colorless Team-Ups have no Initiator class (`InitiatorCharacter` = null); Friendship Bracelet can offer Dual Strike as its "anyone" option.
+- Steadfast Ally's art: the second image you sent, cropped to the card ratio (it's small, so the big portrait is upscaled).
+- Steadfast Ally has no beta portrait, like the other Team-Ups.

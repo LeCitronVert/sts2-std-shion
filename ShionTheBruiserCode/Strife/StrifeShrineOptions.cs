@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Models.RelicPools;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Runs;
 using ShionTheBruiser.ShionTheBruiserCode.Extensions;
+using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using ShionTheBruiser.ShionTheBruiserCode.Relics;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
@@ -41,7 +42,10 @@ public class BundleOfRings : StrifeShrineOption
     }
 }
 
-/// <summary>Gift from the Chao Garden: upon pickup, an upgraded Rare card reward (choose 1 of 3 of your character's, or skip).</summary>
+/// <summary>
+/// Gift from the Chao Garden: upon pickup, an upgraded Rare card reward (choose 1 of 3 of your character's, or skip).
+/// Team-Ups are only offered when the team has their Partner's class (this pool doesn't go through TeamUpLootPatch).
+/// </summary>
 public class GiftFromTheChaoGarden : StrifeShrineOption
 {
     public const int Choices = 3;
@@ -51,7 +55,7 @@ public class GiftFromTheChaoGarden : StrifeShrineOption
     public override async Task AfterObtained()
     {
         var pool = new CardCreationOptions([Owner.Character.CardPool], CardCreationSource.Other, CardRarityOddsType.Uniform,
-                c => c.Rarity == CardRarity.Rare)
+                c => c.Rarity == CardRarity.Rare && TeamUpHelper.IsPlayableByOwner(c, Owner))
             .GetPossibleCards(Owner)
             .OrderBy(c => c.Id)
             .ToList();
