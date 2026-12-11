@@ -9,7 +9,7 @@ using MegaCrit.Sts2.Core.Runs;
 namespace ShionTheBruiser.ShionTheBruiserCode.Helper
 {
     /// <summary>
-    /// Bridges the game API differences between the live branch (v0.111.1+) and the beta (v0.113+, built with STS2_BETA).
+    /// Bridges the game API differences between the live branch (v0.111.1+) and the beta (v0.115+, built with STS2_BETA).
     /// Call sites are written against the beta API through these wrappers, so the same code compiles on both.
     /// When the beta ships to live: inline these wrappers to the game methods and drop the
     /// <c>#else</c> branches of <c>#if STS2_BETA</c>.

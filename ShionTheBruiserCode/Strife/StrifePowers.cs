@@ -70,12 +70,22 @@ public sealed class ArchitectsDesign : ShionTheBruiserPower
     /// <summary>Damage of the current hit before it was capped (see <see cref="ModifyHpLostAfterOstyLate"/>).</summary>
     private decimal _uncappedHpLoss;
 
-    // Only called by real damage. The hit never takes him below 1 HP: at 0 his node plays its death and is removed,
+    // The hit never takes him below 1 HP: at 0 his node plays its death and is removed,
     // even though the death itself is prevented. The full amount still counts (score, Field Experiment, Make Your Point).
+#if STS2_BETA
+    public override decimal ModifyHpLostAfterOstyLate(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+#else
     public override decimal ModifyHpLostAfterOstyLate(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+#endif
     {
         if (target != Owner || AllowDeath || amount <= 0) return amount;
-        _uncappedHpLoss += amount;
+        // Damage previews (beta) run this too: only real damage counts towards the uncapped total
+#if STS2_BETA
+        var preview = timing != DamagePreviewTiming.None;
+#else
+        const bool preview = false;
+#endif
+        if (!preview) _uncappedHpLoss += amount;
         return Math.Min(amount, Math.Max(0, Owner.CurrentHp - 1));
     }
 

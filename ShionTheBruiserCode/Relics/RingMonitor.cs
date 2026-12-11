@@ -21,14 +21,20 @@ public class RingMonitor() : ShionTheBruiserRelic
         new DynamicVar("BlockAmount", BlockAmount)
     ];
 
-    public override Decimal ModifyHpLostAfterOsty(
-        Creature target,
-        Decimal amount,
-        ValueProp props,
-        Creature? dealer,
-        CardModel? cardSource)
+#if STS2_BETA
+    public override Decimal ModifyHpLostAfterOsty(Creature target, Decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+#else
+    public override Decimal ModifyHpLostAfterOsty(Creature target, Decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+#endif
     {
         if (target != Owner.Creature) return amount;
+        // Damage previews (beta) run this too: never roll (RNG) or flash for them; the block is a chance, so not shown
+#if STS2_BETA
+        var preview = timing != DamagePreviewTiming.None;
+#else
+        const bool preview = false;
+#endif
+        if (preview) return amount;
         
         var roll = Owner.RunState.Rng.Niche.NextFloat();
         var odds = BlockChance / 100f;

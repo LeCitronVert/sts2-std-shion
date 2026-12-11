@@ -24,7 +24,11 @@ public class TemporaryBuffer : ShionTheBruiserPower
         HoverTipFactory.FromPower<BufferPower>(),
     ];
 
+#if STS2_BETA
+    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+#else
     public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+#endif
     {
         return target != Owner ? amount : 0m;
     }

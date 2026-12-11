@@ -70,7 +70,11 @@ public sealed class Rings : ShionTheBruiserPower
     }
 
     // Only called by real damage (not by previews), so tracking the hit here is safe
+#if STS2_BETA
+    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+#else
     public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+#endif
     {
         if (target != Owner || amount <= 0 || dealer == Owner || !IsProtecting(Owner)) return amount;
         if (!props.IsPoweredAttack() && !ChallengeTargets.Contains(target)) return amount;
@@ -78,6 +82,13 @@ public sealed class Rings : ShionTheBruiserPower
         var available = Amount - _pendingLoss;
         if (available <= 0) return amount;
         var prevented = Math.Min(amount, available);
+        // Damage previews (beta) run this too: show the protection, but only real damage spends Rings
+#if STS2_BETA
+        var preview = timing != DamagePreviewTiming.None;
+#else
+        const bool preview = false;
+#endif
+        if (preview) return amount - prevented;
         _pendingLoss += (int)Math.Ceiling(prevented);
         return amount - prevented;
     }

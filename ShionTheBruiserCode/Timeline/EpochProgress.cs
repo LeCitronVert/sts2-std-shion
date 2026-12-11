@@ -58,6 +58,14 @@ public static class EpochProgress
     public static bool HasPlayedRunAs(CharacterModel character)
     {
         var stats = SaveManager.Instance.Progress.GetStatsForCharacter(character.Id);
-        return stats is not null && stats.TotalWins + stats.TotalLosses > 0;
+        if (stats is null) return false;
+#if STS2_BETA
+        // Beta: wins and losses are kept per mode (standard, blitz, dread), solo and multiplayer
+        CharacterModeStats[] modes = [stats.StandardStats, stats.StandardStatsMultiplayer, stats.BlitzStats,
+            stats.BlitzStatsMultiplayer, stats.DreadStats, stats.DreadStatsMultiplayer];
+        return modes.Any(m => m != null && m.TotalWins + m.TotalLosses > 0);
+#else
+        return stats.TotalWins + stats.TotalLosses > 0;
+#endif
     }
 }

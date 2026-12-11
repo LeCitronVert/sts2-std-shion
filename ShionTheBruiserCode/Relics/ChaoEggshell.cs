@@ -66,12 +66,11 @@ public class ChaoEggshell : ShionTheBruiserRelic
         return Task.CompletedTask;
     }
     
-    public override Decimal ModifyHpLostAfterOsty(
-        Creature target,
-        Decimal amount,
-        ValueProp props,
-        Creature? dealer,
-        CardModel? cardSource)
+#if STS2_BETA
+    public override Decimal ModifyHpLostAfterOsty(Creature target, Decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+#else
+    public override Decimal ModifyHpLostAfterOsty(Creature target, Decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+#endif
     {
         return target != this.Owner.Creature ? amount : Math.Max(0M, amount - ReductionAmount * _attacksReceivedThisTurn);
     }

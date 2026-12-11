@@ -29,7 +29,11 @@ public class TemporaryHardenedShell : FryTheCommanderPower
 
     private int _hpLostThisTurn;
 
+#if STS2_BETA
+    public override decimal ModifyHpLostBeforeOstyLate(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+#else
     public override decimal ModifyHpLostBeforeOstyLate(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+#endif
     {
         if (target != Owner || amount <= 0) return amount;
         return Math.Min(amount, DisplayAmount);

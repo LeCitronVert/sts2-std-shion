@@ -28,12 +28,23 @@ public class BadFaith : FryTheCommanderPower
     private int _absorbedThisTurn;
     private int _pendingDebt;
 
+#if STS2_BETA
+    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+#else
     public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+#endif
     {
         if (target != Owner || amount <= 0 || FryMechanicsHelper.IsPayingDebt) return amount;
 
         var absorbed = (int)Math.Min(amount, DisplayAmount);
         if (absorbed <= 0) return amount;
+        // Damage previews (beta) run this too: show the absorption, but only real damage builds the debt
+#if STS2_BETA
+        var preview = timing != DamagePreviewTiming.None;
+#else
+        const bool preview = false;
+#endif
+        if (preview) return amount - absorbed;
 
         _absorbedThisTurn += absorbed;
         _pendingDebt += absorbed;
