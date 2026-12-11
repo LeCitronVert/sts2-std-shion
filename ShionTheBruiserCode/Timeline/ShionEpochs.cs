@@ -51,7 +51,7 @@ public class ShionTheCallEpoch : CharacterUnlockEpoch<Character.ShionTheBruiser,
 public class ShionNewChallengesEpoch : DreamersEpoch<ShionStory>
 {
     public override EpochEra Era => EpochEra.Invitation2;
-    public override int EraPosition => 3;
+    public override int EraPosition => 5; // was 3: taken by a base epoch on beta 0.115
     protected override string PortraitFile => "shion/new_challenges";
 
     public override IReadOnlyList<PotionModel> Potions =>

@@ -56,7 +56,7 @@ public class SeelsUnlockEpoch : CharacterUnlockEpoch<SeelsTheReckless, SeelsStor
 public class SeelsHoldOnEpoch : DreamersEpoch<SeelsStory>
 {
     public override EpochEra Era => EpochEra.Invitation4;
-    public override int EraPosition => 2;
+    public override int EraPosition => 4; // was 2: taken by a base epoch on beta 0.115
     protected override string PortraitFile => "seels/hold_on";
 }
 
@@ -86,7 +86,7 @@ public class SeelsWellThisBlowsEpoch : DreamersEpoch<SeelsStory>
 public class SeelsRagtagPalsEpoch : DreamersEpoch<SeelsStory>
 {
     public override EpochEra Era => EpochEra.Invitation7;
-    public override int EraPosition => 2;
+    public override int EraPosition => 7; // was 2: taken by a base epoch on beta 0.115
     protected override string PortraitFile => "seels/ragtag_pals";
 }
 
@@ -112,6 +112,6 @@ public class SeelsCondensedMightEpoch : DreamersEpoch<SeelsStory>
 public class SeelsRollWithThePunchesEpoch : DreamersEpoch<SeelsStory>
 {
     public override EpochEra Era => EpochEra.Peace0;
-    public override int EraPosition => 0;
+    public override int EraPosition => 1; // was 0: taken by a base epoch on beta 0.115
     protected override string PortraitFile => "seels/roll_with_the_punches";
 }
