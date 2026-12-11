@@ -57,7 +57,7 @@ internal static class StrifeFinaleAttacks
     {
         Kind.Ironclad => 9,
         Kind.Silent => 10,
-        Kind.Defect => 12,
+        Kind.Defect => 1 + DefectOrbs().Count + DefectShockHits,
         Kind.Regent => 6,
         Kind.Necrobinder => 6,
         Kind.Shion => 16,
@@ -189,52 +189,194 @@ internal static class StrifeFinaleAttacks
         return wind;
     }
 
-    // ── Defect: every orb type circles him; they surround the Architect for 0.5s, converge, and 12 explosions ──
-    private static IEnumerable<OrbModel> AllOrbs()
+    // ── Defect: his cast's explosion launches the Architect; his orbs pinball him around, each in its own element; once
+    // he's down, the Defect rushes in, freezes on his punch and electrocutes him for 2s ──
+
+    /// <summary>The electrocution's hits (over its 2s).</summary>
+    private const int DefectShockHits = 10;
+
+    /// <summary>How far into his attack animation the punch lands (a fraction of its length): where it's held.</summary>
+    private const float DefectPunchFrame = 0.4f;
+
+    private static readonly Color Electric = new(0.55f, 0.85f, 1f);
+
+    /// <summary>The base game's orbs, with their element's color and hit effect.</summary>
+    private static List<(OrbModel Orb, Color Color, string Vfx)> DefectOrbs()
     {
-        var orbs = ModelDb.Orbs.ToList();
-        try { orbs.Add(ModelDb.Orb<GlassOrb>()); }
-        catch (Exception) { /* not in this version */ }
+        var orbs = new List<(OrbModel, Color, string)>();
+        void Add<T>(Color color, string vfx) where T : OrbModel
+        {
+            try { orbs.Add((ModelDb.Orb<T>(), color, vfx)); }
+            catch (Exception) { /* not in this version */ }
+        }
+        Add<LightningOrb>(new Color(1f, 0.92f, 0.35f), "vfx/vfx_attack_lightning");
+        Add<FrostOrb>(new Color(0.6f, 0.92f, 1f), "vfx/vfx_starry_impact");
+        Add<DarkOrb>(Purple, "vfx/vfx_heavy_blunt");
+        Add<PlasmaOrb>(new Color(1f, 0.5f, 0.8f), "vfx/vfx_starry_impact");
+        Add<GlassOrb>(new Color(0.85f, 1f, 0.95f), "vfx/vfx_attack_slash");
         return orbs;
     }
 
-    private static readonly string[] OrbVfx =
-        ["vfx/vfx_attack_lightning", "vfx/vfx_attack_blunt", "vfx/vfx_starry_impact", "vfx/vfx_heavy_blunt"];
-
     private static async Task Defect(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
     {
-        var orbs = AllOrbs().Select(o => RealOrb(o, actor.Center)).OfType<Node2D>().ToList();
+        var kinds = DefectOrbs();
+        var orbs = kinds.Select(k => RealOrb(k.Orb, actor.Center)).ToList();
+        var architect = ArchitectVisuals(ctx);
+        var start = architect?.GlobalPosition ?? ctx.ArchitectFeet;
+        var offset = ctx.ArchitectCenter - start;
+        var view = ctx.Viewport;
+        var size = ctx.ArchitectBounds.Size;
+        // Where his feet can go while he's in the air and on screen
+        var min = view.Position + new Vector2(size.X * 0.6f, size.Y * 1.05f);
+        var max = new Vector2(view.End.X - size.X * 0.6f, Math.Max(min.Y, start.Y - size.Y * 0.3f));
+        MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaTrackEntry? held = null;
         try
         {
-            // Gently spinning around him
-            await Circle(orbs, () => actor.Center, actor.Bounds.Size.X * 0.9f, 1.2f, 0.6f, travel: 0.3f);
+            // His orbs spread around him as he casts...
             actor.Anim("Cast");
-            await W(0.25f);
-            // Around the Architect, staying put for 0.5s
-            var radius = Math.Max(ctx.ArchitectBounds.Size.X, ctx.ArchitectBounds.Size.Y) * 0.6f;
-            await Circle(orbs, () => ctx.ArchitectCenter, radius, 0.5f, 0f, travel: 0.3f);
-            // Converging in a single point
-            foreach (var orb in orbs)
+            await Circle(orbs.OfType<Node2D>().ToList(), () => actor.Center, actor.Bounds.Size.X * 0.8f, 0.45f, 0.35f, travel: 0.15f);
+            // ...and the explosion launches the Architect forwards, into the air
+            Flash(ctx.ArchitectCenter, Electric, 340f, 0.35f);
+            Splash(ctx.ArchitectCenter, Electric, 2f, 50);
+            Hit(ctx, hits, "vfx/vfx_heavy_blunt", big: true);
+            var pos = new Vector2(Mathf.Lerp(start.X, view.GetCenter().X, 0.6f), Mathf.Lerp(min.Y, max.Y, 0.5f)).Clamp(min, max);
+            var previous = start;
+            var flight = 0.3f;
+            Fly(architect, pos, flight, -0.8f);
+            // Pinball: each orb swoops in head-on as he flies, bursts in its element and sends him somewhere else
+            for (var i = 0; i < kinds.Count; i++)
             {
-                orb.CreateTween().TweenProperty(orb, "global_position", ctx.ArchitectCenter, 0.2f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.In);
+                Swoop(orbs[i], pos + offset, previous, flight);
+                await W(flight);
+                var (_, color, vfx) = kinds[i];
+                var at = pos + offset;
+                Evoke(orbs[i], at);
+                FadeOutAndFree(orbs[i], 0.12f);
+                orbs[i] = null;
+                Flash(at, color, 260f, 0.25f);
+                Splash(at, color, 1.4f, 36);
+                Hit(ctx, hits, vfx);
+                if (i == kinds.Count - 1) break;
+                var r = (float)ctx.Cosmetic.NextDouble();
+                var next = new Vector2(pos.X < view.GetCenter().X ? Mathf.Lerp(view.GetCenter().X, max.X, r) : Mathf.Lerp(min.X, view.GetCenter().X, r),
+                    Mathf.Lerp(min.Y, max.Y, (float)ctx.Cosmetic.NextDouble()));
+                flight = Math.Clamp(pos.DistanceTo(next) / 2600f, 0.16f, 0.28f);
+                Fly(architect, next, flight, i % 2 == 0 ? 1.1f : -1.1f);
+                previous = pos;
+                pos = next;
             }
-            await W(0.2f);
-            Flash(ctx.ArchitectCenter, Colors.White, 300f, 0.3f);
-            // 12 explosions: lightning, frost, dark, plasma, glass in turn
-            for (var i = 0; i < 12; i++)
+            // Back down to the ground, upright
+            await W(0.12f);
+            if (architect != null)
             {
-                var orb = orbs.Count > 0 ? orbs[i % orbs.Count] : null;
-                var at = ctx.ArchitectCenter + new Vector2((float)(ctx.Cosmetic.NextDouble() - 0.5) * 120f, (float)(ctx.Cosmetic.NextDouble() - 0.5) * 160f);
-                Evoke(orb, at);
-                Hit(ctx, hits, OrbVfx[i % OrbVfx.Length], big: i == 11);
-                await W(0.12f);
+                var fall = architect.CreateTween().SetParallel();
+                fall.TweenProperty(architect, "global_position", start, 0.3f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+                fall.TweenProperty(architect, "rotation", Mathf.Round(architect.Rotation / Mathf.Tau) * Mathf.Tau, 0.3f);
+            }
+            await W(0.3f);
+            if (architect != null) architect.Rotation = 0f;
+            NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Short);
+            Splash(start, new Color(0.6f, 0.6f, 0.65f), 1.3f, 40);
+            await W(0.15f);
+            // The Defect rushes in, punches, and stays on the punch: 2s of electrocution
+            actor.MoveTo(ctx.InFrontOfArchitect(actor, 0.02f), 0.16f, Tween.TransitionType.Expo, Tween.EaseType.In);
+            await W(0.16f);
+            held = await PunchAndHold(actor);
+            const int ticks = 20;
+            for (var t = 0; t < ticks; t++)
+            {
+                var fist = new Vector2(actor.Bounds.End.X - actor.Bounds.Size.X * 0.15f, actor.Center.Y - actor.Bounds.Size.Y * 0.1f);
+                var target = ctx.ArchitectCenter + new Vector2((float)(ctx.Cosmetic.NextDouble() - 0.5) * size.X * 0.5f,
+                    (float)(ctx.Cosmetic.NextDouble() - 0.5) * size.Y * 0.6f);
+                Bolt(fist, target, Electric, ctx.Cosmetic);
+                Bolt(fist, target, Colors.White, ctx.Cosmetic, 2f);
+                if (t % 2 == 0) Hit(ctx, hits, "vfx/vfx_attack_lightning", big: t == ticks - 2);
+                else Flash(target, Electric, 120f, 0.1f);
+                if (architect != null)
+                {
+                    architect.GlobalPosition = start + new Vector2((float)(ctx.Cosmetic.NextDouble() - 0.5) * 16f, (float)(ctx.Cosmetic.NextDouble() - 0.5) * 8f);
+                    architect.Modulate = t % 2 == 0 ? new Color(0.6f, 0.85f, 1.6f) : Colors.White;
+                }
+                await W(0.1f);
+            }
+            if (architect != null)
+            {
+                architect.GlobalPosition = start;
+                architect.Modulate = Colors.White;
             }
         }
         finally
         {
             foreach (var orb in orbs) FadeOutAndFree(orb, 0.2f);
+            held?.SetTimeScale(1f);
         }
-        await W(0.4f);
+        await W(0.25f);
+        actor.ReturnHome(0.35f);
+        await W(0.35f);
+    }
+
+    /// <summary>The Architect sent flying to <paramref name="to"/> (his feet), spinning.</summary>
+    private static void Fly(Node2D? architect, Vector2 to, float time, float spin)
+    {
+        if (architect == null || !GodotObject.IsInstanceValid(architect)) return;
+        var tween = architect.CreateTween().SetParallel();
+        tween.TweenProperty(architect, "global_position", to, time).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(architect, "rotation", architect.Rotation + spin, time);
+    }
+
+    /// <summary>An orb curving in to <paramref name="target"/>, meeting head-on what comes from <paramref name="from"/>.</summary>
+    private static void Swoop(Node2D? orb, Vector2 target, Vector2 from, float time)
+    {
+        if (orb == null || !GodotObject.IsInstanceValid(orb)) return;
+        var start = orb.GlobalPosition;
+        var heading = target - from;
+        var bend = target + (heading.LengthSquared() > 1f ? heading.Normalized() : Vector2.Right) * 380f;
+        orb.CreateTween().TweenMethod(Callable.From<float>(t =>
+        {
+            if (!GodotObject.IsInstanceValid(orb)) return;
+            t *= t;
+            orb.GlobalPosition = start.Lerp(bend, t).Lerp(bend.Lerp(target, t), t);
+        }), 0f, 1f, time);
+    }
+
+    /// <summary>
+    /// His attack animation, frozen on the punch (<see cref="DefectPunchFrame"/>) until the returned entry's speed is put
+    /// back. Without Spine: the plain attack, and null.
+    /// </summary>
+    private static async Task<MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaTrackEntry?> PunchAndHold(FinaleActor actor)
+    {
+        if (!actor.IsValid || actor.Visuals.SpineBody is not { } spine || !spine.HasAnimation("attack"))
+        {
+            actor.Anim("Attack");
+            await W(0.12f);
+            return null;
+        }
+        var state = spine.GetAnimationState();
+        state.SetAnimation("attack", false);
+        state.AddAnimation("idle_loop");
+        if (state.GetCurrent(0) is not { } entry) return null;
+        await W(entry.GetAnimationDuration() * DefectPunchFrame);
+        entry.SetTimeScale(0f);
+        return entry;
+    }
+
+    /// <summary>A jagged lightning bolt between two points, flickering out at once.</summary>
+    private static void Bolt(Vector2 from, Vector2 to, Color color, Random rng, float width = 6f)
+    {
+        if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return;
+        var bolt = new Line2D { Width = width, DefaultColor = color, ZIndex = MistZ + 20, JointMode = Line2D.LineJointMode.Sharp };
+        var normal = (to - from).Orthogonal().Normalized();
+        const int segments = 9;
+        for (var i = 0; i <= segments; i++)
+        {
+            var sway = i == 0 || i == segments ? 0f : (float)(rng.NextDouble() - 0.5) * 60f;
+            bolt.AddPoint((to - from) * (i / (float)segments) + normal * sway);
+        }
+        container.AddChild(bolt);
+        bolt.GlobalPosition = from;
+        var tween = bolt.CreateTween();
+        tween.TweenProperty(bolt, "modulate:a", 0f, 0.14f);
+        tween.TweenCallback(Callable.From(bolt.QueueFree));
     }
 
     /// <summary>Nodes circling a point (that may move); with <paramref name="travel"/>, they get there first.</summary>
@@ -290,7 +432,15 @@ internal static class StrifeFinaleAttacks
         await W(0.5f);
     }
 
-    // ── Necrobinder: Osty grows 5× while she strains; she casts; he smashes the Architect again and again ──
+    // ── Necrobinder: one slow cast as Osty grows 5×; he bashes the Architect flatter and flatter into the ground, then
+    // lands in front of him and claps: he reels right, then left, and bumbles back to his spot ──
+
+    /// <summary>How long her one slowed-down cast lasts (Osty grows over all of it).</summary>
+    private const float NecroCastTime = 2f;
+
+    /// <summary>The Architect's height after each of Osty's bashes (a fraction of his own): down to barely flat.</summary>
+    private static readonly float[] NecroSquash = [0.75f, 0.52f, 0.32f, 0.16f, 0.06f];
+
     private static async Task Necrobinder(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
     {
         var (osty, spawned) = OstyVisuals(actor);
@@ -308,58 +458,126 @@ internal static class StrifeFinaleAttacks
             osty.Modulate = new Color(1f, 1f, 1f, 0f);
             osty.CreateTween().TweenProperty(osty, "modulate:a", 1f, 0.2f);
         }
-        actor.Anim("Cast");
-        await W(0.45f);
-        // Her cast animation, over and over, as he grows
-        var grow = osty.CreateTween();
-        grow.TweenProperty(osty, "scale", scale * 5f, 1.6f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-        for (var i = 0; i < 5; i++)
-        {
-            actor.Anim("Cast");
-            NGame.Instance?.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short);
-            await W(0.32f);
-        }
-        // Both stop; she casts again
-        await W(0.3f);
-        actor.Anim("Cast");
-        await W(0.35f);
-        var big = scale * 5f;
-        var above = new Vector2(ctx.ArchitectCenter.X, ctx.ArchitectBounds.Position.Y - 40f);
-        osty.CreateTween().TweenProperty(osty, "global_position", above, 0.45f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-        await W(0.5f);
         var architect = ArchitectVisuals(ctx);
         var architectScale = architect?.Scale ?? Vector2.One;
-        for (var i = 0; i < 6; i++)
+        var start = architect?.GlobalPosition ?? ctx.ArchitectFeet;
+        var size = ctx.ArchitectBounds.Size;
+        var view = ctx.Viewport;
+        MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaTrackEntry? cast = null;
+        try
         {
+            // Her cast, once and slowly, as he grows
+            cast = SlowCast(actor, NecroCastTime);
+            osty.CreateTween().TweenProperty(osty, "scale", scale * 5f, NecroCastTime).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            for (var t = 0f; t < NecroCastTime; t += 0.4f)
+            {
+                NGame.Instance?.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short);
+                await W(0.4f);
+            }
+            await W(0.2f);
+            // Up over the Architect
+            var above = new Vector2(ctx.ArchitectCenter.X, ctx.ArchitectBounds.Position.Y - 40f);
+            osty.CreateTween().TweenProperty(osty, "global_position", above, 0.45f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            await W(0.5f);
+            // Bash after bash, each one driving him further into the ground
+            for (var i = 0; i < NecroSquash.Length; i++)
+            {
+                var squash = NecroSquash[i];
+                var top = start.Y - size.Y * squash;
+                SpineAnim(osty, "attack");
+                var slam = osty.CreateTween();
+                slam.TweenProperty(osty, "global_position", new Vector2(above.X, top), 0.1f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+                slam.TweenInterval(0.12f);
+                slam.TweenProperty(osty, "global_position", above, 0.18f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+                await W(0.1f);
+                if (architect != null)
+                {
+                    // Crushed a bit past it on impact, settling at his new, flatter height (and wider for it)
+                    var flat = new Vector2(architectScale.X * (1f + (1f - squash) * 0.6f), architectScale.Y * squash);
+                    var crush = architect.CreateTween();
+                    crush.TweenProperty(architect, "scale", new Vector2(flat.X * 1.08f, flat.Y * 0.8f), 0.04f);
+                    crush.TweenProperty(architect, "scale", flat, 0.12f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+                }
+                NGame.Instance?.ScreenShake(i == NecroSquash.Length - 1 ? ShakeStrength.Strong : ShakeStrength.Medium, ShakeDuration.Short);
+                Splash(new Vector2(start.X, top), new Color(0.6f, 0.6f, 0.65f), 1f + i * 0.15f, 30);
+                Hit(ctx, hits, "vfx/vfx_heavy_blunt");
+                await W(0.32f);
+            }
+            // Osty lands in front of him, back down to a more sensible size...
+            var front = new Vector2(ctx.ArchitectBounds.Position.X - size.X * 0.15f, start.Y);
+            var land = osty.CreateTween().SetParallel();
+            land.TweenProperty(osty, "global_position", front, 0.3f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+            land.TweenProperty(osty, "scale", scale * 2.2f, 0.3f);
+            await W(0.3f);
+            NGame.Instance?.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short);
+            await W(0.25f);
+            // ...and claps, right in his face
             SpineAnim(osty, "attack");
-            var slam = osty.CreateTween();
-            // All the way down to the ground: the Architect is flattened under him, so Osty is in full view
-            slam.TweenProperty(osty, "global_position", new Vector2(above.X, ctx.ArchitectFeet.Y), 0.1f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-            slam.TweenInterval(0.1f);
-            slam.TweenProperty(osty, "global_position", above, 0.16f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-            await W(0.1f);
-            // Squashed flat into the ground, then stretched back past his size
+            await W(0.12f);
+            var clap = new Vector2(start.X - size.X * 0.2f, start.Y - size.Y * 0.1f);
+            Flash(clap, Colors.White, 420f, 0.3f);
+            Splash(clap, Colors.White, 1.8f, 50);
+            NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Short);
+            Hit(ctx, hits, "vfx/vfx_heavy_blunt", big: true);
+            // Osty heads home as the Architect pops back up and reels: right, then left, then bumbling back
+            var back = osty.CreateTween().SetParallel();
+            back.TweenProperty(osty, "global_position", home, 0.5f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            back.TweenProperty(osty, "scale", scale, 0.5f);
             if (architect != null)
             {
-                var squash = architect.CreateTween();
-                squash.TweenProperty(architect, "scale", new Vector2(architectScale.X * 1.6f, architectScale.Y * 0.08f), 0.04f);
-                squash.TweenInterval(0.08f);
-                squash.TweenProperty(architect, "scale", new Vector2(architectScale.X * 0.85f, architectScale.Y * 1.2f), 0.1f);
-                squash.TweenProperty(architect, "scale", architectScale, 0.08f);
+                var right = new Vector2(Math.Min(start.X + size.X * 0.9f, view.End.X - size.X * 0.5f), start.Y);
+                var left = new Vector2(Math.Max(start.X - size.X * 0.55f, view.Position.X + size.X * 0.5f), start.Y);
+                architect.CreateTween().TweenProperty(architect, "scale", architectScale, 0.35f).SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
+                var reel = architect.CreateTween();
+                reel.TweenProperty(architect, "global_position", right, 0.4f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+                reel.Parallel().TweenProperty(architect, "rotation", 0.3f, 0.4f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+                reel.TweenProperty(architect, "global_position", left, 0.55f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+                reel.Parallel().TweenProperty(architect, "rotation", -0.25f, 0.55f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+                // Bumbling back: little wobbly steps, swaying less and less
+                var sways = new[] { 0.15f, -0.1f, 0.06f, 0f };
+                for (var i = 0; i < sways.Length; i++)
+                {
+                    var step = left.Lerp(start, (i + 1) / (float)sways.Length) + new Vector2(0f, i < sways.Length - 1 ? -6f : 0f);
+                    reel.TweenProperty(architect, "global_position", step, 0.2f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+                    reel.Parallel().TweenProperty(architect, "rotation", sways[i], 0.2f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+                }
             }
-            Hit(ctx, hits, "vfx/vfx_heavy_blunt", big: i == 5);
-            await W(0.24f);
+            await W(0.4f + 0.55f + 0.8f + 0.1f);
         }
-        if (architect != null) architect.Scale = architectScale;
-        var back = osty.CreateTween().SetParallel();
-        back.TweenProperty(osty, "global_position", home, 0.45f);
-        back.TweenProperty(osty, "scale", scale, 0.45f);
-        await W(0.5f);
+        finally
+        {
+            cast?.SetTimeScale(1f);
+            if (architect != null && GodotObject.IsInstanceValid(architect))
+            {
+                architect.Scale = architectScale;
+                architect.Rotation = 0f;
+                architect.GlobalPosition = start;
+            }
+        }
         if (spawned)
         {
             FadeOutAndFree(osty, 0.2f);
             await W(0.2f);
         }
+    }
+
+    /// <summary>
+    /// Her cast animation played once, slowed so it lasts <paramref name="time"/>; the entry is returned so its speed can be
+    /// put back. Without Spine: the plain cast, and null.
+    /// </summary>
+    private static MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaTrackEntry? SlowCast(FinaleActor actor, float time)
+    {
+        if (!actor.IsValid || actor.Visuals.SpineBody is not { } spine || !spine.HasAnimation("cast"))
+        {
+            actor.Anim("Cast");
+            return null;
+        }
+        var state = spine.GetAnimationState();
+        state.SetAnimation("cast", false);
+        state.AddAnimation("idle_loop");
+        if (state.GetCurrent(0) is not { } entry) return null;
+        entry.SetTimeScale(Math.Max(0.05f, entry.GetAnimationDuration() / time));
+        return entry;
     }
 
     private static void SpineAnim(NCreatureVisuals visuals, string name)
