@@ -5,7 +5,10 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Cards;
+using ShionTheBruiser.ShionTheBruiserCode.Cards;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
 
@@ -17,7 +20,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 /// "Energy paid" is what the play actually spent: X for X-cost cards, 0 for free or autoplayed cards.
 /// The hit count of every attack command the card makes is overwritten (Twin Strike played for 1 hits 2 times,
 /// not 4). Damage that isn't an attack command (HP loss, thorns...) isn't affected.
-/// While the power is active, Attacks in your Hand show how many times they would hit (<see cref="DescriptionPatch"/>).
+/// While the power is active, Attacks in your Hand show how many times they would hit, in their own text and on an extra
+/// line (<see cref="DescriptionPatch"/>).
 /// </para>
 /// </summary>
 public class UntelegraphAttacks : SeelsTheRecklessPower
@@ -52,6 +56,14 @@ public class UntelegraphAttacks : SeelsTheRecklessPower
         return GetInternalData<Data>().energyPaid.TryGetValue(card, out var paid) ? paid + Amount : hitCount;
     }
 
+    /// <summary>
+    /// For cards that compute their own hit count (Pinball Move...): the number of times the card being played really hits,
+    /// <paramref name="ownHits"/> unless its owner has this power. Without it, they'd skip their attack at 0.
+    /// </summary>
+    public static int ActualHits(CardModel card, int ownHits) =>
+        card.Owner.Creature.GetPower<UntelegraphAttacks>() is { } power
+        && power.GetInternalData<Data>().energyPaid.TryGetValue(card, out var paid) ? paid + power.Amount : ownHits;
+
     public override Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (!IsOwnAttack(cardPlay.Card)) return Task.CompletedTask;
@@ -75,6 +87,8 @@ public class UntelegraphAttacks : SeelsTheRecklessPower
     private static int? PreviewHitCount(CardModel card)
     {
         if (card.Type != CardType.Attack || card.CombatState is null || card.Pile?.Type != PileType.Hand) return null;
+        // Played by its first player, a Team-Up doesn't attack: the partner's copy does
+        if (card is TeamUpCard { Initiator: null }) return null;
         var amount = card.Owner?.Creature.GetPowerAmount<UntelegraphAttacks>() ?? 0;
         if (amount <= 0) return null;
 
@@ -84,13 +98,50 @@ public class UntelegraphAttacks : SeelsTheRecklessPower
         return paid + amount;
     }
 
-    /// <summary>Adds "Untelegraph Attacks: hits N times." to the Attacks in your Hand.</summary>
+    /// <summary>The names a card's own hit count can have in its text. Only the first one found is it.</summary>
+    private static readonly string[] HitCountVars = ["CalculatedHits", "HitAmount", "HitCount", "Hits", "Repeat"];
+
+    /// <summary>The number in the card's text that says how many times it hits, if it has one.</summary>
+    private static DynamicVar? FindHitCountVar(CardModel card)
+    {
+        // "Your X" there, the partner's X is added to it
+        if (card is SeelsBlowoutBlast) return null;
+        // Repeat is something else there (cards copied, orbs channeled)
+        var names = card is HeirloomHammer or IceLance ? HitCountVars.Where(n => n != "Repeat") : HitCountVars;
+        foreach (var name in names)
+        {
+            if (card.DynamicVars.TryGetValue(name, out var hits)) return hits;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Attacks in your Hand: their own hit count ("3 times", "(Hits 5 times)") shows the hits they'd really get, and
+    /// "Untelegraph Attacks: hits N times." is added for those that don't say it.
+    /// </summary>
     [HarmonyPatch]
     public static class DescriptionPatch
     {
         private static System.Reflection.MethodBase TargetMethod() =>
             AccessTools.GetDeclaredMethods(typeof(CardModel))
                 .First(m => m.Name == "GetDescriptionForPile" && m.GetParameters().Length == 3);
+
+        // Only the shown value, only while the text is written
+        [HarmonyPrefix]
+        public static void Prefix(CardModel __instance, PileType pileType, out (DynamicVar Var, decimal Shown)? __state)
+        {
+            __state = null;
+            if (pileType != PileType.Hand || PreviewHitCount(__instance) is not { } hits) return;
+            if (FindHitCountVar(__instance) is not { } hitCount) return;
+            __state = (hitCount, hitCount.PreviewValue);
+            hitCount.PreviewValue = hits;
+        }
+
+        [HarmonyFinalizer]
+        public static void Finalizer((DynamicVar Var, decimal Shown)? __state)
+        {
+            if (__state is { } state) state.Var.PreviewValue = state.Shown;
+        }
 
         [HarmonyPostfix]
         public static void Postfix(CardModel __instance, PileType pileType, ref string __result)

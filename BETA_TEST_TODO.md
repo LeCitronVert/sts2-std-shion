@@ -3465,3 +3465,45 @@ Changes
 - Colorless Team-Ups have no Initiator class (`InitiatorCharacter` = null); Friendship Bracelet can offer Dual Strike as its "anyone" option.
 - Steadfast Ally's art: the second image you sent, cropped to the card ratio (it's small, so the big portrait is upscaled).
 - Steadfast Ally has no beta portrait, like the other Team-Ups.
+
+## 70. Al's Todo list (2026-12-12)
+
+"Change Pending O" was already in (section 68). Only the ticked rows of the Todo sheet are here: the Epochs, Dreamer Epoch and Cyan Emerald Challenge rows aren't ticked, so they're untouched.
+
+Setup
+- [ ] Re-export the pck (texts, and the Growing Impatience clock scene).
+
+Rings
+- [ ] Rings aren't spent hit by hit: every hit of the turn is reduced by your full Ring count. If they absorbed anything, ALL of them scatter at the end of the enemy turn; if nothing got through your Block, you keep them.
+- [ ] Their tooltip says when they're about to be lost; the gauge's forecast takes the whole bar as soon as one incoming hit gets through your Block.
+- [ ] No more Gold at the end of the fight.
+- [ ] (bug) Orbs and other small damage steal the right number of Rings: 1-9 damage = 1 Ring, 10-99 = 2 while he doesn't intend to attack. On beta, damage was counted twice (8 counted as 16).
+
+Architect
+- [ ] Each hit of an attack on him deals 10% less than the previous one (100%, 90%, 80%...), 10 hits max per attack; extra hits go to other enemies (random attacks, AoE) or stop. New status on him, named "TODO".
+- [ ] Field Experiment: while his summons fight, Lightning orbs, Stampede, Flashback, Hellraiser, Juggernaut, Bouncing Flask, Tingsha... and the mod's own random effects (Volatile Form, Confuse a random enemy, Glass...) never pick him.
+- [ ] AoE still damages him while a boss is out. (Nothing changed: the code already allows it since 12-08. Tell me which card or effect if it still fails.)
+- [ ] Emptying his bar kills Test Subject for good, whatever its phase, even while it's "dead" and about to revive. Same for a Waterfall Giant about to explode.
+- [ ] Waterfall Giant dying from its own explosion: he powers up on his next move, then attacks the turn after. Never a surprise attack.
+- [ ] Emerald Bearer's tooltip only shows the challenges, not the emerald's passive.
+- [ ] Monstermancy: his summons' Artifact is copied as Counter Strategy; the Strength he gives himself or his boss isn't copied. Artifact is still Artifact in other fights.
+
+Growing Impatience
+- [ ] New keyword "Interesting" (only in his fight) on Emerald Powers, Vines, Water / Extra copies, the card given Replay by Extra, and Avatar's chosen card. The first play of each such card each turn doesn't count.
+- [ ] The damage of his next strike is shown in red above the clock (with his Strength, your Vulnerable...), and goes away once your turn is over.
+- [ ] Once every emerald is won back (Finish This phase), the limit drops by 1 each turn, down to 1.
+
+Cards / Seek
+- [ ] Blood Rondo: Uncommon, 1 energy, 11 (12) damage, returns to your Hand.
+- [ ] Emerald Challenge: stays in the Deck after you win the emerald, and every later Elite fight has its challenges. The text loses its "gain the emerald" line once it's won.
+- [ ] Untelegraph Attacks: cards with their own hit count (Pinball Move, Payback Time, Twin Strike...) show the number of hits they'll really do. Pinball Move and others also attack when their own count is 0.
+- [ ] (bug, beta, found on the way) Bad Faith absorbed twice as much as it should and gave twice the Damage Debt.
+
+**Decisions I made**
+- "The end of the turn" for Rings is the end of the enemy turn: the Cyan challenge and Growing Impatience hit you during your own turn, and losing your Rings before the enemies attack would make them useless.
+- Multihit: one play of a card is one attack, even if it attacks in several steps. A Replay starts over at 100%. Damage is rounded down as usual, so attacks of 1 damage per hit only do 1 in total.
+- Rings stolen from the Architect use the reduced damage (score too).
+- Interesting isn't put on cards outside the Architect fight, since it does nothing there.
+- Blood Rondo: the Berserk lifesteal is gone (not in the new text); cost and upgrade (+1 damage) weren't specified, kept as they were.
+- Emerald Challenge: in fights that aren't Elites, it's still an Unplayable card in your Draw Pile, as before.
+- The multihit numbers and the limit drop are in `StrifeConfig`.

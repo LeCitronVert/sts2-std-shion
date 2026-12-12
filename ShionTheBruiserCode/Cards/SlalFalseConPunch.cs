@@ -9,6 +9,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Models;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
@@ -47,7 +48,7 @@ public class SlalFalseConPunch() : SlalTheEndlessCard(2,
         var hits = SlalMechanicsHelper.CountDifferentCards(PileType.Hand.GetPile(card.Owner).Cards);
         for (var i = 0; i < hits; i++)
         {
-            var enemy = card.Owner.RunState.Rng.CombatTargets.NextItem(card.CombatState.HittableEnemies);
+            var enemy = card.Owner.RunState.Rng.CombatTargets.NextItem(FieldExperiment.RandomTargets(card.CombatState.HittableEnemies));
             if (enemy == null) break;
 
             await SlalMechanicsHelper.Confuse(choiceContext, card, enemy);

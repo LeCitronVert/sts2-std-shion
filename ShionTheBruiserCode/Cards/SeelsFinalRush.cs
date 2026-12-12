@@ -38,7 +38,7 @@ public class SeelsFinalRush() : SeelsTheRecklessCard(1,
     {
         if (CombatState is null) return;
 
-        var hits = SeelsFinishingExplosion.CountExhaustedSlashes(this);
+        var hits = UntelegraphAttacks.ActualHits(this, SeelsFinishingExplosion.CountExhaustedSlashes(this));
         if (hits > 0)
         {
             await DamageCmd.Attack(DynamicVars.Damage.BaseValue)

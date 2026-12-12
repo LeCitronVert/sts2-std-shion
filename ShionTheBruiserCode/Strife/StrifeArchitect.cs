@@ -296,6 +296,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
         await PowerCmd.Apply<ArchitectsDesign>(context, Creature, 1m, Creature, null);
         await PowerCmd.Apply<AncientsPower>(context, Creature, 1m, Creature, null);
         await PowerCmd.Apply<FieldExperiment>(context, Creature, 1m, Creature, null);
+        await PowerCmd.Apply<StrifeTodo2>(context, Creature, 1m, Creature, null);
         await PowerCmd.Apply<MakeYourPoint>(context, Creature, 1m, Creature, null);
         var cardLimit = StartingCardLimit + CombatState.RunState.AscensionLevel * ImpatienceLimitPerAscension;
         await PowerCmd.Apply<GrowingImpatience>(context, Creature, cardLimit, Creature, null);
@@ -793,7 +794,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
         var bossAlive = _bossGroup != null && _bossGroup.Any(c => IsMainSummon(c) && IsStillFighting(c));
         foreach (var summon in CombatState.GetTeammatesOf(Creature).Where(c => c != Creature).ToList())
         {
-            if (summon.IsAlive && CombatState.Enemies.Contains(summon)) await CreatureCmd.Kill(summon, force: true);
+            if (CombatState.Enemies.Contains(summon) && IsStillFighting(summon)) await Eliminate(summon);
         }
         // The boss died in the shockwave: its emerald goes back, and its Strength goes to him right away
         await GiveBackBossEmeralds();
@@ -827,7 +828,23 @@ public sealed class StrifeArchitect : CustomMonsterModel
         StrifeMusic.Refresh();
     }
 
-    /// <summary>The boss is beaten: its emerald goes back, he'll power up (right away if it died on his own turn).</summary>
+    /// <summary>
+    /// Kills a summon for good: without the powers that bring it back (Test Subject) or let it do something after its death
+    /// (Waterfall Giant's explosion), even if it's already "dead" and waiting to come back.
+    /// </summary>
+    private static async Task Eliminate(Creature summon)
+    {
+        foreach (var power in summon.Powers.Where(p => p is AdaptablePower or SteamEruptionPower).ToList())
+        {
+            await PowerCmd.Remove(power);
+        }
+        await CreatureCmd.Kill(summon, force: true);
+    }
+
+    /// <summary>
+    /// The boss is beaten: its emerald goes back, and he powers up on his next move. Never right away, even if it died during
+    /// the enemy turn (Waterfall Giant's explosion): his attack is always shown one turn ahead.
+    /// </summary>
     private async Task EndSummonPhase()
     {
         if (Phase != FightPhase.Summons) return;
@@ -838,14 +855,6 @@ public sealed class StrifeArchitect : CustomMonsterModel
 
         Say("BOSS_BEATEN_LINE", BossBeatenLineCount);
         StrifeLayout.ArrangeDeferred();
-        if (CombatState.CurrentSide == CombatSide.Enemy)
-        {
-            // He killed it himself (his turn): no waiting
-            await GainRoundStrength();
-            StartAngry();
-            SetMoveImmediate(_angryAttack);
-            return;
-        }
         SetMoveImmediate(_powerUp);
     }
 

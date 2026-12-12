@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Models;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Visuals;
+using ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
@@ -48,7 +49,7 @@ public class SlalPinballMove() : SlalTheEndlessCard(1,
         if (card.CombatState is null) return;
 
         // This play hasn't finished yet, so it isn't counted
-        var hits = CountCardsPlayedThisTurn(card);
+        var hits = UntelegraphAttacks.ActualHits(this, CountCardsPlayedThisTurn(card));
         if (hits <= 0) return;
 
         // Single multi-hit attack (re-rolls the random target per hit) so Vigor etc. apply to every hit.

@@ -8,8 +8,8 @@ ShionTheBruiser.json::JSON::-1::1795948723::0::1::::<><><>0<>0<><>::
 finale_loop_seam_preview.mp3::AudioStreamMP3::3199740610903344978::1796742227::1796743055::1::::<><><>0<>0<>00333a16da452e615e9f9bd524c1621e<>res://.godot/imported/finale_loop_seam_preview.mp3-ebed02b3ea8932681025be68073aa689.mp3str::
 ::res://bin/ExportRelease/::1781941777
 ::res://bin/ExportRelease/net9.0/::1794599726
-::res://bin/ExportRelease/net9.0/publish/::1797006568
-ShionTheBruiser.deps.json::JSON::-1::1797006568::0::1::::<><><>0<>0<><>::
+::res://bin/ExportRelease/net9.0/publish/::1797007178
+ShionTheBruiser.deps.json::JSON::-1::1797007178::0::1::::<><><>0<>0<><>::
 ::res://bin/ExportRelease/net9.0/publish-beta/::1794997063
 ShionTheBruiser.deps.json::JSON::-1::1794997063::0::1::::<><><>0<>0<><>::
 ::res://ci/::1794598486
@@ -2985,8 +2985,8 @@ EpochLocks.cs::CSharpScript::1303251020896344389::1793207253::0::1::::<><><>0<>0
 EpochProgress.cs::CSharpScript::4504300121873604879::1797005981::0::1::::<><><>0<>0<><>::
 EpochValidator.cs::CSharpScript::8205076535743875605::1793207281::0::1::::<><><>0<>0<><>::
 FryEpochs.cs::CSharpScript::4347281892242188906::1793207332::0::1::::<><><>0<>0<><>::
-SeelsEpochs.cs::CSharpScript::7704174398887804647::1795878421::0::1::::<><><>0<>0<><>::
-ShionEpochs.cs::CSharpScript::6572355136309769675::1795878421::0::1::::<><><>0<>0<><>::
+SeelsEpochs.cs::CSharpScript::7704174398887804647::1797006872::0::1::::<><><>0<>0<><>::
+ShionEpochs.cs::CSharpScript::6572355136309769675::1797006872::0::1::::<><><>0<>0<><>::
 SlalEpochs.cs::CSharpScript::7121635926142507360::1795878421::0::1::::<><><>0<>0<><>::
 ::res://ShionTheBruiserCode/Timeline/BaseLibEpochs/::1794599343
 CharacterEpochPatches.cs::CSharpScript::1410312882522197853::1793207195::0::1::::<><><>0<>0<><>::

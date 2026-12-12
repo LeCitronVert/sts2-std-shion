@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models.Powers;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
@@ -40,7 +41,7 @@ public class ShionBluff() : ShionBerserkCard(0,
         }
         
         if (source.CombatState == null) return;
-        var enemy = source.Owner.RunState.Rng.CombatTargets.NextItem(source.CombatState.HittableEnemies);
+        var enemy = source.Owner.RunState.Rng.CombatTargets.NextItem(FieldExperiment.RandomTargets(source.CombatState.HittableEnemies));
         if (enemy == null) return;
         
         await PowerCmd.Apply<VigorPower>(choiceContext, enemy, source.DynamicVars["EnemyVigor"].BaseValue, source.Owner.Creature, source);

@@ -66,7 +66,7 @@ public class SeelsBlowoutBlast() : SeelsTeamUpCard(0,
 
         var partnerX = ResolveEnergyXValue() + DynamicVars["XBonus"].IntValue;
         var bloodX = await SeelsMechanicsHelper.BloodBend(choiceContext, initiator, this) + DynamicVars["BloodBendBonus"].IntValue;
-        var hits = bloodX + partnerX;
+        var hits = UntelegraphAttacks.ActualHits(this, bloodX + partnerX);
         if (hits <= 0) return;
 
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)

@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.ValueProps;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
@@ -25,7 +26,7 @@ public class SmugLook : SeelsTheRecklessPower
         if (cardPlay.Card.Owner.Creature != Owner || Owner.CombatState is null) return;
 
         var enemies = Owner.CombatState.HittableEnemies.ToList();
-        var target = Owner.Player!.RunState.Rng.CombatTargets.NextItem(enemies);
+        var target = Owner.Player!.RunState.Rng.CombatTargets.NextItem(FieldExperiment.RandomTargets(enemies));
         if (target is null) return;
 
         Flash();

@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
@@ -59,7 +60,7 @@ public class VolatileForm : SlalTheEndlessPower
     {
         if (CombatState is null) return;
 
-        var enemy = Owner.Player!.RunState.Rng.CombatTargets.NextItem(CombatState.HittableEnemies);
+        var enemy = Owner.Player!.RunState.Rng.CombatTargets.NextItem(FieldExperiment.RandomTargets(CombatState.HittableEnemies));
         if (enemy == null) return;
 
         Flash();

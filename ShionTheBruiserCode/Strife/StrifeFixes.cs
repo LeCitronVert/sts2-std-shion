@@ -143,7 +143,8 @@ public static class RemovedCreatureTurnStartPatch
 /// Random-target attacks (<see cref="AttackCommand.TargetingRandomOpponents"/>) pick their targets among living
 /// opponents. Since 2026-12-08 his <see cref="FieldExperiment"/> only means this: while his summons fight, random hits
 /// never pick him (all-enemy attacks still hit him). The list is re-read on every hit, so he becomes a valid target again
-/// as soon as his last summon is gone.
+/// as soon as his last summon is gone. Since 2026-12-12, an attack that already hit him as many times as it can
+/// (<see cref="StrifeTodo2"/>) skips him too; with nobody else to hit, it stops there.
 /// </summary>
 [HarmonyPatch(typeof(AttackCommand), "GetPossibleTargets")]
 public static class StrifeArchitectMultiTargetPatch
@@ -151,8 +152,10 @@ public static class StrifeArchitectMultiTargetPatch
     [HarmonyPostfix]
     public static void Postfix(AttackCommand __instance, ref IReadOnlyList<Creature> __result)
     {
-        if (!__instance.IsRandomlyTargeted || !__result.Any(FieldExperiment.IsProtected)) return;
-        __result = __result.Where(c => !FieldExperiment.IsProtected(c)).ToList();
+        bool Skips(Creature c) =>
+            __instance.IsRandomlyTargeted && FieldExperiment.IsProtected(c) || StrifeTodo2.IsMaxedOut(c, __instance);
+
+        if (__result.Any(Skips)) __result = __result.Where(c => !Skips(c)).ToList();
     }
 }
 
@@ -169,5 +172,75 @@ public static class StrifeArchitectForcedKillPatch
     public static void Prefix(Creature creature, ref bool force)
     {
         if (force && creature.GetPower<ArchitectsDesign>() is { AllowDeath: false }) force = false;
+    }
+}
+
+
+/// <summary>
+/// The base game's other "random enemy" picks (cards autoplayed on a random target: Stampede, Hellraiser, Flashback...;
+/// Lightning orbs, Juggernaut, Bouncing Flask...) don't go through an <see cref="AttackCommand"/>. Since 2026-12-12 they
+/// follow the Architect's <see cref="FieldExperiment"/> too: in those methods, the pick (Rng.NextItem) goes through
+/// <see cref="NextTarget"/>. Same single roll, same on every client.
+/// </summary>
+[HarmonyPatch]
+public static class StrifeRandomTargetPatch
+{
+    private static readonly System.Reflection.MethodInfo NextCreature = AccessTools
+        .Method(typeof(MegaCrit.Sts2.Core.Random.Rng), nameof(MegaCrit.Sts2.Core.Random.Rng.NextItem))
+        .MakeGenericMethod(typeof(Creature));
+
+    private static readonly Type[] Pickers =
+    [
+        typeof(CardCmd),
+        typeof(MegaCrit.Sts2.Core.Models.Orbs.LightningOrb),
+        typeof(MegaCrit.Sts2.Core.Models.Cards.BouncingFlask),
+        typeof(MegaCrit.Sts2.Core.Models.Cards.BeatDown),
+        typeof(MegaCrit.Sts2.Core.Models.Powers.SerpentFormPower),
+        typeof(MegaCrit.Sts2.Core.Models.Powers.JuggernautPower),
+        typeof(MegaCrit.Sts2.Core.Models.Powers.HauntPower),
+        typeof(MegaCrit.Sts2.Core.Models.Powers.CountdownPower),
+        typeof(MegaCrit.Sts2.Core.Models.Powers.CacophonyPower),
+        typeof(MegaCrit.Sts2.Core.Models.Relics.Tingsha),
+        typeof(MegaCrit.Sts2.Core.Models.Relics.ForgottenSoul),
+        typeof(MegaCrit.Sts2.Core.Models.Relics.ParryingShield),
+        typeof(MegaCrit.Sts2.Core.Models.Relics.Kusarigama),
+#if STS2_BETA
+        typeof(MegaCrit.Sts2.Core.Models.Powers.ViolentChordPower),
+        typeof(MegaCrit.Sts2.Core.Models.Relics.ObsidianVice),
+#endif
+    ];
+
+    private static bool IsPick(object? operand) => operand is System.Reflection.MethodInfo method && method == NextCreature;
+
+    public static IEnumerable<System.Reflection.MethodBase> TargetMethods()
+    {
+        foreach (var type in Pickers)
+        {
+            // The picks are in async methods: their code is in a nested state machine's MoveNext
+            var methods = AccessTools.GetDeclaredMethods(type)
+                .Select(m => m.GetCustomAttributes(typeof(System.Runtime.CompilerServices.AsyncStateMachineAttribute), false).Length > 0
+                    ? AccessTools.AsyncMoveNext(m) : m)
+                .Where(m => m is { IsAbstract: false, ContainsGenericParameters: false } && m.GetMethodBody() != null)
+                .Where(m => PatchProcessor.ReadMethodBody(m).Any(i => IsPick(i.Value)))
+                .ToList();
+            if (methods.Count == 0)
+                MainFile.Logger.Error($"StrifeRandomTargetPatch: no random target pick found in {type.Name}, it can pick the Architect.");
+            foreach (var method in methods) yield return method;
+        }
+    }
+
+    public static Creature? NextTarget(MegaCrit.Sts2.Core.Random.Rng rng, IEnumerable<Creature> candidates) =>
+        rng.NextItem(FieldExperiment.RandomTargets(candidates));
+
+    [HarmonyTranspiler]
+    public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        var replacement = AccessTools.Method(typeof(StrifeRandomTargetPatch), nameof(NextTarget));
+        foreach (var instruction in instructions)
+        {
+            if (IsPick(instruction.operand))
+                yield return new CodeInstruction(System.Reflection.Emit.OpCodes.Call, replacement).WithLabels(instruction.labels).WithBlocks(instruction.blocks);
+            else yield return instruction;
+        }
     }
 }

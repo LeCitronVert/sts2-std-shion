@@ -116,6 +116,7 @@ public sealed class EmeraldWater : EmeraldPassive
         Flash();
         var copy = combatState.CloneCard(card);
         if (!copy.Keywords.Contains(CardKeyword.Ethereal)) copy.AddKeyword(CardKeyword.Ethereal);
+        Interesting.Mark(copy);
         await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, card.Owner);
     }
 
@@ -164,7 +165,9 @@ public sealed class EmeraldIvy : EmeraldPassive
         if (Owner.CombatState is not { } combatState) return;
         if (PileType.Hand.GetPile(player).Cards.Count(c => c is Vine) >= MaxVines) return;
         Flash();
-        await CardPileCmd.AddGeneratedCardToCombat(combatState.CreateCard<Vine>(player), PileType.Hand, player);
+        var vine = combatState.CreateCard<Vine>(player);
+        Interesting.Mark(vine);
+        await CardPileCmd.AddGeneratedCardToCombat(vine, PileType.Hand, player);
     }
 }
 
@@ -254,6 +257,7 @@ public sealed class EmeraldExtra : EmeraldPassive
         if (card == null) return;
         Flash();
         card.BaseReplayCount += 1;
+        Interesting.Mark(card);
     }
 }
 
@@ -374,6 +378,7 @@ public sealed class EmeraldAvatarBurst : EmeraldBurst
     {
         AssertMutable();
         if (!_chosen.Contains(card)) _chosen.Add(card);
+        Interesting.Mark(card);
         card.InvokeEnergyCostChanged();
         Flash();
     }

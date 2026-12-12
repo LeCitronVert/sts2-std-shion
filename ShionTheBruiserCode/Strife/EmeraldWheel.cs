@@ -90,6 +90,7 @@ public sealed class EmeraldWheelAction(Player player, int choice) : GameAction
         var card = combatState.CreateCard(ChaosEmeraldHelper.EmeraldPowerCard(color), player);
         // Picked in Super Form: free to play
         if (card is EmeraldPowerCard emerald) emerald.FromWheel = superForm != null;
+        Interesting.Mark(card);
         await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, player);
     }
 

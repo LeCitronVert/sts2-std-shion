@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Helper;
 
@@ -69,7 +70,7 @@ public static class FoolTeamUpHelper
     {
         if (target is { IsAlive: true, IsHittable: true }) return target;
         var enemies = player.Creature.CombatState?.HittableEnemies.ToList() ?? [];
-        return enemies.Count == 0 ? null : player.RunState.Rng.CombatTargets.NextItem(enemies);
+        return enemies.Count == 0 ? null : player.RunState.Rng.CombatTargets.NextItem(FieldExperiment.RandomTargets(enemies));
     }
 }
 #endif

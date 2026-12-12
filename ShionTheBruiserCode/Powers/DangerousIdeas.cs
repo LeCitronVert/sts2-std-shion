@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
@@ -29,7 +30,7 @@ public class DangerousIdeas : SlalTheEndlessPower
     {
         if (creator == null || creator != Owner.Player || CombatState is null) return;
 
-        var enemy = creator.RunState.Rng.CombatTargets.NextItem(CombatState.HittableEnemies);
+        var enemy = creator.RunState.Rng.CombatTargets.NextItem(FieldExperiment.RandomTargets(CombatState.HittableEnemies));
         if (enemy == null) return;
 
         Flash();

@@ -61,6 +61,7 @@ public class EmeraldPowerExtra() : EmeraldPowerCard(1, TargetType.Self)
             {
                 if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead) return;
                 var copy = combatState.CloneCard(card);
+                Interesting.Mark(copy);
                 await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, Owner);
                 await CardCmd.AutoPlay(choiceContext, copy, null);
             }

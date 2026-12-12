@@ -79,13 +79,13 @@ public class Monstermancy() : ShionTheBruiserPower
         PlayerChoiceContext choiceContext, PowerModel power, decimal amount,
         Creature? applier, CardModel? cardSource)
     {
-        if (applier is { IsEnemy: true } && MonsterPowersHelper.IsCopyable(power.GetType()))
+        if (applier is { IsEnemy: true } && MonsterPowersHelper.LearnedPower(power, applier) is { } learned)
         {
             var helper = GetOrCreateHelper(applier);
             if (power.Owner == applier)
-                helper.PowersOnSelf.Add((power.GetType(), (int)amount));
+                helper.PowersOnSelf.Add((learned, (int)amount));
             else
-                helper.PowersOnTarget.Add((power.GetType(), (int)amount));
+                helper.PowersOnTarget.Add((learned, (int)amount));
         }
 
         await base.AfterPowerAmountChanged(choiceContext, power, amount, applier, cardSource);

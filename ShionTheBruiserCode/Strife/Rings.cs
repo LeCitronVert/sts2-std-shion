@@ -1,4 +1,3 @@
-using BaseLib.Abstracts;
 using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
@@ -9,19 +8,19 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
-/// Rings: a buff of their own (not the player's Gold). Since 2026-11-30 (back to the 11-28 rule): unblocked attack damage
-/// you take is reduced by your Ring count. Since 2026-12-03, you lose as many Rings as the damage they prevented (instead of
-/// being divided by 10 when damage got through), with the <see cref="RingScatter"/> visual for the lost ones. Since 2026-12-08,
-/// all damage from Emerald Challenges (Cyan, Grey: <see cref="ChallengeDamage"/>) is also reduced, Unblockable or not. Other damage (HP loss, powers, your own) isn't affected. With <see cref="SuperFormPower"/>, that protection can
-/// be turned off and back on from the Emerald wheel; without it, it's always on.
-/// Rings only last for the fight: whatever is left when a fight is won becomes Gold (<see cref="RingsToGoldSingleton"/>).
+/// Rings: a buff of their own (not the player's Gold). Unblocked attack damage you take is reduced by your Ring count, and
+/// so is all damage from Emerald Challenges (Cyan, Grey: <see cref="ChallengeDamage"/>), Unblockable or not. Other damage
+/// (HP loss, powers, your own) isn't affected. Since 2026-12-12 absorbing damage doesn't spend them hit by hit: every hit
+/// is reduced by the full count, then ALL of them are lost at the end of the enemy turn if they absorbed anything since the
+/// last one (with the <see cref="RingScatter"/> visual). With <see cref="SuperFormPower"/>, that protection can be turned
+/// off and back on from the Emerald wheel; without it, it's always on.
+/// Rings only last for the fight: whatever is left at the end of it is simply gone (no more Gold since 2026-12-12).
 /// Since 2026-11-30 they're only gained in the Act 4 Architect fight: his starting Rings, damaging him, and the Chaos
 /// Emeralds' Act 4 shrine. (Emerald Powers, Elite / Boss hits and the Yellow Emerald no longer give any.)
 /// Shown in the top bar (<see cref="RingTopBar"/>), as a gauge above the head (<see cref="RingGauge"/>) and on the health bar (<see cref="RingHealthBarPatch"/>).
@@ -35,8 +34,16 @@ public sealed class Rings : ShionTheBruiserPower
     public override string CustomPackedIconPath => RingVisuals.RingIconPath;
     public override string CustomBigIconPath => RingVisuals.RingIconPath;
 
-    /// <summary>Damage the Rings prevented this hit: that many Rings are lost once it's resolved.</summary>
-    private int _pendingLoss;
+    private const string AbsorbedVar = "Absorbed";
+
+    // 1 once the Rings absorbed damage: they'll all be lost at the end of the enemy turn (also read by the tooltip)
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar(AbsorbedVar, 0)];
+
+    private bool HasAbsorbed
+    {
+        get => DynamicVars[AbsorbedVar].IntValue > 0;
+        set => DynamicVars[AbsorbedVar].BaseValue = value ? 1 : 0;
+    }
 
     public static int Get(Creature? creature) => creature?.GetPowerAmount<Rings>() ?? 0;
 
@@ -69,7 +76,7 @@ public sealed class Rings : ShionTheBruiserPower
         finally { if (added) ChallengeTargets.Remove(target); }
     }
 
-    // Only called by real damage (not by previews), so tracking the hit here is safe
+    // Pure: on beta, this runs several times per hit, and for damage previews
 #if STS2_BETA
     public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
 #else
@@ -78,31 +85,26 @@ public sealed class Rings : ShionTheBruiserPower
     {
         if (target != Owner || amount <= 0 || dealer == Owner || !IsProtecting(Owner)) return amount;
         if (!props.IsPoweredAttack() && !ChallengeTargets.Contains(target)) return amount;
-
-        var available = Amount - _pendingLoss;
-        if (available <= 0) return amount;
-        var prevented = Math.Min(amount, available);
-        // Damage previews (beta) run this too: show the protection, but only real damage spends Rings
-#if STS2_BETA
-        var preview = timing != DamagePreviewTiming.None;
-#else
-        const bool preview = false;
-#endif
-        if (preview) return amount - prevented;
-        _pendingLoss += (int)Math.Ceiling(prevented);
-        return amount - prevented;
+        return amount - Math.Min(amount, Amount);
     }
 
-    public override async Task AfterModifyingHpLostAfterOsty()
+    // Only real damage that the Rings reduced gets here
+    public override Task AfterModifyingHpLostAfterOsty()
     {
-        if (_pendingLoss <= 0) return;
-        var lost = Math.Min(_pendingLoss, Amount);
-        _pendingLoss = 0;
+        HasAbsorbed = true;
         Flash();
-        var remaining = Amount - lost;
-        RingScatter.Play(Owner, lost);
-        if (remaining <= 0) await PowerCmd.Remove(this);
-        else await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), this, remaining - Amount, null, null);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// The end of the turn, for the Rings, is the end of the enemy turn: challenges also hit during the player's turn, and
+    /// losing them before the enemies attack would make them useless.
+    /// </summary>
+    public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
+    {
+        if (side != CombatSide.Enemy || !HasAbsorbed) return;
+        RingScatter.Play(Owner, Amount);
+        await PowerCmd.Remove(this);
     }
 }
 
@@ -152,21 +154,5 @@ public sealed class RingLockout : ShionTheBruiserPower
     public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
     {
         if (side == CombatSide.Enemy) await PowerCmd.TickDownDuration(this);
-    }
-}
-
-/// <summary>
-/// When a fight is won, each player's leftover Rings become Gold.
-/// AfterCombatEnd (victory only) runs before Player.AfterCombatEnd() removes the powers (see BloodCarryOverSingleton).
-/// </summary>
-public class RingsToGoldSingleton() : CustomSingletonModel(HookType.Combat)
-{
-    public override async Task AfterCombatEnd(CombatRoom room)
-    {
-        foreach (var player in room.CombatState.Players)
-        {
-            var rings = Rings.Get(player.Creature);
-            if (rings > 0 && player.Creature.IsAlive) await PlayerCmd.GainGold(rings, player);
-        }
     }
 }

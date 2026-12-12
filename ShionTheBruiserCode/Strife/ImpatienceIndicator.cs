@@ -9,7 +9,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
 /// Growing Impatience indicator (scenes/fx/impatience_clock.tscn), right of the energy counter: a clock drawn in code
-/// and how many cards you can still play this turn. Only shown while an enemy has <see cref="GrowingImpatience"/>.
+/// and how many cards you can still play this turn, with the damage his next strike would deal above the clock. Only shown while an enemy has <see cref="GrowingImpatience"/>.
 /// Hovering it shows the power's tooltip. Visual only.
 /// </summary>
 [HarmonyPatch(typeof(NEnergyCounter), nameof(NEnergyCounter._Ready))]
@@ -37,6 +37,7 @@ public static class ImpatienceIndicatorPatch
         if (__instance.GetNodeOrNull<Label>("Label")?.GetThemeFont("font") is { } font)
         {
             indicator.GetNodeOrNull<Label>("Label")?.AddThemeFontOverride("font", font);
+            indicator.GetNodeOrNull<Label>("Damage")?.AddThemeFontOverride("font", font);
         }
 
         GrowingImpatience? Find() =>
@@ -47,7 +48,9 @@ public static class ImpatienceIndicatorPatch
             if (!GodotObject.IsInstanceValid(indicator)) return;
             var impatience = Find();
             indicator.Visible = impatience != null;
-            if (impatience != null) indicator.Call("set_count", impatience.CardsLeft(player), impatience.Amount);
+            if (impatience == null) return;
+            indicator.Call("set_count", impatience.CardsLeft(player), impatience.Amount);
+            indicator.Call("set_damage", impatience.ForecastDamage(player));
         }
 
         indicator.MouseEntered += () =>

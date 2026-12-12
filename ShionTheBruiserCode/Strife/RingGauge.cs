@@ -195,14 +195,13 @@ public sealed class RingGauge
     }
 
     /// <summary>
-    /// The Rings the enemies' attack intents would use up if they all hit this creature this turn: hit by hit, after its
-    /// Block, each hit's unblocked damage is prevented by the Rings left (<see cref="Rings.ModifyHpLostAfterOsty"/>).
+    /// The Rings the enemies' attack intents would cost if they all hit this creature this turn: all of them as soon as one
+    /// hit gets through its Block (<see cref="Rings.AfterSideTurnEnd"/>), otherwise none.
     /// Read-only: intents' damage previews only.
     /// </summary>
     private static int ForecastPrevented(Creature creature, int rings)
     {
         if (rings <= 0 || creature.CombatState is not { } combat) return 0;
-        var left = rings;
         var block = creature.Block;
         foreach (var enemy in combat.Enemies)
         {
@@ -213,14 +212,12 @@ public sealed class RingGauge
                 var damage = SingleDamage(intent, creature, enemy);
                 for (var hit = 0; hit < Math.Max(1, intent.Repeats); hit++)
                 {
-                    var unblocked = Math.Max(0, damage - block);
-                    block = Math.Max(0, block - damage);
-                    left -= Math.Min(left, unblocked);
-                    if (left <= 0) return rings;
+                    if (damage > block) return rings;
+                    block -= damage;
                 }
             }
         }
-        return rings - left;
+        return 0;
     }
 
     /// <summary>

@@ -2,7 +2,7 @@ extends Control
 
 ## Growing Impatience indicator, right of the energy counter: a clock drawn in code, then the number of cards
 ## the player can still play this turn. Driven from C# (ImpatienceIndicatorPatch in Strife/ImpatienceIndicator.cs)
-## through set_count(). The clock's hand sweeps as the turn runs out; it turns red on the last 2 cards.
+## through set_count(), and set_damage() for the damage the next strike would deal, above the clock. The clock's hand sweeps as the turn runs out; it turns red on the last 2 cards.
 
 @export var clock_size := 40.0
 @export var face_color := Color(0.98, 0.94, 0.84)
@@ -11,6 +11,7 @@ extends Control
 @export var warning_color := Color(0.85, 0.12, 0.1)
 
 @onready var _label: Label = $Label
+@onready var _damage: Label = $Damage
 
 var _left := -1
 var _limit := 1
@@ -34,6 +35,12 @@ func set_count(left: int, limit: int) -> void:
 		_label.pivot_offset = _label.size * 0.5
 		_label.scale = Vector2.ONE * 1.3
 		create_tween().tween_property(_label, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## 0 hides it: the player's turn is over, no more strikes.
+func set_damage(damage: int) -> void:
+	_damage.visible = damage > 0
+	_damage.text = str(damage)
 
 
 func _draw() -> void:

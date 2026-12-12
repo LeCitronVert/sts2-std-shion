@@ -44,7 +44,8 @@ public class SeelsRecklessCharge() : SeelsTheRecklessCard(1,
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         await SeelsMechanicsHelper.AddWounds(Owner, 1);
-        var hits = SeelsMechanicsHelper.GetWoundsInHand(Owner).Count();
+        var wounds = SeelsMechanicsHelper.GetWoundsInHand(Owner).Count();
+        var hits = UntelegraphAttacks.ActualHits(this, wounds);
         if (hits <= 0) return;
 
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
@@ -53,7 +54,7 @@ public class SeelsRecklessCharge() : SeelsTheRecklessCard(1,
             .WithHitCount(hits)
             .WithHitFx("vfx/vfx_attack_slash")
             .Execute(choiceContext);
-        await SeelsMechanicsHelper.AddSlashes(Owner, hits, PileType.Discard, false);
+        await SeelsMechanicsHelper.AddSlashes(Owner, wounds, PileType.Discard, false);
     }
 
     protected override void OnUpgrade()

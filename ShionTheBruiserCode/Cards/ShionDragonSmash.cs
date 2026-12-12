@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using ShionTheBruiser.ShionTheBruiserCode.Variables;
 using ShionTheBruiser.ShionTheBruiserCode.Visuals;
+using ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
@@ -25,8 +26,8 @@ public class ShionDragonSmash() : ShionTheBruiserCard(0,
         CardPlay play)
     {
         var card = this;
-        var xAmount = card.ResolveEnergyXValue();
-        if (xAmount == 0) return;
+        var xAmount = UntelegraphAttacks.ActualHits(this, card.ResolveEnergyXValue());
+        if (xAmount <= 0) return;
         
         ArgumentNullException.ThrowIfNull(play.Target);
         // The first strike sends the target flying (no damage), then each hit is a bounce off a screen edge

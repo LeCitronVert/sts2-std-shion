@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using ShionTheBruiser.ShionTheBruiserCode.Visuals;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
@@ -42,7 +43,7 @@ public class RandomBlast : SlalTheEndlessPower
     {
         if (GetInternalData<Data>().playsToSkip.Remove(cardPlay.Card) || CombatState is null || Owner.Player is null) return;
 
-        var enemy = Owner.Player.RunState.Rng.CombatTargets.NextItem(CombatState.HittableEnemies);
+        var enemy = Owner.Player.RunState.Rng.CombatTargets.NextItem(FieldExperiment.RandomTargets(CombatState.HittableEnemies));
         if (enemy == null) return;
 
         Flash();

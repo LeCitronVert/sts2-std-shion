@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using ShionTheBruiser.ShionTheBruiserCode.Powers;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Helper;
 
@@ -27,6 +28,7 @@ public static class MonsterPowersHelper
         [typeof(RitualPower)] = As<RitualPower>(),
         [typeof(RegenPower)] = As<RegenPower>(),
         [typeof(ArtifactPower)] = As<ArtifactPower>(),
+        [typeof(CounterStrategy)] = As<CounterStrategy>(),
         [typeof(IntangiblePower)] = As<IntangiblePower>(),
         [typeof(ThornsPower)] = As<ThornsPower>(),
         [typeof(BufferPower)] = As<BufferPower>(),
@@ -44,6 +46,19 @@ public static class MonsterPowersHelper
     };
 
     public static bool IsCopyable(Type powerType) => _applicators.ContainsKey(powerType);
+
+    /// <summary>
+    /// The power Monstermancy learns when <paramref name="caster"/> applies <paramref name="power"/> (null = nothing). Same
+    /// as the power applied, except in the Act 4 Architect fight (since 2026-12-12): Artifact is learned as Counter Strategy,
+    /// and the Strength the Architect gives (his own power-ups, his boss buffs) isn't learned.
+    /// </summary>
+    public static Type? LearnedPower(PowerModel power, Creature caster)
+    {
+        var type = power.GetType();
+        if (!IsCopyable(type)) return null;
+        if (power is StrengthPower && caster.Monster is StrifeArchitect) return null;
+        return power is ArtifactPower && StrifeLayout.IsStrifeFight(caster) ? typeof(CounterStrategy) : type;
+    }
 
     /// <summary>
     /// The power a copied enemy power turns into when Monstermancy applies it (e.g. Frail becomes Vulnerable).

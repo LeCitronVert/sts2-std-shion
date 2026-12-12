@@ -13,6 +13,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
@@ -38,7 +39,7 @@ public class CryptedLore : SlalTheEndlessPower
         for (var i = 0; i < Amount; i++)
         {
             if (CombatManager.Instance.IsOverOrEnding) break;
-            var enemy = freshIdea.Owner.RunState.Rng.CombatTargets.NextItem(CombatState.HittableEnemies);
+            var enemy = freshIdea.Owner.RunState.Rng.CombatTargets.NextItem(FieldExperiment.RandomTargets(CombatState.HittableEnemies));
             if (enemy is null) break;
             await SlalMechanicsHelper.Confuse(choiceContext, freshIdea, enemy);
         }

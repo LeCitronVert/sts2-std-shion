@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Extensions;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Enchantments;
 
@@ -39,7 +40,7 @@ public class Glass : CustomEnchantmentModel
         if (target is null || !target.IsAlive)
         {
             var enemies = Card.CombatState?.HittableEnemies.ToList() ?? [];
-            target = Card.Owner.RunState.Rng.CombatTargets.NextItem(enemies);
+            target = Card.Owner.RunState.Rng.CombatTargets.NextItem(FieldExperiment.RandomTargets(enemies));
         }
         if (target is null) return;
 

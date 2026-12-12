@@ -46,8 +46,8 @@ public class BadFaith : FryTheCommanderPower
 #endif
         if (preview) return amount - absorbed;
 
-        _absorbedThisTurn += absorbed;
-        _pendingDebt += absorbed;
+        // Assigned, never added up: on beta, a real hit runs this twice
+        _pendingDebt = absorbed;
         return amount - absorbed;
     }
 
@@ -57,6 +57,7 @@ public class BadFaith : FryTheCommanderPower
 
         var debt = _pendingDebt;
         _pendingDebt = 0;
+        _absorbedThisTurn += debt;
         Flash();
         InvokeDisplayAmountChanged();
         await MegaCrit.Sts2.Core.Commands.PowerCmd.Apply<DamageDebt>(new ThrowingPlayerChoiceContext(), Owner, debt, Owner, null);

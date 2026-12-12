@@ -19,6 +19,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Enums;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using ShionTheBruiser.ShionTheBruiserCode.Powers;
 using ShionTheBruiser.ShionTheBruiserCode.Variables;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
@@ -48,7 +49,7 @@ public class FryNoEndorHolocaust() : FryTheCommanderCard(1,
         {
             if (CombatState is null) return;
             // The chosen enemy may be dead by then: hit a random one instead
-            var hit = target.IsAlive ? target : Owner.RunState.Rng.CombatTargets.NextItem(CombatState.HittableEnemies.ToList());
+            var hit = target.IsAlive ? target : Owner.RunState.Rng.CombatTargets.NextItem(FieldExperiment.RandomTargets(CombatState.HittableEnemies.ToList()));
             if (hit is null) return;
             await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
                 .FromCard(this, null)

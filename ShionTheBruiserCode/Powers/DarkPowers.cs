@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models.Powers;
 using ShionTheBruiser.ShionTheBruiserCode.Cards;
 using ShionTheBruiser.ShionTheBruiserCode.Helper;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
@@ -35,7 +36,7 @@ public class DarkPowers : SeelsTheRecklessPower
         Flash();
         await PlayerCmd.GainEnergy(1, Owner.Player!);
 
-        var target = Owner.Player!.RunState.Rng.CombatTargets.NextItem(Owner.CombatState.HittableEnemies.ToList());
+        var target = Owner.Player!.RunState.Rng.CombatTargets.NextItem(FieldExperiment.RandomTargets(Owner.CombatState.HittableEnemies.ToList()));
         if (target is not null)
         {
             await PowerCmd.Apply<VulnerablePower>(choiceContext, target, 1, Owner, null);

@@ -1,6 +1,6 @@
 {
   "OPTION_LullMasterEmerald.name": "Lull",
   "OPTION_SeekChaosEmerald.name": "Seek",
-  "OPTION_SeekChaosEmerald.description": "Add a [gold]Emerald Challenge[/gold] to your Deck. Win your next [gold]Elite[/gold] fight under its challenge to obtain your [gold]Chaos Emerald[/gold].",
-  "OPTION_SeekChaosEmerald.descriptionMultiple": "Pick any Chaos Emeralds you don't have. Add one [gold]Emerald Challenge[/gold] with all their challenges to your Deck: win your next [gold]Elite[/gold] fight under it to obtain them."
+  "OPTION_SeekChaosEmerald.description": "Add an [gold]Emerald Challenge[/gold] to your Deck. It makes ALL future [gold]Elite[/gold] fights harder. At the end of your next [gold]Elite[/gold] fight, gain your [gold]Chaos Emerald[/gold].",
+  "OPTION_SeekChaosEmerald.descriptionMultiple": "Pick any Chaos Emeralds you don't have. Add one [gold]Emerald Challenge[/gold] with all their challenges to your Deck. It makes ALL future [gold]Elite[/gold] fights harder. At the end of your next [gold]Elite[/gold] fight, gain them."
 }

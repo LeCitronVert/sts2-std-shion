@@ -82,5 +82,7 @@
   "SHIONTHEBRUISER-VALKYRBLOCK.title": "Valkyr Block",
   "SHIONTHEBRUISER-VALKYRBLOCK.description": "[gold]The Valkyrs[/gold] grant [blue]5[/blue] [gold]Block[/gold]. This [gold]Block[/gold] is increased by [gold]Recon[/gold].",
   "SHIONTHEBRUISER-FINALBLAST.title": "Final Blast",
-  "SHIONTHEBRUISER-FINALBLAST.description": "Defeats the Architect."
+  "SHIONTHEBRUISER-FINALBLAST.description": "Defeats the Architect.",
+  "SHIONTHEBRUISER-INTERESTING.title": "Interesting",
+  "SHIONTHEBRUISER-INTERESTING.description": "The first time you play this card each turn, [gold]Growing Impatience[/gold] doesn't go up."
 }

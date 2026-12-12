@@ -31,7 +31,7 @@ public class SeelsMagicalOverload() : SeelsTheRecklessCard(1,
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is null) return;
-        var hits = SeelsMechanicsHelper.GetModifiedCardsCount(Owner.Creature);
+        var hits = UntelegraphAttacks.ActualHits(this, SeelsMechanicsHelper.GetModifiedCardsCount(Owner.Creature));
         if (hits <= 0) return;
 
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)

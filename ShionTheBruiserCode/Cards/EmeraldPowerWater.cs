@@ -77,6 +77,7 @@ public class EmeraldPowerWater() : EmeraldPowerCard(3, TargetType.Self)
             {
                 if (CombatManager.Instance.IsOverOrEnding || Owner.Creature.IsDead) return;
                 var copy = combatState.CloneCard(power);
+                Interesting.Mark(copy);
                 await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Play, Owner);
                 EmeraldBurstVfx.InhaleBubble(bubbles, copy);
                 if (storm != null && SlalFormShiftSingleton.FindFormPower(copy) is { } formPower)

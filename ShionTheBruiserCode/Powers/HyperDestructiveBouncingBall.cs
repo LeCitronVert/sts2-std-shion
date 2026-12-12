@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
@@ -28,7 +29,7 @@ public class HyperDestructiveBouncingBall : FryTheCommanderPower
         for (var i = 0; i < Amount; i++)
         {
             var enemies = Owner.CombatState.HittableEnemies.ToList();
-            var target = player.RunState.Rng.CombatTargets.NextItem(enemies);
+            var target = player.RunState.Rng.CombatTargets.NextItem(FieldExperiment.RandomTargets(enemies));
             if (target is null) break;
             await CreatureCmd.Damage(choiceContext, target, Damage, ValueProp.Unpowered, Owner, null, null);
         }

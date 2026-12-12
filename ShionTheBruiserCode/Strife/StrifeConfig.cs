@@ -119,6 +119,14 @@ public static class StrifeConfig
     // His summons have no Ring Bounty since 2026-11-26: whoever damages the Architect gains that many Rings instead
     // (ArchitectsDesign). The RingBounty power is kept, unused.
 
+    // ── Multihit resistance (StrifeTodo2, since 2026-12-12) ──────────────────
+
+    /// <summary>Each hit of an attack on him deals this much less than the previous one (of the full damage): 100%, 90%, 80%...</summary>
+    public const decimal MultihitResistancePerHit = 0.1m;
+
+    /// <summary>One attack hits him this many times at most: its further hits skip him.</summary>
+    public const int MaxHitsPerAttack = 10;
+
     // ── Growing Impatience ───────────────────────────────────────────────────
 
     /// <summary>
@@ -130,6 +138,11 @@ public static class StrifeConfig
     public const int StartingCardLimit = 10;
     public const int ImpatienceLimitPerAscension = 1;
     public static readonly IReadOnlyList<int> ImpatienceDamage = [40, 60, 80];
+
+    /// <summary>Final phase (every emerald won back): the limit drops by this much each player turn, down to the minimum.</summary>
+    public const int FinalImpatienceLimitDrop = 1;
+    public const int MinImpatienceLimit = 1;
+
     public static int ImpatienceProcsToEndTurn => ImpatienceDamage.Count;
 
     // ── Architect lines ──────────────────────────────────────────────────────

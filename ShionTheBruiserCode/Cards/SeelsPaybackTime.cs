@@ -65,12 +65,13 @@ public class SeelsPaybackTime() : SeelsTheRecklessCard(0,
         var x = await SeelsMechanicsHelper.BloodBend(choiceContext, this);
         var damage = GetMissingHp(this);
 
-        if (x > 0 && damage > 0)
+        var hits = UntelegraphAttacks.ActualHits(this, x);
+        if (hits > 0 && damage > 0)
         {
             await DamageCmd.Attack(damage)
                 .FromCard(this, play)
                 .Targeting(play.Target)
-                .WithHitCount(x)
+                .WithHitCount(hits)
                 .WithHitFx("vfx/vfx_bloody_impact")
                 .Execute(choiceContext);
         }
