@@ -144,7 +144,7 @@ public static class RemovedCreatureTurnStartPatch
 /// opponents. Since 2026-12-08 his <see cref="FieldExperiment"/> only means this: while his summons fight, random hits
 /// never pick him (all-enemy attacks still hit him). The list is re-read on every hit, so he becomes a valid target again
 /// as soon as his last summon is gone. Since 2026-12-12, an attack that already hit him as many times as it can
-/// (<see cref="StrifeTodo2"/>) skips him too; with nobody else to hit, it stops there.
+/// (<see cref="Futile"/>) skips him too; with nobody else to hit, it stops there.
 /// </summary>
 [HarmonyPatch(typeof(AttackCommand), "GetPossibleTargets")]
 public static class StrifeArchitectMultiTargetPatch
@@ -153,7 +153,7 @@ public static class StrifeArchitectMultiTargetPatch
     public static void Postfix(AttackCommand __instance, ref IReadOnlyList<Creature> __result)
     {
         bool Skips(Creature c) =>
-            __instance.IsRandomlyTargeted && FieldExperiment.IsProtected(c) || StrifeTodo2.IsMaxedOut(c, __instance);
+            __instance.IsRandomlyTargeted && FieldExperiment.IsProtected(c) || Futile.IsMaxedOut(c, __instance);
 
         if (__result.Any(Skips)) __result = __result.Where(c => !Skips(c)).ToList();
     }

@@ -157,7 +157,10 @@ public sealed class FinishThisGeneric : FinishThisCard { protected override stri
 /// <summary>Shion's: its line and art change while she's Berserk.</summary>
 public sealed class FinishThisShion : FinishThisCard
 {
-    protected override string ArtName => OwnerBerserk(this) ? "meteor_crash_berserk" : "meteor_crash";
+    private const string BerserkArtName = "meteor_crash_berserk";
+    internal static string BerserkArt => $"finish_this/{BerserkArtName}.png".CardImagePath();
+
+    protected override string ArtName => OwnerBerserk(this) ? BerserkArtName : "meteor_crash";
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new FinishThisStateVar("Berserk", OwnerBerserk)];
 

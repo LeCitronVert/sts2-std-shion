@@ -119,7 +119,7 @@ public static class StrifeConfig
     // His summons have no Ring Bounty since 2026-11-26: whoever damages the Architect gains that many Rings instead
     // (ArchitectsDesign). The RingBounty power is kept, unused.
 
-    // ── Multihit resistance (StrifeTodo2, since 2026-12-12) ──────────────────
+    // ── Multihit resistance (Futile, since 2026-12-12) ──────────────────
 
     /// <summary>Each hit of an attack on him deals this much less than the previous one (of the full damage): 100%, 90%, 80%...</summary>
     public const decimal MultihitResistancePerHit = 0.1m;

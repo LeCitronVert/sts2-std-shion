@@ -3480,7 +3480,7 @@ Rings
 - [ ] (bug) Orbs and other small damage steal the right number of Rings: 1-9 damage = 1 Ring, 10-99 = 2 while he doesn't intend to attack. On beta, damage was counted twice (8 counted as 16).
 
 Architect
-- [ ] Each hit of an attack on him deals 10% less than the previous one (100%, 90%, 80%...), 10 hits max per attack; extra hits go to other enemies (random attacks, AoE) or stop. New status on him, named "TODO".
+- [ ] Each hit of an attack on him deals 10% less than the previous one (100%, 90%, 80%...), 10 hits max per attack; extra hits go to other enemies (random attacks, AoE) or stop. New status on him, named "Futile".
 - [ ] Field Experiment: while his summons fight, Lightning orbs, Stampede, Flashback, Hellraiser, Juggernaut, Bouncing Flask, Tingsha... and the mod's own random effects (Volatile Form, Confuse a random enemy, Glass...) never pick him.
 - [ ] AoE still damages him while a boss is out. (Nothing changed: the code already allows it since 12-08. Tell me which card or effect if it still fails.)
 - [ ] Emptying his bar kills Test Subject for good, whatever its phase, even while it's "dead" and about to revive. Same for a Waterfall Giant about to explode.
@@ -3507,3 +3507,61 @@ Cards / Seek
 - Blood Rondo: the Berserk lifesteal is gone (not in the new text); cost and upgrade (+1 damage) weren't specified, kept as they were.
 - Emerald Challenge: in fights that aren't Elites, it's still an Unplayable card in your Draw Pile, as before.
 - The multihit numbers and the limit drop are in `StrifeConfig`.
+
+## 71. Futile, and the Necrobinder's new Finish This (2026-12-12)
+
+Setup
+- [ ] Re-export the pck (the status' name).
+
+Architect
+- [ ] His multihit resistance status is now called "Futile".
+
+Necrobinder's Finish This
+- [ ] One long, slow cast (3s) while Osty powers up: he grows, drawing in more and more energy.
+- [ ] Osty appears behind the Architect, turned on his side, and does his attack animation: his fist lands on the Architect, who's sent all the way to the left.
+- [ ] Same thing mirrored from the left: sent to the center.
+- [ ] Osty appears above with his fist clenched and squishes him flat into the ground.
+- [ ] He appears on the Architect's left, backs up, then smashes into him right as he finishes growing back: impact frame, then slow motion as the Architect flies back to his spot.
+- [ ] Osty goes back next to the Necrobinder at his normal size, with his shadow. Also check with no Osty alive, and in multiplayer.
+
+**Decisions I made**
+- The class/ID of the status is renamed too (`StrifeTodo2` → `Futile`): a save made in the middle of the Architect fight loses that status.
+- 4 damage numbers instead of 6, one per blow (the total is the same).
+- The old clap and the Architect reeling around are gone.
+- Osty's full size depends on the Architect (his fist = 70% of the Architect's height), not on Osty's current size.
+
+## 72. The Fool's and the Defect's Finish This (2026-12-12)
+
+Nothing to re-export for these two.
+
+Fool (beta only)
+- [ ] He fires one arrow, then two, then three: the base game's arrows, stuck all over the Architect's body (feathers in front, head coming out behind). They follow him as he moves.
+- [ ] The Architect reels back a little at each volley.
+- [ ] A giant golden arrow grows on his bow, goes through the Architect, and pins him to the right edge of the screen, up in the air (cracks behind him). He swings there for 1.5s, then falls back to his spot.
+
+Defect
+- [ ] After the orb pinball, it grabs the Architect by the throat: he's tilted back, hanging from its claw, feet trailing.
+- [ ] During the electrocution, the normal view alternates with an impact frame: white screen, only the Architect's black silhouette.
+- [ ] Everything's back to normal after it (health bars, allies, colors).
+
+**Decisions I made**
+- The Fool now does 7 hits instead of 11 (the total damage is the same).
+- The impact frames alternate every 0.2s: 2.5 flashes a second. Full-screen flashing faster than 3 a second is a risk for photosensitive players. To change it: `phase` in `Defect`, `StrifeFinaleAttacks.cs`.
+- Damage numbers are hidden during the impact frames too (only the silhouette shows), then come back.
+
+## 73. Finish This fixes (2026-12-12)
+
+Nothing to re-export.
+
+- [ ] (bug) Defect: during the electrocution's impact frames, the Architect's silhouette stays in the Defect's claw instead of showing at the top left of the screen.
+- [ ] Necrobinder: Osty's last punch makes the Architect slide across the floor back to his spot, leaning back, with dust below him (the slow motion covers the start of the slide).
+- [ ] Fool: when the giant arrow lets go, the Architect drops off the wall, lands, then slides back to his spot with the same dust.
+
+## 74. Finish This preloading (2026-12-12)
+
+Nothing to re-export.
+
+- [ ] Once the Architect's last bar is emptied (when Finish This is granted), the finale loads in the background: the other characters, every Finish This art, the effects and the music. No freeze then, and none when Finish This is played.
+- [ ] The log says `[Strife] Finale ready: X files, Y characters in Z ms`.
+- [ ] No character flickers on screen while it loads, and they're all there (in the right place, animated) in the finale.
+- [ ] Playing Finish This as soon as possible still works, and so does losing the fight or quitting during that phase, then starting again.

@@ -70,14 +70,16 @@ internal sealed class FinaleActor
     public static FinaleActor? Spawn(CharacterModel character, Node container, Vector2 at, Vector2 scale, Creature anchor)
     {
         NCreatureVisuals visuals;
-        try { visuals = character.CreateVisuals(); }
+        try { visuals = StrifeFinalePreload.Take(character) ?? character.CreateVisuals(); }
         catch (Exception e)
         {
             MainFile.Logger.Warn($"[Strife] Finale: no visuals for {character.Id.Entry}: {e.Message}");
             return null;
         }
         visuals.Name = $"Finale{character.Id.Entry}";
-        container.AddChild(visuals);
+        // Prepared ahead of time: it's in there already, and only has to be drawn in its turn
+        if (visuals.GetParent() == container) container.MoveChild(visuals, -1);
+        else container.AddChild(visuals);
         visuals.Bounds.MouseFilter = Control.MouseFilterEnum.Ignore;
         visuals.Scale = scale;
         visuals.GlobalPosition = at;

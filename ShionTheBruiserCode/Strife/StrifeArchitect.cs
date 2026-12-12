@@ -296,7 +296,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
         await PowerCmd.Apply<ArchitectsDesign>(context, Creature, 1m, Creature, null);
         await PowerCmd.Apply<AncientsPower>(context, Creature, 1m, Creature, null);
         await PowerCmd.Apply<FieldExperiment>(context, Creature, 1m, Creature, null);
-        await PowerCmd.Apply<StrifeTodo2>(context, Creature, 1m, Creature, null);
+        await PowerCmd.Apply<Futile>(context, Creature, 1m, Creature, null);
         await PowerCmd.Apply<MakeYourPoint>(context, Creature, 1m, Creature, null);
         var cardLimit = StartingCardLimit + CombatState.RunState.AscensionLevel * ImpatienceLimitPerAscension;
         await PowerCmd.Apply<GrowingImpatience>(context, Creature, cardLimit, Creature, null);
@@ -825,6 +825,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
         {
             await PowerCmd.Apply<StrifeTodo1>(context, player.Creature, 1m, Creature, null);
         }
+        StrifeFinalePreload.Start(CombatState.Players);
         StrifeMusic.Refresh();
     }
 

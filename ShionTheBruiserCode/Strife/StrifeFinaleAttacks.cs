@@ -59,12 +59,12 @@ internal static class StrifeFinaleAttacks
         Kind.Silent => 10,
         Kind.Defect => 1 + DefectOrbs().Count + DefectShockHits,
         Kind.Regent => 6,
-        Kind.Necrobinder => 6,
+        Kind.Necrobinder => 4,
         Kind.Shion => 16,
         Kind.Seels => 7,
         Kind.Slal => SlalForms().Count + 1,
         Kind.Fry => 10,
-        Kind.Fool => 11,
+        Kind.Fool => FoolVolleys.Sum(v => v.Length) + 1,
         Kind.Gunvolt => 12,
         _ => 5,
     };
@@ -73,9 +73,9 @@ internal static class StrifeFinaleAttacks
     {
         Kind.Ironclad => Ironclad(ctx, actor, hits),
         Kind.Silent => Silent(ctx, actor, actors, hits),
-        Kind.Defect => Defect(ctx, actor, hits),
+        Kind.Defect => Defect(ctx, actor, actors, hits),
         Kind.Regent => Regent(ctx, actor, hits),
-        Kind.Necrobinder => Necrobinder(ctx, actor, hits),
+        Kind.Necrobinder => Necrobinder(ctx, actor, actors, hits),
         Kind.Shion => Shion(ctx, actor, hits),
         Kind.Seels => Seels(ctx, actor, actors, hits),
         Kind.Slal => Slal(ctx, actor, hits),
@@ -195,8 +195,17 @@ internal static class StrifeFinaleAttacks
     /// <summary>The electrocution's hits (over its 2s).</summary>
     private const int DefectShockHits = 10;
 
-    /// <summary>How far into his attack animation the punch lands (a fraction of its length): where it's held.</summary>
-    private const float DefectPunchFrame = 0.4f;
+    // Measured on its "attack" animation (1.5s): the punch lands, and later its claw shows again, arm still out
+    private const float DefectPunchTime = 0.3f;
+    private const float DefectClawTime = 0.9f;
+
+    /// <summary>Its claw at that moment, from its feet (its visuals at scale 1).</summary>
+    private static readonly Vector2 DefectReach = new(189f, -193f);
+
+    /// <summary>The Architect's angle in its claw: hanging by the throat, feet trailing behind him.</summary>
+    private const float DefectGrabAngle = -0.87f;
+
+    private static readonly string[] ShockedBones = ["head", "body_upper", "cog", "cog4", "leg_lower_b", "foot1_b", "hand_f", "arm_lower_f"];
 
     private static readonly Color Electric = new(0.55f, 0.85f, 1f);
 
@@ -217,7 +226,7 @@ internal static class StrifeFinaleAttacks
         return orbs;
     }
 
-    private static async Task Defect(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
+    private static async Task Defect(FinaleContext ctx, FinaleActor actor, List<FinaleActor> actors, FinaleHits hits)
     {
         var kinds = DefectOrbs();
         var orbs = kinds.Select(k => RealOrb(k.Orb, actor.Center)).ToList();
@@ -230,6 +239,8 @@ internal static class StrifeFinaleAttacks
         var min = view.Position + new Vector2(size.X * 0.6f, size.Y * 1.05f);
         var max = new Vector2(view.End.X - size.X * 0.6f, Math.Max(min.Y, start.Y - size.Y * 0.3f));
         MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaTrackEntry? held = null;
+        ColorRect? white = null;
+        var z = actor.Visuals.ZIndex;
         try
         {
             // His orbs spread around him as he casts...
@@ -278,36 +289,87 @@ internal static class StrifeFinaleAttacks
             NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Short);
             Splash(start, new Color(0.6f, 0.6f, 0.65f), 1.3f, 40);
             await W(0.15f);
-            // The Defect rushes in, punches, and stays on the punch: 2s of electrocution
-            actor.MoveTo(ctx.InFrontOfArchitect(actor, 0.02f), 0.16f, Tween.TransitionType.Expo, Tween.EaseType.In);
+            // The Defect rushes in and grabs him by the throat: hanging from its claw, feet trailing, 2s of electrocution
+            var unit = Math.Abs(actor.Visuals.GetGlobalTransform().Scale.X);
+            var throat = BonePoint(architect, "neck") ?? ctx.ArchitectCenter;
+            actor.Visuals.ZIndex = z + 5;
+            actor.MoveTo(new Vector2(throat.X - DefectReach.X * unit, start.Y), 0.16f, Tween.TransitionType.Expo, Tween.EaseType.In);
             await W(0.16f);
-            held = await PunchAndHold(actor);
-            const int ticks = 20;
-            for (var t = 0; t < ticks; t++)
+            held = await ReachAndHold(actor);
+            SpineShadow(architect, false);
+            // Once, while it shows: its bones can't be trusted while it's hidden (impact frames), and it's frozen anyway
+            var claw = BonePoint(actor.Visuals, "middle_1r") ?? actor.Visuals.GlobalPosition + DefectReach * unit;
+            // Where he has to be (feet) for his throat to be in the claw, whatever his hurt animation does to it
+            void Grip(Vector2 tremble)
             {
-                var fist = new Vector2(actor.Bounds.End.X - actor.Bounds.Size.X * 0.15f, actor.Center.Y - actor.Bounds.Size.Y * 0.1f);
-                var target = ctx.ArchitectCenter + new Vector2((float)(ctx.Cosmetic.NextDouble() - 0.5) * size.X * 0.5f,
-                    (float)(ctx.Cosmetic.NextDouble() - 0.5) * size.Y * 0.6f);
-                Bolt(fist, target, Electric, ctx.Cosmetic);
-                Bolt(fist, target, Colors.White, ctx.Cosmetic, 2f);
-                if (t % 2 == 0) Hit(ctx, hits, "vfx/vfx_attack_lightning", big: t == ticks - 2);
-                else Flash(target, Electric, 120f, 0.1f);
-                if (architect != null)
-                {
-                    architect.GlobalPosition = start + new Vector2((float)(ctx.Cosmetic.NextDouble() - 0.5) * 16f, (float)(ctx.Cosmetic.NextDouble() - 0.5) * 8f);
-                    architect.Modulate = t % 2 == 0 ? new Color(0.6f, 0.85f, 1.6f) : Colors.White;
-                }
-                await W(0.1f);
+                if (architect == null || !GodotObject.IsInstanceValid(architect)) return;
+                var neck = BonePoint(architect, "neck") ?? architect.GlobalPosition + (throat - start).Rotated(architect.Rotation);
+                architect.GlobalPosition += claw - neck + tremble;
             }
+            if (architect != null) architect.Rotation = DefectGrabAngle;
+            RefreshSpine(architect);
+            Grip(Vector2.Zero);
+            // One shock per phase, every other one an impact frame: white screen, nothing but his black silhouette.
+            // (0.2s each: 2.5 flashes a second, kept under the 3 that are a risk for photosensitive players.)
+            const float phase = 0.2f;
+            const int ticks = 4;
+            for (var shock = 0; shock < DefectShockHits; shock++)
+            {
+                var impact = shock % 2 == 0;
+                if (impact)
+                {
+                    white = Screen(Colors.White, behindCreatures: true, fadeIn: 0f);
+                    Isolate(ctx, [], actors, BlackSilhouette);
+                }
+                ShowFront(!impact);
+                if (architect != null) architect.Modulate = Colors.White;
+                Hit(ctx, hits, "vfx/vfx_attack_lightning", big: shock == DefectShockHits - 1);
+                for (var t = 0; t < ticks; t++)
+                {
+                    Grip(new Vector2((float)(ctx.Cosmetic.NextDouble() - 0.5) * 16f, (float)(ctx.Cosmetic.NextDouble() - 0.5) * 8f));
+                    if (!impact)
+                    {
+                        var target = BonePoint(architect, ShockedBones[ctx.Cosmetic.Next(ShockedBones.Length)]) ?? ctx.ArchitectCenter;
+                        Bolt(claw, target, Electric, ctx.Cosmetic);
+                        Bolt(claw, target, Colors.White, ctx.Cosmetic, 2f);
+                        Flash(target, Electric, 120f, 0.1f);
+                        if (architect != null) architect.Modulate = t % 2 == 0 ? new Color(0.6f, 0.85f, 1.6f) : Colors.White;
+                    }
+                    await W(phase / ticks);
+                }
+                if (!impact) continue;
+                EndIsolate();
+                white?.QueueFree();
+                white = null;
+            }
+            // Let go: he drops back on his feet
+            if (held != null) held.SetTimeScale(1f);
+            held = null;
             if (architect != null)
             {
-                architect.GlobalPosition = start;
                 architect.Modulate = Colors.White;
+                var drop = architect.CreateTween().SetParallel();
+                drop.TweenProperty(architect, "global_position", start, 0.25f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+                drop.TweenProperty(architect, "rotation", 0f, 0.25f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
             }
+            await W(0.25f);
+            NGame.Instance?.ScreenShake(ShakeStrength.Medium, ShakeDuration.Short);
+            Splash(start, new Color(0.6f, 0.6f, 0.65f), 1.1f, 30);
         }
         finally
         {
             foreach (var orb in orbs) FadeOutAndFree(orb, 0.2f);
+            EndIsolate();
+            if (white != null && GodotObject.IsInstanceValid(white)) white.QueueFree();
+            ShowFront(true);
+            if (actor.IsValid) actor.Visuals.ZIndex = z;
+            if (architect != null && GodotObject.IsInstanceValid(architect))
+            {
+                architect.Modulate = Colors.White;
+                architect.Rotation = 0f;
+                architect.GlobalPosition = start;
+                SpineShadow(architect, true);
+            }
             held?.SetTimeScale(1f);
         }
         await W(0.25f);
@@ -340,10 +402,11 @@ internal static class StrifeFinaleAttacks
     }
 
     /// <summary>
-    /// His attack animation, frozen on the punch (<see cref="DefectPunchFrame"/>) until the returned entry's speed is put
-    /// back. Without Spine: the plain attack, and null.
+    /// The Defect's attack animation: the punch (<see cref="DefectPunchTime"/>), then frozen with its arm still out and its
+    /// claw showing (<see cref="DefectClawTime"/>), until the returned entry's speed is put back. Without Spine: the plain
+    /// attack, and null.
     /// </summary>
-    private static async Task<MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaTrackEntry?> PunchAndHold(FinaleActor actor)
+    private static async Task<MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaTrackEntry?> ReachAndHold(FinaleActor actor)
     {
         if (!actor.IsValid || actor.Visuals.SpineBody is not { } spine || !spine.HasAnimation("attack"))
         {
@@ -355,9 +418,25 @@ internal static class StrifeFinaleAttacks
         state.SetAnimation("attack", false);
         state.AddAnimation("idle_loop");
         if (state.GetCurrent(0) is not { } entry) return null;
-        await W(entry.GetAnimationDuration() * DefectPunchFrame);
+        await W(DefectPunchTime);
+        entry.SetTrackTime(DefectClawTime);
         entry.SetTimeScale(0f);
+        RefreshSpine(actor.Visuals);
         return entry;
+    }
+
+    /// <summary>Where one of a creature's Spine bones is right now (global). Null without it.</summary>
+    private static Vector2? BonePoint(NCreatureVisuals? visuals, string bone)
+    {
+        if (visuals == null || !GodotObject.IsInstanceValid(visuals)) return null;
+        try { return visuals.SpineBody?.GetGlobalBoneTransform(bone)?.Origin; }
+        catch (Exception) { return null; }
+    }
+
+    /// <summary>Shows or hides everything drawn in front of the creatures (damage numbers, sparks, bolts).</summary>
+    private static void ShowFront(bool shown)
+    {
+        if (NCombatRoom.Instance?.CombatVfxContainer is { } front && GodotObject.IsInstanceValid(front)) front.Visible = shown;
     }
 
     /// <summary>A jagged lightning bolt between two points, flickering out at once.</summary>
@@ -432,16 +511,32 @@ internal static class StrifeFinaleAttacks
         await W(0.5f);
     }
 
-    // ── Necrobinder: one slow cast as Osty grows 5×; he bashes the Architect flatter and flatter into the ground, then
-    // lands in front of him and claps: he reels right, then left, and bumbles back to his spot ──
+    // ── Necrobinder: one long, slow cast as Osty powers up. He appears behind the Architect, turned on his side so his slam
+    // lands on him: all the way to the left; then the same from the left: to the center; from above: squished flat. The
+    // Architect grows back just in time for a last fist, with a run-up ──
 
-    /// <summary>How long her one slowed-down cast lasts (Osty grows over all of it).</summary>
-    private const float NecroCastTime = 2f;
+    /// <summary>How long her one slowed-down cast lasts (Osty powers up over all of it).</summary>
+    private const float NecroCastTime = 3f;
 
-    /// <summary>The Architect's height after each of Osty's bashes (a fraction of his own): down to barely flat.</summary>
-    private static readonly float[] NecroSquash = [0.75f, 0.52f, 0.32f, 0.16f, 0.06f];
+    /// <summary>Osty's fist, across, once powered up: this much of the Architect's height.</summary>
+    private const float OstyFistSize = 0.7f;
 
-    private static async Task Necrobinder(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
+    /// <summary>The Architect's height once squished (a fraction of his own).</summary>
+    private const float NecroSquash = 0.06f;
+
+    private static readonly Color OstyBlue = new(0.3f, 0.7f, 1f);
+
+    // Measured on his "attack" animation (1s: he leaps, clenches, slams, opens up again), for his visuals at scale 1, not
+    // turned: the middle of the fist's underside, i.e. what lands on the ground (or on the Architect).
+    private const float OstyClenchedTime = 0.28f;
+    private const float OstySlamTime = 1f / 3f;
+    private const float OstyLandedTime = 0.3667f;
+    private static readonly Vector2 OstyFistUp = new(100f, -226f);
+    private static readonly Vector2 OstyFistDown = new(102f, 8f);
+    private const float OstyFistWidth = 111f;
+    private const float OstyFistLength = 143f;
+
+    private static async Task Necrobinder(FinaleContext ctx, FinaleActor actor, List<FinaleActor> actors, FinaleHits hits)
     {
         var (osty, spawned) = OstyVisuals(actor);
         if (osty == null)
@@ -449,116 +544,384 @@ internal static class StrifeFinaleAttacks
             await Generic(ctx, actor, hits);
             return;
         }
-        var home = osty.GlobalPosition;
         var scale = osty.Scale;
+        var rotation = osty.Rotation;
+        var modulate = osty.Modulate;
+        var z = osty.ZIndex;
         if (spawned)
         {
             osty.GlobalPosition = actor.Home + new Vector2(actor.Bounds.Size.X * 0.7f, 0f);
-            home = osty.GlobalPosition;
-            osty.Modulate = new Color(1f, 1f, 1f, 0f);
+            osty.Modulate = new Color(modulate, 0f);
             osty.CreateTween().TweenProperty(osty, "modulate:a", 1f, 0.2f);
         }
+        var home = osty.Position;
         var architect = ArchitectVisuals(ctx);
         var architectScale = architect?.Scale ?? Vector2.One;
         var start = architect?.GlobalPosition ?? ctx.ArchitectFeet;
-        var size = ctx.ArchitectBounds.Size;
         var view = ctx.Viewport;
+        var bounds = ctx.ArchitectBounds;
+        var size = bounds.Size;
+        // The middle of his body (his bounds also hold his spear and his cape), and how far it is from his feet
+        var body = bounds.Position + new Vector2(size.X * 0.62f, size.Y * 0.52f);
+        var offset = body - start;
+        // Osty's full size, whatever size he is now (he grows with his HP), in his own scale and on screen
+        var unit = (osty.GetParent() as CanvasItem)?.GetGlobalTransform().Scale.X ?? 1f;
+        if (unit <= 0.001f) unit = 1f;
+        var big = Math.Max(size.Y * OstyFistSize / (OstyFistWidth * unit), scale.Y * 1.5f);
+        var fist = OstyFistLength * big * unit;
         MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaTrackEntry? cast = null;
         try
         {
-            // Her cast, once and slowly, as he grows
+            // Her cast, once and slowly, as he powers up: bigger and bigger, drawing in more and more energy
             cast = SlowCast(actor, NecroCastTime);
-            osty.CreateTween().TweenProperty(osty, "scale", scale * 5f, NecroCastTime).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-            for (var t = 0f; t < NecroCastTime; t += 0.4f)
+            osty.CreateTween().TweenProperty(osty, "scale", new Vector2(big, big), NecroCastTime).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+            const int pulses = 10;
+            for (var i = 0; i < pulses; i++)
             {
-                NGame.Instance?.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short);
-                await W(0.4f);
+                var center = osty.GlobalPosition + new Vector2(-15f, -109f) * osty.Scale.Y * unit;
+                var power = (i + 1) / (float)pulses;
+                SpeedBurst(center, OstyBlue);
+                Flash(center, new Color(OstyBlue, 0.3f + 0.4f * power), 300f + 500f * power, 0.35f);
+                NGame.Instance?.ScreenShake(i < pulses * 0.7f ? ShakeStrength.Weak : ShakeStrength.Medium, ShakeDuration.Short);
+                await W(NecroCastTime / pulses);
             }
-            await W(0.2f);
-            // Up over the Architect
-            var above = new Vector2(ctx.ArchitectCenter.X, ctx.ArchitectBounds.Position.Y - 40f);
-            osty.CreateTween().TweenProperty(osty, "global_position", above, 0.45f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-            await W(0.5f);
-            // Bash after bash, each one driving him further into the ground
-            for (var i = 0; i < NecroSquash.Length; i++)
-            {
-                var squash = NecroSquash[i];
-                var top = start.Y - size.Y * squash;
-                SpineAnim(osty, "attack");
-                var slam = osty.CreateTween();
-                slam.TweenProperty(osty, "global_position", new Vector2(above.X, top), 0.1f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-                slam.TweenInterval(0.12f);
-                slam.TweenProperty(osty, "global_position", above, 0.18f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-                await W(0.1f);
-                if (architect != null)
-                {
-                    // Crushed a bit past it on impact, settling at his new, flatter height (and wider for it)
-                    var flat = new Vector2(architectScale.X * (1f + (1f - squash) * 0.6f), architectScale.Y * squash);
-                    var crush = architect.CreateTween();
-                    crush.TweenProperty(architect, "scale", new Vector2(flat.X * 1.08f, flat.Y * 0.8f), 0.04f);
-                    crush.TweenProperty(architect, "scale", flat, 0.12f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-                }
-                NGame.Instance?.ScreenShake(i == NecroSquash.Length - 1 ? ShakeStrength.Strong : ShakeStrength.Medium, ShakeDuration.Short);
-                Splash(new Vector2(start.X, top), new Color(0.6f, 0.6f, 0.65f), 1f + i * 0.15f, 30);
-                Hit(ctx, hits, "vfx/vfx_heavy_blunt");
-                await W(0.32f);
-            }
-            // Osty lands in front of him, back down to a more sensible size...
-            var front = new Vector2(ctx.ArchitectBounds.Position.X - size.X * 0.15f, start.Y);
-            var land = osty.CreateTween().SetParallel();
-            land.TweenProperty(osty, "global_position", front, 0.3f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-            land.TweenProperty(osty, "scale", scale * 2.2f, 0.3f);
+            await OstyVanish(osty);
+            osty.ZIndex = z + 5;
+            SpineShadow(osty, false);
+
+            // Behind the Architect, turned so the ground he slams is the Architect: all the way to the left
+            PlaceOsty(osty, OstyFistDown, body + new Vector2(size.X * 0.1f, 0f), big, unit, Mathf.Pi / 2f, false);
+            SpineAnim(osty, "idle_loop");
+            OstyAppear(osty, body + new Vector2(fist * 0.6f, -fist * 0.65f));
             await W(0.3f);
-            NGame.Instance?.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short);
-            await W(0.25f);
-            // ...and claps, right in his face
-            SpineAnim(osty, "attack");
-            await W(0.12f);
-            var clap = new Vector2(start.X - size.X * 0.2f, start.Y - size.Y * 0.1f);
-            Flash(clap, Colors.White, 420f, 0.3f);
-            Splash(clap, Colors.White, 1.8f, 50);
-            NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Short);
+            OstyAttack(osty);
+            await W(OstySlamTime);
+            OstyImpact(ctx, hits, body, new Vector2(-1f, 0f));
+            // Room is left between him and the edge for Osty to be seen there
+            var left = new Vector2(Math.Min(view.Position.X + size.X * 0.2f + fist * 0.75f, view.GetCenter().X - size.X * 0.3f), body.Y);
+            Knock(architect, offset, left, -0.45f, 0.45f);
+            await W(0.2f);
+            await OstyVanish(osty);
+
+            // Mirrored, on the left: to the center
+            PlaceOsty(osty, OstyFistDown, left - new Vector2(size.X * 0.1f, 0f), big, unit, -Mathf.Pi / 2f, true);
+            SpineAnim(osty, "idle_loop");
+            OstyAppear(osty, left + new Vector2(-fist * 0.6f, -fist * 0.65f));
+            await W(0.1f);
+            OstyAttack(osty);
+            await W(OstySlamTime);
+            OstyImpact(ctx, hits, left, new Vector2(1f, 0f));
+            var middle = new Vector2(view.GetCenter().X, body.Y);
+            Knock(architect, offset, middle, 0.35f, 0.4f);
+            await W(0.2f);
+            await OstyVanish(osty);
+            await W(0.1f);
+
+            // From above, fist already clenched: squished into the ground
+            Knock(architect, offset, middle, 0f, 0.15f);
+            var ground = new Vector2(middle.X, start.Y);
+            var above = new Vector2(middle.X, Math.Min(view.Position.Y + fist * 0.75f, bounds.Position.Y));
+            PlaceOsty(osty, OstyFistUp, above, big, unit, 0f, false);
+            var entry = OstyAttack(osty, clenched: true);
+            OstyAppear(osty, above - new Vector2(0f, fist * 0.5f));
+            await W(0.35f);
+            const float drop = 0.14f;
+            osty.CreateTween().TweenProperty(osty, "global_position", osty.GlobalPosition + ground - above, drop)
+                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+            await W(drop * 0.7f);
+            // The fist is at his head: he goes down with it
+            var flat = new Vector2(architectScale.X * 1.6f, architectScale.Y * NecroSquash);
+            architect?.CreateTween().TweenProperty(architect, "scale", flat, drop * 0.3f);
+            await W(drop * 0.3f);
+            PlaceOsty(osty, OstyFistDown, ground, big, unit, 0f, false);
+            OstyLand(osty, entry);
+            SfxCmd.Play(Osty.ostyAttackSfx);
+            Flash(ground, Colors.White, 500f, 0.25f);
+            Splash(ground, new Color(0.6f, 0.6f, 0.65f), 2f, 60);
             Hit(ctx, hits, "vfx/vfx_heavy_blunt", big: true);
-            // Osty heads home as the Architect pops back up and reels: right, then left, then bumbling back
-            var back = osty.CreateTween().SetParallel();
-            back.TweenProperty(osty, "global_position", home, 0.5f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-            back.TweenProperty(osty, "scale", scale, 0.5f);
-            if (architect != null)
-            {
-                var right = new Vector2(Math.Min(start.X + size.X * 0.9f, view.End.X - size.X * 0.5f), start.Y);
-                var left = new Vector2(Math.Max(start.X - size.X * 0.55f, view.Position.X + size.X * 0.5f), start.Y);
-                architect.CreateTween().TweenProperty(architect, "scale", architectScale, 0.35f).SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
-                var reel = architect.CreateTween();
-                reel.TweenProperty(architect, "global_position", right, 0.4f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-                reel.Parallel().TweenProperty(architect, "rotation", 0.3f, 0.4f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
-                reel.TweenProperty(architect, "global_position", left, 0.55f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-                reel.Parallel().TweenProperty(architect, "rotation", -0.25f, 0.55f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-                // Bumbling back: little wobbly steps, swaying less and less
-                var sways = new[] { 0.15f, -0.1f, 0.06f, 0f };
-                for (var i = 0; i < sways.Length; i++)
-                {
-                    var step = left.Lerp(start, (i + 1) / (float)sways.Length) + new Vector2(0f, i < sways.Length - 1 ? -6f : 0f);
-                    reel.TweenProperty(architect, "global_position", step, 0.2f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-                    reel.Parallel().TweenProperty(architect, "rotation", sways[i], 0.2f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-                }
-            }
-            await W(0.4f + 0.55f + 0.8f + 0.1f);
+            await W(0.3f);
+            await OstyVanish(osty);
+            // Flat as a pancake, for a moment
+            await W(0.35f);
+
+            // On his left, fist clenched; he backs up for momentum as the Architect grows back...
+            var contact = middle - new Vector2(size.X * 0.1f, 0f);
+            var near = contact - new Vector2(size.X * 0.25f, 0f);
+            var far = near - new Vector2(Math.Max(0f, Math.Min(fist * 0.9f, near.X - view.Position.X - fist * 0.4f)), 0f);
+            PlaceOsty(osty, OstyFistUp, near, big, unit, -Mathf.Pi / 2f, true);
+            entry = OstyAttack(osty, clenched: true);
+            OstyAppear(osty, near - new Vector2(fist * 0.5f, 0f));
+            await W(0.25f);
+            const float windUp = 0.55f;
+            osty.CreateTween().TweenProperty(osty, "global_position", osty.GlobalPosition + far - near, windUp)
+                .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            await W(windUp - 0.4f);
+            architect?.CreateTween().TweenProperty(architect, "scale", architectScale, 0.45f).SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
+            await W(0.4f);
+            // ...and smashes into him the moment he's whole again
+            const float rush = 0.1f;
+            osty.CreateTween().TweenProperty(osty, "global_position", osty.GlobalPosition + contact - far, rush)
+                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+            await W(rush);
+            PlaceOsty(osty, OstyFistDown, contact, big, unit, -Mathf.Pi / 2f, true);
+            OstyLand(osty, entry);
+            if (architect != null) architect.Scale = architectScale;
+            SfxCmd.Play(Osty.ostyAttackSfx);
+            Splash(middle, OstyBlue, 2.4f, 70);
+            Hit(ctx, hits, "vfx/vfx_heavy_blunt", big: true);
+            ImpactFrame(actors, spawned ? osty : null);
+            // He slides all the way back to his spot, kicking up dust; the slow motion covers the first part
+            const float slide = 1.1f;
+            Slide(architect, start, slide);
+            await SlowMo(1.1f, 0.15f);
+            await W(0.3f);
+            await OstyVanish(osty);
+            await W(slide - 1.1f * 0.15f - 0.3f - 0.12f);
+            StandUp(architect, start);
+            await W(0.25f);
         }
         finally
         {
-            cast?.SetTimeScale(1f);
+            try { cast?.SetTimeScale(1f); }
+            catch (Exception) { /* already over */ }
             if (architect != null && GodotObject.IsInstanceValid(architect))
             {
                 architect.Scale = architectScale;
                 architect.Rotation = 0f;
                 architect.GlobalPosition = start;
+                SpineShadow(architect, true);
+            }
+            if (GodotObject.IsInstanceValid(osty))
+            {
+                if (spawned)
+                {
+                    osty.QueueFree();
+                }
+                else
+                {
+                    // Back at her side, as he was
+                    osty.Rotation = rotation;
+                    osty.Scale = scale;
+                    osty.Position = home;
+                    osty.ZIndex = z;
+                    SpineShadow(osty, true);
+                    SpineAnim(osty, "idle_loop");
+                    osty.Modulate = new Color(modulate, 0f);
+                    osty.CreateTween().TweenProperty(osty, "modulate:a", modulate.A, 0.2f);
+                }
             }
         }
-        if (spawned)
+        await W(0.2f);
+    }
+
+    /// <summary>
+    /// Turns Osty and puts him where his fist (<paramref name="fist"/>, see <see cref="OstyFistUp"/>) is at
+    /// <paramref name="at"/>. He slams downwards: turned by +90° he slams to the left, by -90° to the right.
+    /// </summary>
+    private static void PlaceOsty(NCreatureVisuals osty, Vector2 fist, Vector2 at, float scale, float unit, float rotation, bool mirrored)
+    {
+        if (!GodotObject.IsInstanceValid(osty)) return;
+        osty.Rotation = rotation;
+        osty.Scale = new Vector2(mirrored ? -scale : scale, scale);
+        osty.GlobalPosition = at - (new Vector2(mirrored ? -fist.X : fist.X, fist.Y) * scale * unit).Rotated(rotation);
+    }
+
+    /// <summary>
+    /// His attack animation from the start; or <paramref name="clenched"/>: held on the raised fist, until
+    /// <see cref="OstyLand"/>. Null without Spine.
+    /// </summary>
+    private static MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaTrackEntry? OstyAttack(NCreatureVisuals osty, bool clenched = false)
+    {
+        if (!GodotObject.IsInstanceValid(osty)) return null;
+        if (osty.SpineBody is not { } spine || !spine.HasAnimation("attack"))
         {
-            FadeOutAndFree(osty, 0.2f);
-            await W(0.2f);
+            SpineAnim(osty, "attack");
+            return null;
         }
+        var state = spine.GetAnimationState();
+        state.SetAnimation("attack", false);
+        state.AddAnimation("idle_loop");
+        if (state.GetCurrent(0) is not { } entry) return null;
+        entry.SetMixDuration(0f);
+        if (clenched)
+        {
+            entry.SetTrackTime(OstyClenchedTime);
+            entry.SetTimeScale(0f);
+        }
+        RefreshSpine(osty);
+        return entry;
+    }
+
+    /// <summary>The held fist has landed: the animation goes on from there (its shockwave first).</summary>
+    private static void OstyLand(NCreatureVisuals osty, MegaCrit.Sts2.Core.Bindings.MegaSpine.MegaTrackEntry? entry)
+    {
+        if (entry == null) return;
+        entry.SetTrackTime(OstyLandedTime);
+        entry.SetTimeScale(1f);
+        RefreshSpine(osty);
+    }
+
+    /// <summary>Poses the skeleton right now, so a new pose and a new position show on the same frame.</summary>
+    private static void RefreshSpine(NCreatureVisuals? visuals)
+    {
+        if (visuals?.SpineBody?.BoundObject is { } sprite && sprite.HasMethod("update_skeleton")) sprite.Call("update_skeleton", 0f);
+    }
+
+    /// <summary>Osty's or the Architect's shadow on the ground, part of their skeleton: hidden while they're turned or in the air.</summary>
+    private static void SpineShadow(NCreatureVisuals? visuals, bool shown)
+    {
+        try
+        {
+            if (visuals != null && GodotObject.IsInstanceValid(visuals) && visuals.SpineBody?.GetSkeleton()?.BoundObject is { } skeleton && skeleton.HasMethod("set_attachment"))
+            {
+                skeleton.Call("set_attachment", "shadow", shown ? "shadow" : "");
+            }
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Warn($"[Strife] Finale: shadow: {e.Message}");
+        }
+    }
+
+    private static async Task OstyVanish(NCreatureVisuals osty)
+    {
+        if (GodotObject.IsInstanceValid(osty)) osty.CreateTween().TweenProperty(osty, "modulate:a", 0f, 0.1f);
+        await W(0.12f);
+    }
+
+    private static void OstyAppear(NCreatureVisuals osty, Vector2 center)
+    {
+        if (GodotObject.IsInstanceValid(osty)) osty.CreateTween().TweenProperty(osty, "modulate:a", 1f, 0.06f);
+        SpeedBurst(center, OstyBlue);
+        Flash(center, OstyBlue, 450f, 0.25f);
+    }
+
+    /// <summary>One of his slams on the Architect's side, sending him <paramref name="towards"/>.</summary>
+    private static void OstyImpact(FinaleContext ctx, FinaleHits hits, Vector2 body, Vector2 towards)
+    {
+        SfxCmd.Play(Osty.ostyAttackSfx);
+        var at = body - towards * ctx.ArchitectBounds.Size.X * 0.1f;
+        Flash(at, Colors.White, 420f, 0.25f);
+        Splash(at, OstyBlue, 1.8f, 50);
+        Hit(ctx, hits, "vfx/vfx_heavy_blunt", big: true);
+    }
+
+    /// <summary>
+    /// The Architect sent flying until the middle of his body is at <paramref name="to"/>, turned by
+    /// <paramref name="rotation"/> around it (<paramref name="offset"/>: from his feet to it, upright).
+    /// </summary>
+    private static void Knock(Node2D? architect, Vector2 offset, Vector2 to, float rotation, float time)
+    {
+        if (architect == null || !GodotObject.IsInstanceValid(architect)) return;
+        var turned = architect.Rotation;
+        var from = architect.GlobalPosition + offset.Rotated(turned);
+        architect.CreateTween().TweenMethod(Callable.From<float>(t =>
+        {
+            if (!GodotObject.IsInstanceValid(architect)) return;
+            var angle = Mathf.Lerp(turned, rotation, t);
+            architect.Rotation = angle;
+            architect.GlobalPosition = from.Lerp(to, t) - offset.Rotated(angle);
+        }), 0f, 1f, time).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+    }
+
+    private static readonly Color SlideDust = new(0.62f, 0.57f, 0.52f);
+
+    /// <summary>He hovers a bit above his feet's spot: how much lower he is while he slides (his visuals at scale 1).</summary>
+    private const float SlideDrop = 45f;
+
+    /// <summary>
+    /// The Architect sliding across the floor from where he is to <paramref name="to"/> (his feet), slower and slower, thrown
+    /// back by the blow and straightening up, with dust trailing below him. <see cref="StandUp"/> ends it.
+    /// </summary>
+    private static void Slide(NCreatureVisuals? architect, Vector2 to, float time)
+    {
+        if (architect == null || !GodotObject.IsInstanceValid(architect)) return;
+        var from = architect.GlobalPosition;
+        var turned = architect.Rotation;
+        var unit = Math.Abs(architect.GetGlobalTransform().Scale.X);
+        var way = to.X < from.X ? -1f : 1f;
+        var drop = SlideDrop * unit;
+        SpineShadow(architect, false);
+        var dust = Dust(from, way, unit);
+        architect.CreateTween().TweenMethod(Callable.From<float>(t =>
+        {
+            if (!GodotObject.IsInstanceValid(architect)) return;
+            var down = Math.Min(1f, t * 10f);
+            var x = Mathf.Lerp(from.X, to.X, 1f - (1f - t) * (1f - t));
+            architect.Rotation = Mathf.Lerp(turned, way * 0.4f * (1f - t), down);
+            architect.GlobalPosition = new Vector2(x, Mathf.Lerp(from.Y, to.Y + drop, down));
+            if (dust == null || !GodotObject.IsInstanceValid(dust)) return;
+            dust.GlobalPosition = new Vector2(x, to.Y);
+            // Less and less as he slows down
+            dust.InitialVelocityMax = (60f + 260f * (1f - t)) * unit;
+            if (t > 0.85f) dust.Emitting = false;
+        }), 0f, 1f, time);
+        if (dust == null) return;
+        var timer = dust.GetTree().CreateTimer(time + dust.Lifetime + 0.2);
+        timer.Timeout += () => { if (GodotObject.IsInstanceValid(dust)) dust.QueueFree(); };
+    }
+
+    /// <summary>After a <see cref="Slide"/>: hovering at his spot again, with his shadow.</summary>
+    private static void StandUp(NCreatureVisuals? architect, Vector2 at)
+    {
+        if (architect == null || !GodotObject.IsInstanceValid(architect)) return;
+        SpineShadow(architect, true);
+        var tween = architect.CreateTween().SetParallel();
+        tween.TweenProperty(architect, "global_position", at, 0.2f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(architect, "rotation", 0f, 0.2f);
+    }
+
+    /// <summary>Clouds of dust puffing up from the floor, left behind as their source moves <paramref name="way"/> (1: right).</summary>
+    private static CpuParticles2D? Dust(Vector2 at, float way, float unit)
+    {
+        if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return null;
+        var grow = new Curve();
+        grow.AddPoint(new Vector2(0f, 0.35f));
+        grow.AddPoint(new Vector2(1f, 1f));
+        var dust = new CpuParticles2D
+        {
+            Texture = FinaleFx.Glow,
+            LocalCoords = false,
+            Amount = 70,
+            Lifetime = 0.8,
+            EmissionShape = CpuParticles2D.EmissionShapeEnum.Rectangle,
+            EmissionRectExtents = new Vector2(70f, 6f) * unit,
+            // Up and back, against his slide
+            Direction = new Vector2(-way, -0.7f),
+            Spread = 35f,
+            Gravity = new Vector2(0f, -60f),
+            InitialVelocityMin = 40f * unit,
+            InitialVelocityMax = 320f * unit,
+            DampingMin = 120f,
+            DampingMax = 220f,
+            ScaleAmountMin = 0.5f * unit,
+            ScaleAmountMax = 1.3f * unit,
+            ScaleAmountCurve = grow,
+            Color = SlideDust,
+            ColorRamp = new Gradient { Offsets = [0f, 0.25f, 1f], Colors = [new Color(1f, 1f, 1f, 0.75f), new Color(1f, 1f, 1f, 0.5f), new Color(1f, 1f, 1f, 0f)] },
+        };
+        container.AddChild(dust);
+        dust.GlobalPosition = at;
+        return dust;
+    }
+
+    /// <summary>
+    /// Energy Bomb's impact frame, with the finale's extra bodies in it too (it only knows the room's creatures):
+    /// the spawned actors, and <paramref name="extra"/>.
+    /// </summary>
+    private static void ImpactFrame(IEnumerable<FinaleActor> actors, NCreatureVisuals? extra)
+    {
+        var bodies = actors.Where(a => a.Spawned && a.IsValid).Select(a => a.Visuals).Append(extra)
+            .Select(v => v != null && GodotObject.IsInstanceValid(v) ? v.SpineBody?.BoundObject : null).OfType<Node>().ToList();
+        foreach (var node in bodies) node.Call("set_normal_material", CreatureLook.Silhouette);
+        ShionVfx.PlayImpactFrame();
+        if (bodies.Count == 0) return;
+        // As long as the impact frame itself: real time, slow motion or not
+        var timer = bodies[0].GetTree().CreateTimer(ShionVfx.ImpactFrameTime, processAlways: true, processInPhysics: false, ignoreTimeScale: true);
+        timer.Timeout += () =>
+        {
+            foreach (var node in bodies.Where(GodotObject.IsInstanceValid)) node.Call("set_normal_material", new Variant());
+        };
     }
 
     /// <summary>
@@ -823,11 +1186,7 @@ internal static class StrifeFinaleAttacks
     {
         try
         {
-            return ModelDb.CardPool<SlalTheEndlessCardPool>().AllCards
-                .Where(SlalMechanicsHelper.IsFormPower)
-                .Select(c => SlalFormShiftSingleton.FindFormPower(c)?.BigIcon)
-                .OfType<Texture2D>()
-                .ToList();
+            return SlalFormIcons().Select(icon => icon()).OfType<Texture2D>().ToList();
         }
         catch (Exception e)
         {
@@ -835,6 +1194,12 @@ internal static class StrifeFinaleAttacks
             return [];
         }
     }
+
+    /// <summary>Each Form's big icon, loaded when called.</summary>
+    internal static IEnumerable<Func<Texture2D?>> SlalFormIcons() =>
+        ModelDb.CardPool<SlalTheEndlessCardPool>().AllCards
+            .Where(SlalMechanicsHelper.IsFormPower)
+            .Select(c => (Func<Texture2D?>)(() => SlalFormShiftSingleton.FindFormPower(c)?.BigIcon));
 
     private static async Task PaperSpin(FinaleActor actor, int turns, float time)
     {
@@ -1147,64 +1512,274 @@ internal static class StrifeFinaleAttacks
         return tears;
     }
 
-    // ── Fool: 10 arrows stuck in him; the last one grows 10×, golden and bathed in light ──
+    // ── Fool: one arrow, then two, then three (the game's own, the ones it leaves stuck in enemies), all over the
+    // Architect's body, each volley making him reel back; then a giant golden one that carries him off and pins him to the
+    // wall, up in the air, for a moment ──
+
+    /// <summary>
+    /// Where the arrows of each volley hit: on his body, not just in his bounds (mostly spear and empty air): this far from
+    /// one of his bones to another. They stay there as he moves.
+    /// </summary>
+    private static readonly (string From, string To, float At)[][] FoolVolleys =
+    [
+        [("body_upper", "neck", 0.3f)],
+        [("cog4", "foot_f1", 0.5f), ("arm_upper_f", "arm_lower_f", 0.6f)],
+        [("face", "face", 0f), ("foot2_b", "foot2_b", 0f), ("sleeve_f2", "sleeve_f2", 0f)],
+    ];
+
+    /// <summary>How long he stays pinned to the wall.</summary>
+    private const float FoolPinTime = 1.5f;
+
+    // The base game's arrow, in two halves: the tail sticks out in front of the body, the head comes out behind it (beta only,
+    // like the Fool). Same picture size; this is the point where it goes in, and how much the drawing slopes down.
+    internal const string FoolArrowFront = "res://images/vfx/arrow_fg.png";
+    internal const string FoolArrowBack = "res://images/vfx/arrow_bg.png";
+    private static readonly Vector2 FoolArrowEntry = new(237f, 83f);
+    private static readonly Vector2 FoolArrowSize = new(501f, 182f);
+    private const float FoolArrowSlope = 0.19f;
+    private const float FoolArrowScale = 0.5f;
+    private const float FoolGiantScale = 3f;
+    private const float FoolArrowFlight = 0.12f;
+    private const string FoolShotSfx = "event:/sfx/characters/fool/fool_shot";
+
     private static async Task Fool(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
     {
         var arrows = new List<Node2D>();
+        var architect = ArchitectVisuals(ctx);
+        var start = architect?.GlobalPosition ?? ctx.ArchitectFeet;
+        var view = ctx.Viewport;
+        var size = ctx.ArchitectBounds.Size;
+        Vector2 Heart() => BodyPoint(ctx, "body_upper", "neck", 0f);
+        // From his feet to his heart, upright: what he turns around
+        var offset = Heart() - start;
+        // Reeling or pinned, his heart stays this far inside the screen
+        var wallX = Math.Max(start.X + offset.X, view.End.X - size.X * 0.3f);
         try
         {
-            for (var i = 0; i < 10; i++)
+            // One, two, three: further back each time
+            for (var v = 0; v < FoolVolleys.Length; v++)
             {
+                var volley = FoolVolleys[v];
                 actor.Anim("Attack");
-                var at = ctx.ArchitectCenter + new Vector2(
-                    (float)(ctx.Cosmetic.NextDouble() - 0.5) * ctx.ArchitectBounds.Size.X * 0.6f,
-                    (float)(ctx.Cosmetic.NextDouble() - 0.5) * ctx.ArchitectBounds.Size.Y * 0.6f);
-                if (Arrow(actor.Center, at, new Color(0.85f, 0.75f, 0.6f), 1f) is { } arrow) arrows.Add(arrow);
-                await W(0.12f);
-                Hit(ctx, hits, "vfx/vfx_attack_slash");
+                var back = new Vector2(Math.Min(start.X + offset.X + size.X * 0.09f * (v + 1) * (v + 2) / 2f, wallX), start.Y + offset.Y);
+                await Task.WhenAll(volley.Select((target, i) => FoolShot(ctx, actor, hits, target, i * 0.05f, arrows)));
+                Knock(architect, offset, back, 0.1f + 0.06f * v, 0.16f);
+                await W(0.2f);
+                // He finds his balance again before the next ones
+                Knock(architect, offset, back, 0f, 0.2f);
+                await W(0.25f);
             }
-            await W(0.3f);
-            actor.Anim("Attack");
+
+            // The giant one: it grows on his bow, gathering light...
             var gold = new Color(1f, 0.85f, 0.3f);
-            var light = Orb(ctx.ArchitectCenter, new Color(1f, 0.9f, 0.5f, 0.7f), 60f);
+            var bow = actor.Center + new Vector2(actor.Bounds.Size.X * 0.4f, 0f);
+            var angle = (Heart() - bow).Angle() - FoolArrowSlope;
+            var unit = ArchitectScale(ctx);
+            var giant = WholeArrow(bow, angle, FoolArrowScale * unit * 0.6f, arrows, GoldenArrow);
+            var light = Orb(bow, new Color(1f, 0.9f, 0.5f, 0.7f), 60f);
             if (light != null)
             {
                 arrows.Add(light);
-                light.CreateTween().TweenProperty(light, "scale", light.Scale * 12f, 0.8f);
+                light.CreateTween().TweenProperty(light, "scale", light.Scale * 9f, 0.7f);
             }
-            if (Arrow(actor.Center, ctx.ArchitectCenter, gold, 1f) is { } last)
+            giant?.CreateTween().TweenProperty(giant, "scale", Vector2.One * (FoolGiantScale * unit), 0.7f)
+                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+            for (var i = 0; i < 4; i++)
             {
-                arrows.Add(last);
-                last.CreateTween().TweenProperty(last, "scale", Vector2.One * 10f, 0.8f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+                SpeedBurst(bow, gold);
+                NGame.Instance?.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short);
+                await W(0.2f);
             }
-            await W(0.8f);
+            // ...goes right through him...
+            actor.Anim("Attack");
+            SfxCmd.Play(FoolShotSfx);
+            FadeOutAndFree(light, 0.15f);
+            giant?.CreateTween().TweenProperty(giant, "global_position", Heart(), FoolArrowFlight);
+            await W(FoolArrowFlight);
+            giant?.QueueFree();
+            if (giant != null) arrows.Remove(giant);
+            var turned = angle;
+            StickArrow(ctx, Heart, angle, FoolGiantScale, arrows, GoldenArrow, () => turned);
+            Flash(Heart(), gold, 500f, 0.3f);
             Hit(ctx, hits, "vfx/vfx_starry_impact", gold, big: true);
-            await W(0.5f);
+            // ...and takes him with it, up to the wall (the edge of the screen)
+            var pin = new Vector2(wallX, Math.Max(view.Position.Y + size.Y * 0.75f, start.Y + offset.Y - view.Size.Y * 0.35f));
+            const float carry = 0.22f;
+            const float pinAngle = -0.35f;
+            Knock(architect, offset, pin, 0.35f, carry);
+            architect?.CreateTween().TweenMethod(Callable.From<float>(a => turned = a), angle, pinAngle - FoolArrowSlope, carry);
+            await W(carry);
+            NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Normal);
+            Cracks(ctx, pin, size.Y * 0.55f, arrows);
+            Splash(pin, new Color(0.6f, 0.6f, 0.65f), 2f, 60);
+            Flash(pin, Colors.White, 420f, 0.2f);
+            Hurt(ctx);
+            // Hanging there: he swings around the arrow, less and less
+            if (architect != null)
+            {
+                architect.CreateTween().TweenMethod(Callable.From<float>(t =>
+                {
+                    if (!GodotObject.IsInstanceValid(architect)) return;
+                    var swing = 0.35f * Mathf.Cos(t * 7f) * Mathf.Exp(-t * 2f);
+                    architect.Rotation = swing;
+                    architect.GlobalPosition = pin - offset.Rotated(swing);
+                }), 0f, FoolPinTime, FoolPinTime);
+            }
+            await W(FoolPinTime);
+            // The arrows fade: he drops off the wall, lands, and slides back to his spot in a cloud of dust
+            foreach (var arrow in arrows.Where(GodotObject.IsInstanceValid)) FadeOutAndFree(arrow, 0.2f);
+            arrows.Clear();
+            var landing = new Vector2(Mathf.Lerp(pin.X, start.X, 0.25f), start.Y);
+            if (architect != null)
+            {
+                var fall = architect.CreateTween().SetParallel();
+                fall.TweenProperty(architect, "global_position", landing, 0.35f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+                fall.TweenProperty(architect, "rotation", 0f, 0.35f);
+            }
+            await W(0.35f);
+            NGame.Instance?.ScreenShake(ShakeStrength.Medium, ShakeDuration.Short);
+            Splash(landing, SlideDust, 1.3f, 40);
+            const float slide = 0.9f;
+            Slide(architect, start, slide);
+            await W(slide);
+            StandUp(architect, start);
+            await W(0.25f);
         }
         finally
         {
-            foreach (var arrow in arrows) FadeOutAndFree(arrow, 0.3f);
+            foreach (var arrow in arrows.Where(GodotObject.IsInstanceValid)) FadeOutAndFree(arrow, 0.3f);
+            if (architect != null && GodotObject.IsInstanceValid(architect))
+            {
+                architect.Rotation = 0f;
+                architect.GlobalPosition = start;
+                SpineShadow(architect, true);
+            }
         }
     }
 
-    /// <summary>An arrow shot from <paramref name="from"/> that sticks at <paramref name="to"/>.</summary>
-    private static Node2D? Arrow(Vector2 from, Vector2 to, Color color, float size)
+    /// <summary>One arrow of a volley, from his bow into the Architect.</summary>
+    private static async Task FoolShot(FinaleContext ctx, FinaleActor actor, FinaleHits hits, (string From, string To, float At) target,
+        float delay, List<Node2D> arrows)
+    {
+        if (delay > 0f) await W(delay);
+        Vector2 Target() => BodyPoint(ctx, target.From, target.To, target.At);
+        SfxCmd.Play(FoolShotSfx);
+        var from = actor.Center;
+        var angle = (Target() - from).Angle() - FoolArrowSlope + (float)(ctx.Cosmetic.NextDouble() - 0.5) * 0.3f;
+        var arrow = WholeArrow(from, angle, FoolArrowScale * ArchitectScale(ctx), arrows, null);
+        arrow?.CreateTween().TweenProperty(arrow, "global_position", Target(), FoolArrowFlight);
+        await W(FoolArrowFlight);
+        if (arrow != null)
+        {
+            arrows.Remove(arrow);
+            if (GodotObject.IsInstanceValid(arrow)) arrow.QueueFree();
+        }
+        StickArrow(ctx, Target, angle, FoolArrowScale, arrows, null);
+        Flash(Target(), Colors.White, 130f, 0.12f);
+        Hit(ctx, hits, "vfx/vfx_attack_slash");
+    }
+
+    /// <summary>The cracked wall behind him: jagged lines all around <paramref name="at"/>.</summary>
+    private static void Cracks(FinaleContext ctx, Vector2 at, float radius, List<Node2D> nodes)
+    {
+        if (ctx.BackLayer is not { } layer) return;
+        var cracks = new Node2D();
+        layer.AddChild(cracks);
+        cracks.GlobalPosition = at;
+        nodes.Add(cracks);
+        const int count = 11;
+        for (var i = 0; i < count; i++)
+        {
+            var direction = Vector2.Right.Rotated(Mathf.Tau * (i + (float)ctx.Cosmetic.NextDouble() * 0.6f) / count);
+            var length = radius * (0.55f + (float)ctx.Cosmetic.NextDouble() * 0.45f);
+            var thin = new Curve();
+            thin.AddPoint(new Vector2(0f, 1f));
+            thin.AddPoint(new Vector2(1f, 0.1f));
+            var line = new Line2D { Width = 9f, WidthCurve = thin, DefaultColor = new Color(0.04f, 0.03f, 0.06f, 0.85f) };
+            const int segments = 5;
+            for (var k = 0; k <= segments; k++)
+            {
+                var sway = k == 0 ? 0f : (float)(ctx.Cosmetic.NextDouble() - 0.5) * length * 0.2f;
+                line.AddPoint(direction * (length * k / segments) + direction.Orthogonal() * sway);
+            }
+            cracks.AddChild(line);
+        }
+    }
+
+    /// <summary>A point of the Architect's body: between two of his bones, where they are right now.</summary>
+    private static Vector2 BodyPoint(FinaleContext ctx, string from, string to, float at)
+    {
+        var architect = ArchitectVisuals(ctx);
+        return BonePoint(architect, from) is { } a && BonePoint(architect, to) is { } b ? a.Lerp(b, at) : ctx.ArchitectCenter;
+    }
+
+    /// <summary>One half of the arrow, its entry point on the node's origin. Null without the base game's pictures.</summary>
+    private static Sprite2D? ArrowHalf(string path, Material? look) => !ResourceLoader.Exists(path) ? null : new Sprite2D
+    {
+        Texture = GD.Load<Texture2D>(path),
+        Offset = FoolArrowSize * 0.5f - FoolArrowEntry,
+        Material = look,
+    };
+
+    /// <summary>A whole arrow, in front of everyone, its entry point at <paramref name="at"/>.</summary>
+    private static Node2D? WholeArrow(Vector2 at, float angle, float scale, List<Node2D> arrows, Material? look)
     {
         if (NCombatRoom.Instance?.CombatVfxContainer is not { } container) return null;
-        var arrow = new Node2D();
-        var shaft = new Line2D { Width = 4f, DefaultColor = color };
-        shaft.AddPoint(new Vector2(-40f, 0f));
-        shaft.AddPoint(new Vector2(0f, 0f));
-        var head = new Polygon2D { Color = color, Polygon = [new(0f, -7f), new(14f, 0f), new(0f, 7f)] };
-        arrow.AddChild(shaft);
-        arrow.AddChild(head);
+        var arrow = new Node2D { Rotation = angle, Scale = Vector2.One * scale };
+        foreach (var path in new[] { FoolArrowBack, FoolArrowFront })
+        {
+            if (ArrowHalf(path, look) is { } half) arrow.AddChild(half);
+        }
+        arrows.Add(arrow);
         container.AddChild(arrow);
-        arrow.GlobalPosition = from;
-        arrow.Rotation = (to - from).Angle();
-        arrow.Scale = Vector2.One * size;
-        arrow.CreateTween().TweenProperty(arrow, "global_position", to, 0.12f);
+        arrow.GlobalPosition = at;
         return arrow;
     }
+
+    /// <summary>The arrow stuck through his body at <paramref name="target"/>, following it: its tail in front, its head behind.</summary>
+    private static void StickArrow(FinaleContext ctx, Func<Vector2> target, float angle, float scale,
+        List<Node2D> arrows, Material? look, Func<float>? turn = null)
+    {
+        if (ArchitectVisuals(ctx)?.GetCurrentBody() is not { } body || !GodotObject.IsInstanceValid(body)) return;
+        foreach (var (path, behind) in new[] { (FoolArrowBack, true), (FoolArrowFront, false) })
+        {
+            if (ArrowHalf(path, look) is not { } half) continue;
+            half.ShowBehindParent = behind;
+            body.AddChild(half);
+            half.GlobalRotation = angle;
+            half.GlobalScale = Vector2.One * (scale * ArchitectScale(ctx));
+            half.GlobalPosition = target();
+            half.CreateTween().SetLoops().TweenMethod(Callable.From<float>(_ =>
+            {
+                if (!GodotObject.IsInstanceValid(half)) return;
+                half.GlobalPosition = target();
+                // Otherwise it turns with him
+                if (turn != null) half.GlobalRotation = turn();
+            }), 0f, 1f, 1f);
+            arrows.Add(half);
+        }
+    }
+
+    private static float ArchitectScale(FinaleContext ctx) =>
+        ArchitectVisuals(ctx) is { } visuals ? Math.Abs(visuals.GetGlobalTransform().Scale.X) : 1f;
+
+    private static ShaderMaterial? _goldenArrow;
+
+    /// <summary>The same arrow, all in gold (its feathers and its glow are red and green).</summary>
+    private static ShaderMaterial GoldenArrow => _goldenArrow ??= new ShaderMaterial
+    {
+        Shader = new Shader
+        {
+            Code = """
+                   shader_type canvas_item;
+                   void fragment() {
+                       vec4 c = texture(TEXTURE, UV);
+                       float light = max(c.r, max(c.g, c.b));
+                       COLOR = vec4(mix(vec3(0.55, 0.32, 0.05), vec3(1.0, 0.88, 0.4), light) * 1.1, c.a);
+                   }
+                   """,
+        },
+    };
 
     // ── Gunvolt & Copen: their mod plays it (Final X-Shredder); without it, the generic one ──
     private static async Task Gunvolt(FinaleContext ctx, FinaleActor actor, FinaleHits hits)

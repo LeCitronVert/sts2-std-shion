@@ -103,6 +103,7 @@ public static class StrifeFinale
             // No health bars, buffs, Ring bars or Gunvolt HUD during the finale
             FinaleUi.Hide();
             FinaleFx.RememberArchitect(ctx);
+            StrifeFinalePreload.StopCreating();
             var cast = BuildCast(played, combatState.Players, ctx, actors);
             var center = PlayedCardCenter(played, ctx);
 
@@ -202,6 +203,7 @@ public static class StrifeFinale
             foreach (var actor in actors) actor.Release();
             FinaleFx.EndIsolate();
             FinaleUi.Restore();
+            StrifeFinalePreload.Clear();
             FinaleFx.ResetArchitect(ctx, 0f);
             Engine.TimeScale = 1.0;
             Playing = false;
@@ -330,10 +332,7 @@ public static class StrifeFinale
         }
 
         var present = actors.Select(a => a.Character.Id).ToHashSet();
-        var absent = ModelDb.AllCharacters
-            .Where(c => c.IsPlayable && c is not RandomCharacter && !present.Contains(c.Id))
-            .DistinctBy(c => c.Id)
-            .ToList();
+        var absent = AbsentCharacters(present);
 
         var container = ctx.BackLayer;
         var reference = actors.FirstOrDefault()?.Visuals;
@@ -369,6 +368,12 @@ public static class StrifeFinale
         }
         return cast;
     }
+
+    /// <summary>Every playable character but the <paramref name="present"/> ones: they're spawned for the finale.</summary>
+    internal static List<CharacterModel> AbsentCharacters(IReadOnlySet<ModelId> present) => ModelDb.AllCharacters
+        .Where(c => c.IsPlayable && c is not RandomCharacter && !present.Contains(c.Id))
+        .DistinctBy(c => c.Id)
+        .ToList();
 
     /// <summary>Berserk Shion's sparks around a spawned Shion (freed with her).</summary>
     private static void BerserkSparks(FinaleActor actor)

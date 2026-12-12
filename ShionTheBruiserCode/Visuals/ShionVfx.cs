@@ -133,6 +133,9 @@ public static class ShionVfx
         confetti.Call("play");
     }
 
+    /// <summary>How long the impact frame holds (real time).</summary>
+    public const float ImpactFrameTime = 0.12f;
+
     /// <summary>
     /// Energy Bomb's impact frame: for a split second the background turns white and every creature is drawn
     /// as a black outline, then a white flash fades out.
@@ -144,7 +147,6 @@ public static class ShionVfx
         if (room == null || layer == null) return;
 
         const string key = "impact_frame";
-        const float hold = 0.12f;
 
         // White backdrop over the background, behind the creatures
         var backdrop = new ColorRect
@@ -163,7 +165,7 @@ public static class ShionVfx
         }
 
         // Real time, so hit stop (which slows the engine down) doesn't stretch it
-        var timer = layer.GetTree().CreateTimer(hold, processAlways: true, processInPhysics: false, ignoreTimeScale: true);
+        var timer = layer.GetTree().CreateTimer(ImpactFrameTime, processAlways: true, processInPhysics: false, ignoreTimeScale: true);
         timer.Timeout += () =>
         {
             if (GodotObject.IsInstanceValid(backdrop)) backdrop.QueueFree();

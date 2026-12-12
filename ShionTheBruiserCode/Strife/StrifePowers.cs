@@ -252,12 +252,12 @@ public sealed class FieldExperiment : ShionTheBruiserPower
 }
 
 /// <summary>
-/// Multihit resistance (since 2026-12-12): each hit of an attack on him deals <see cref="StrifeConfig.MultihitResistancePerHit"/>
+/// The Architect's multihit resistance (since 2026-12-12): each hit of an attack on him deals <see cref="StrifeConfig.MultihitResistancePerHit"/>
 /// less than the previous one (100%, 90%, 80%...), and an attack can't hit him more than
 /// <see cref="StrifeConfig.MaxHitsPerAttack"/> times (its further hits skip him, see
 /// <see cref="StrifeArchitectMultiTargetPatch"/>). An attack = everything one play of a card does, even in several commands.
 /// </summary>
-public sealed class StrifeTodo2 : ShionTheBruiserPower
+public sealed class Futile : ShionTheBruiserPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
@@ -329,7 +329,7 @@ public sealed class StrifeTodo2 : ShionTheBruiserPower
 
     /// <summary>Whether this attack already hit that creature (an Architect) as many times as it can.</summary>
     public static bool IsMaxedOut(Creature creature, AttackCommand command) =>
-        creature.GetPower<StrifeTodo2>()?._current?.FirstOrDefault(a => a.Command == command).Counter
+        creature.GetPower<Futile>()?._current?.FirstOrDefault(a => a.Command == command).Counter
             is { Hits: >= StrifeConfig.MaxHitsPerAttack };
 
     public override Task BeforeSideTurnStart(PlayerChoiceContext choiceContext, CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
