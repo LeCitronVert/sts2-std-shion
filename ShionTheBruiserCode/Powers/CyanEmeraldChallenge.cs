@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using ShionTheBruiser.ShionTheBruiserCode.Enums;
@@ -25,22 +26,33 @@ public class CyanEmeraldChallenge : EmeraldChallengePower
     /// </summary>
     public override int DisplayAmount => (Owner.Player?.PlayerCombatState?.TurnNumber ?? 1) * Amount;
 
+    private const string HpLossKey = "HpLoss";
+
+    // The same number, for the tooltip
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar(HpLossKey, 1)];
+
+    private void Refresh()
+    {
+        DynamicVars[HpLossKey].BaseValue = DisplayAmount;
+        InvokeDisplayAmountChanged();
+    }
+
     public override Task AfterApplied(Creature? applier, CardModel? cardSource)
     {
-        InvokeDisplayAmountChanged();
+        Refresh();
         return Task.CompletedTask;
     }
 
     public override Task AfterPowerAmountChanged(PlayerChoiceContext choiceContext, PowerModel power, decimal amount,
         Creature? applier, CardModel? cardSource)
     {
-        if (power == this) InvokeDisplayAmountChanged();
+        if (power == this) Refresh();
         return Task.CompletedTask;
     }
 
     public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
-        if (player == Owner.Player) InvokeDisplayAmountChanged();
+        if (player == Owner.Player) Refresh();
         return Task.CompletedTask;
     }
 

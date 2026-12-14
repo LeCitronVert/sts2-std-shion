@@ -11,7 +11,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 /// <summary>
 /// Blue challenge (on each player, since 2026-12-02): Exhaust the first (stacks) Attacks or Skills you play each turn
 /// (since 2026-12-08, other card types don't count). Replays don't count again. A blue emerald shows on the cards in
-/// Hand that would be Exhausted (<see cref="BlueExhaustCardOverlayPatch"/>). The result pile is changed in the pure
+/// Hand that would be Exhausted (<see cref="Visuals.ChallengeCardOverlays"/>). The result pile is changed in the pure
 /// ModifyCardPlayResultLocation hook (before BeforeCardPlayed, too late for ExhaustOnNextPlay): the play being resolved
 /// isn't in the history yet there, so the plays already in it this turn are the ones before it.
 /// </summary>

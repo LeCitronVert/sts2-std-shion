@@ -1,7 +1,9 @@
 using HarmonyLib;
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -238,26 +240,36 @@ public sealed class EmeraldBullet : EmeraldPassive
 }
 
 /// <summary>
-/// Extra passive (Grey): at the end of your turn, a random card in your Discard Pile without Replay gains Replay 1 (for
-/// the rest of the fight). Runs before the Hand is discarded.
+/// Extra passive (Grey, since 2026-12-14): at the end of your turn, you may choose a card in your Discard Pile that you
+/// played this turn; a copy of it is shuffled into your Draw Pile. Runs before the Hand is discarded, after the other end
+/// of turn effects. Nothing is asked when no card qualifies. Until 2026-12-14: a random card there gained Replay 1.
 /// </summary>
 public sealed class EmeraldExtra : EmeraldPassive
 {
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Grey;
     protected override string IconName => "extra";
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.Static(StaticHoverTip.ReplayStatic)];
-
-    public override async Task BeforeFlush(PlayerChoiceContext choiceContext, Player player)
+    public override async Task BeforeFlushLate(PlayerChoiceContext choiceContext, Player player)
     {
         if (player.Creature != Owner || Owner.IsDead || CombatManager.Instance.IsOverOrEnding) return;
-        var options = PileType.Discard.GetPile(player).Cards.Where(c => c.BaseReplayCount <= 0).ToList();
-        if (options.Count == 0) return;
-        var card = player.RunState.Rng.CombatCardSelection.NextItem(options);
-        if (card == null) return;
+        var playedThisTurn = CombatManager.Instance.History.CardPlaysStarted
+            .Where(e => e.Actor == Owner && e.HappenedThisTurn(CombatState))
+            .Select(e => e.CardPlay.Card)
+            .ToHashSet();
+        var discard = PileType.Discard.GetPile(player);
+        if (!discard.Cards.Any(playedThisTurn.Contains)) return;
+
+        var card = (await CardSelectCmd.FromCombatPile(choiceContext, discard, player,
+            new CardSelectorPrefs(SelectionScreenPrompt, 0, 1), playedThisTurn.Contains)).FirstOrDefault();
+        // On live, opening a choice takes back the "End Turn" and would unlock the Hand until it's discarded
+        if (LocalContext.IsMe(player)) CombatManager.Instance.OnEndedTurnLocally();
+        if (card == null || Owner.IsDead || CombatManager.Instance.IsOverOrEnding) return;
+
         Flash();
-        card.BaseReplayCount += 1;
-        Interesting.Mark(card);
+        var copy = card.CreateClone();
+        Interesting.Mark(copy);
+        CardCmd.PreviewCardPileAdd(
+            await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Draw, player, CardPilePosition.Random));
     }
 }
 

@@ -1,8 +1,6 @@
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
-using Godot;
 using HarmonyLib;
-using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -148,105 +146,5 @@ public static class PurpleParryPatch
             yield return instruction;
         }
         if (!found) MainFile.Logger.Error("PurpleParryPatch: CardModel.OnPlay call not found, parries won't skip effects.");
-    }
-}
-
-/// <summary>
-/// Visual only: a dark veil (<see cref="VeilAlpha"/> black) and a big cross over the Attacks the Purple challenge would
-/// parry (<see cref="PurpleEmeraldChallenge.WillParry"/>), on top of the whole card.
-/// Card nodes are pooled, and the pool disconnects every signal of a card and its children when it takes it back
-/// (NodePool.DisconnectIncomingAndOutgoingSignals). So the overlay uses no signals: it's built from plain nodes (no Draw
-/// callback), and one tree-wide per-frame loop (not connected to the card) updates every card's overlay.
-/// </summary>
-[HarmonyPatch(typeof(NCard), nameof(NCard._Ready))]
-public static class PurpleParryCardOverlayPatch
-{
-    private const float VeilAlpha = 0.2f;
-    private static readonly Color CrossColor = new(0.75f, 0.1f, 0.15f, 0.85f);
-    private const float CrossWidth = 22f;
-    /// <summary>How far the cross stays from the card's edges (fraction of its size).</summary>
-    private const float CrossInset = 0.14f;
-    private const int CornerRadius = 18;
-    private const int CheckEveryFrames = 4;
-    private const string OverlayName = "PurpleParryOverlay";
-
-    private static readonly List<(WeakReference<NCard> Card, WeakReference<Node2D> Overlay)> Overlays = [];
-    private static SceneTree? _tree;
-    private static int _frame;
-
-    [HarmonyPostfix]
-    public static void Postfix(NCard __instance)
-    {
-        if (__instance.Body is not { } body || !GodotObject.IsInstanceValid(body)) return;
-        if (__instance.GetNodeOrNull(OverlayName) != null) return;
-        var overlay = CreateOverlay(body);
-        __instance.AddChild(overlay);
-        Overlays.Add((new WeakReference<NCard>(__instance), new WeakReference<Node2D>(overlay)));
-
-        if (_tree == null && __instance.GetTree() is { } tree)
-        {
-            _tree = tree;
-            tree.ProcessFrame += Tick;
-        }
-    }
-
-    private static void Tick()
-    {
-        if (++_frame % CheckEveryFrames != 0) return;
-        for (var i = Overlays.Count - 1; i >= 0; i--)
-        {
-            var (cardRef, overlayRef) = Overlays[i];
-            if (!cardRef.TryGetTarget(out var card) || !overlayRef.TryGetTarget(out var overlay)
-                || !GodotObject.IsInstanceValid(card) || !GodotObject.IsInstanceValid(overlay))
-            {
-                Overlays.RemoveAt(i);
-                continue;
-            }
-            if (!card.IsInsideTree())
-            {
-                overlay.Visible = false;
-                continue;
-            }
-            var show = false;
-            try { show = PurpleEmeraldChallenge.WillParry(card.Model); }
-            catch (Exception) { /* a card mid-transition (no owner / combat yet): no overlay */ }
-            if (show != overlay.Visible)
-            {
-                overlay.Visible = show;
-                if (show && overlay.GetParent() is { } parent) parent.MoveChild(overlay, parent.GetChildCount() - 1);
-            }
-            if (!show || card.Body is not { } body || !GodotObject.IsInstanceValid(body)) continue;
-            // Lined up with the card body, whatever its animation (hover, drag)
-            overlay.Transform = card.GetGlobalTransform().AffineInverse() * body.GetGlobalTransform();
-        }
-    }
-
-    /// <summary>The veil and the cross, in the body's space: the body's rect when it's sized, else the card's default size centered.</summary>
-    private static Node2D CreateOverlay(Control body)
-    {
-        var rect = body.Size.X > 1f && body.Size.Y > 1f
-            ? new Rect2(Vector2.Zero, body.Size)
-            : new Rect2(-NCard.defaultSize * 0.5f, NCard.defaultSize);
-        var overlay = new Node2D { Name = OverlayName, Visible = false };
-
-        var veil = new Panel { MouseFilter = Control.MouseFilterEnum.Ignore, Position = rect.Position, Size = rect.Size };
-        veil.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0f, 0f, 0f, VeilAlpha),
-            CornerRadiusTopLeft = CornerRadius, CornerRadiusTopRight = CornerRadius,
-            CornerRadiusBottomLeft = CornerRadius, CornerRadiusBottomRight = CornerRadius,
-        });
-        overlay.AddChild(veil);
-
-        var inset = rect.Size * CrossInset;
-        var topLeft = rect.Position + inset;
-        var bottomRight = rect.End - inset;
-        overlay.AddChild(new Line2D { Points = [topLeft, bottomRight], Width = CrossWidth, DefaultColor = CrossColor, Antialiased = true });
-        overlay.AddChild(new Line2D
-        {
-            Points = [new Vector2(bottomRight.X, topLeft.Y), new Vector2(topLeft.X, bottomRight.Y)],
-            Width = CrossWidth, DefaultColor = CrossColor, Antialiased = true,
-        });
-        return overlay;
     }
 }

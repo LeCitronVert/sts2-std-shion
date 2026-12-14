@@ -24,8 +24,9 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// At the start of every Elite fight, its combat copy is Exhausted and the team gets the challenges of all of them.
 /// The first time the team wins one, the owner gains those Chaos Emeralds. If they had all seven Emeralds unlocked when
 /// they Sought, a <see cref="Unity"/> is also added to the fight's rewards (it unlocks Act 4).
-/// Since 2026-12-12 the deck card then stays for the rest of the run (<see cref="EmeraldsWon"/>): every later Elite fight is
-/// harder too.
+/// Every later Elite fight of the run keeps its challenges: since 2026-12-14 the card is removed from the Deck and they're
+/// remembered on the player (<see cref="ChaosEmeraldHelper.WonChallenges"/>). Before that the card itself stayed in the Deck
+/// (<see cref="EmeraldsWon"/>).
 /// </summary>
 [Pool(typeof(QuestCardPool))]
 public class SpecialStage() : ShionTheBruiserCard(-1,
@@ -75,7 +76,10 @@ public class SpecialStage() : ShionTheBruiserCard(-1,
 
     private bool _emeraldsWon;
 
-    /// <summary>The emeralds were already gained: only the challenges are left, for the rest of the run.</summary>
+    /// <summary>
+    /// Only set on cards from runs saved before 2026-12-14: the emeralds were already gained. Such a card still applies its
+    /// challenges, and leaves the Deck like the others after the next Elite fight.
+    /// </summary>
     [SavedProperty]
     public bool EmeraldsWon
     {
@@ -175,18 +179,20 @@ public class SpecialStage() : ShionTheBruiserCard(-1,
         var colors = EmeraldColors;
         if (!_triggered || !IsInDeck || colors.Count == 0) return;
         _triggered = false;
-        // Won before: nothing more to gain, the challenges just stay
-        if (EmeraldsWon) return;
-
         var owner = Owner;
+        // The challenges stay for the rest of the run, without the card
+        foreach (var color in colors) ChaosEmeraldHelper.AddWonChallenge(owner, color);
+        if (!EmeraldsWon) await GainRewards(room, owner, colors);
+        await CardPileCmd.RemoveFromDeck(this);
+    }
 
+    private async Task GainRewards(CombatRoom room, Player owner, IReadOnlyList<ChaosEmeraldColor> colors)
+    {
         // Several Special Stages can be in the deck at once (e.g. duplicated): their challenges all stacked,
         // but the owner only ever gets each Emerald once and one Unity.
         var grantsTelephone = GrantsCombo || owner.Deck.Cards
             .OfType<SpecialStage>()
             .Any(s => s != this && s._triggered && !s.EmeraldsWon && s.GrantsCombo);
-
-        EmeraldsWon = true;
 
         // Added to this fight's rewards (saved with the room, so a reload still offers it)
         var telephoneOffered = room.ExtraRewards.TryGetValue(owner, out var extras)

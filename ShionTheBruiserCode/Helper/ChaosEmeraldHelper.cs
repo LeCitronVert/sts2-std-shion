@@ -1,5 +1,6 @@
 using System.Text.Json;
 using BaseLib.Utils;
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -122,6 +123,28 @@ public static class ChaosEmeraldHelper
     // ── Elite challenges ─────────────────────────────────────────────────────
 
     /// <summary>
+    /// The challenges each player already won, which stay on for every later Elite fight of the run even though their
+    /// Emerald Challenge card left the Deck (since 2026-12-14). <see cref="WonBits"/> bits per color: how many times that
+    /// color was won (duplicated cards stack). Applied by <see cref="Singletons.EmeraldChallengeSingleton"/>.
+    /// </summary>
+    public static readonly SavedSpireField<Player, int> WonChallenges = new(() => 0, "ChaosEmeraldWonChallenges");
+
+    private const int WonBits = 4;
+    private const int WonMax = (1 << WonBits) - 1;
+
+    public static int WonChallengeStacks(Player player, ChaosEmeraldColor color) =>
+        (WonChallenges.Get(player) >> ((int)color * WonBits)) & WonMax;
+
+    public static void AddWonChallenge(Player player, ChaosEmeraldColor color)
+    {
+        if (WonChallengeStacks(player, color) >= WonMax) return;
+        WonChallenges.Set(player, WonChallenges.Get(player) + (1 << ((int)color * WonBits)));
+    }
+
+    private static readonly AccessTools.FieldRef<RitualPower, bool> RitualSkipsNextTurnEnd =
+        AccessTools.FieldRefAccess<RitualPower, bool>("_wasJustAppliedByEnemy");
+
+    /// <summary>
     /// Applies one stack of the Special Stage challenge of that color. Challenges affect the whole team.
     /// </summary>
     public static async Task ApplyChallenge(ChaosEmeraldColor color, ICombatState combatState, Player source,
@@ -153,7 +176,14 @@ public static class ChaosEmeraldHelper
                 {
                     // Red aura and 💢 on Strength gains (visual marker only)
                     Visuals.EmeraldChallengeVfx.MarkRed(enemy);
+                    var hadRitual = enemy.HasPower<RitualPower>();
                     await PowerCmd.Apply<RitualPower>(choiceContext, enemy, 1, enemy, null);
+                    // On live, an enemy's new Ritual always skips one turn end, made for enemies gaining it during their own
+                    // turn. Given before their turn, it must work from the first one (the beta already does that).
+                    if (!hadRitual && combatState.CurrentSide == CombatSide.Player && enemy.GetPower<RitualPower>() is { } ritual)
+                    {
+                        RitualSkipsNextTurnEnd(ritual) = false;
+                    }
                 }
                 break;
             default:

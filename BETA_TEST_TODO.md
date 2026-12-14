@@ -3565,3 +3565,27 @@ Nothing to re-export.
 - [ ] The log says `[Strife] Finale ready: X files, Y characters in Z ms`.
 - [ ] No character flickers on screen while it loads, and they're all there (in the right place, animated) in the finale.
 - [ ] Playing Finish This as soon as possible still works, and so does losing the fight or quitting during that phase, then starting again.
+
+## 75. Extra's new passive, Emerald Challenge fixes (2026-12-14)
+
+Setup
+- [ ] Re-export the pck (texts).
+
+Extra (Grey Emerald's passive)
+- [ ] At the end of your turn, a picker shows the cards in your Discard Pile that you played this turn: choose one (or confirm with none), and a copy of it is shuffled into your Draw Pile. Nothing opens when no card qualifies.
+- [ ] Right after the choice, you can't play cards or press End Turn again before the enemy turn.
+- [ ] In the Architect fight, the copy is Interesting. Check in multiplayer too, with two players holding the Grey Emerald.
+
+Emerald Challenges
+- [ ] The Emerald Challenge card is removed from the Deck after the Elite fight that gives you its emeralds. Its challenges still apply to every later Elite fight, also after a save/load.
+- [ ] Two copies of the card: both leave the Deck, you get each emerald once, and later Elites have the challenge twice.
+- [ ] A run saved before this version with a won card in the Deck: the card still works for one more Elite fight, then leaves.
+- [ ] Purple, Blue and Yellow: the markers (cross, blue emerald, spinning Ring) show on the cards in your Hand from turn 1, every turn, and in several fights in a row. If one is still missing, send the log: it now has an error line starting with `PurpleParryOverlay`, `BlueExhaustOverlay` or `YellowRingOverlay` when a marker fails.
+- [ ] Red (live): enemies gain Strength at the end of their first turn. The base game's Ritual skipped it.
+- [ ] Grey: the card now says what the challenge does (2 damage per card in your Hand at the end of your turn). It still had its old text.
+- [ ] Cyan: the tooltip shows the HP you'll lose this turn.
+
+**Decisions I made**
+- The card leaves the Deck, but you still keep its challenge for every later Elite, as you decided on 2026-12-12.
+- Cyan's effect is unchanged: it already loses HP like the base game's cards do (ignores Block and damage modifiers).
+- Extra counts every card you played this turn, autoplays and copies included. The copy goes to a random spot in the Draw Pile.
