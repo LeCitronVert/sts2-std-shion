@@ -22,7 +22,7 @@ public class SlalTheEndless : PlaceholderCharacterModel, IEpochCharacter, IChara
 {
     public const string CharacterId = "SlalTheEndless";
 
-    public static readonly Color Color = new("f1c232");
+    public static readonly Color Color = new("add8e6");
 
     public override Color NameColor => Color;
 #if STS2_BETA

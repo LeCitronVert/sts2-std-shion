@@ -24,7 +24,7 @@ public class FryBreakMeter() : FryTheCommanderCard(0,
     CardType.Attack, CardRarity.Rare,
     TargetType.AnyEnemy)
 {
-    public override int CanonicalStarCost => 5;
+    public override int CanonicalStarCost => 1;
 
     private const int RequiredAttacks = 3;
 

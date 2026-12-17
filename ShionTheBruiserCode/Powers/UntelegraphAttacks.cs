@@ -105,7 +105,7 @@ public class UntelegraphAttacks : SeelsTheRecklessPower
     private static DynamicVar? FindHitCountVar(CardModel card)
     {
         // "Your X" there, the partner's X is added to it
-        if (card is SeelsBlowoutBlast) return null;
+        if (card is SeelsBlowoutBlast or DoubleBoost { IsPartnerCopy: false }) return null;
         // Repeat is something else there (cards copied, orbs channeled)
         var names = card is HeirloomHammer or IceLance ? HitCountVars.Where(n => n != "Repeat") : HitCountVars;
         foreach (var name in names)

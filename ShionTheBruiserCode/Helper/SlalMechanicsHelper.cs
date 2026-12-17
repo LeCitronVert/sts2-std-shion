@@ -343,10 +343,10 @@ public static class SlalMechanicsHelper
     /// Confuse: Confusion equal to your current Random (1 to 10, 0 without Random) plus 1 for each Flashback, at least 1.
     /// Pure read: also used for card previews.
     /// </summary>
-    public static int ConfuseAmount(Creature creature)
+    public static int ConfuseAmount(Creature creature, int extraFlashback = 0)
     {
         var random = creature.GetPower<Powers.Random>()?.GetCurrentAmount() ?? 0;
-        return Math.Max(1, random + GetFlashback(creature));
+        return Math.Max(1, random + GetFlashback(creature) + extraFlashback);
     }
 
     /// <summary>Confuse the target: apply <see cref="ConfuseAmount"/> Confusion (the card is the source).</summary>
@@ -367,10 +367,11 @@ public static class SlalMechanicsHelper
 
     /// <summary>
     /// What one Confuse from this card would apply to the target right now, with the giver's modifiers
-    /// (Memory's Flashback bonus...). For the in-combat previews.
+    /// (Memory's Flashback bonus...). For the in-combat previews. <paramref name="extraFlashback"/> = Flashback the card
+    /// gains before it Confuses.
     /// </summary>
-    public static decimal ConfusePreview(CardModel card, Creature? target = null) =>
-        PreviewHelper.ModifiedConfusion(card, ConfuseAmount(card.Owner.Creature), target);
+    public static decimal ConfusePreview(CardModel card, Creature? target = null, int extraFlashback = 0) =>
+        PreviewHelper.ModifiedConfusion(card, ConfuseAmount(card.Owner.Creature, extraFlashback), target);
 
     /// <summary>
     /// Applies a power to ALL hittable enemies.

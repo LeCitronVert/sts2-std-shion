@@ -13,15 +13,15 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Base class for Team-Up cards: multiplayer Rares played by two players.
+/// Base class for Team-Up cards: multiplayer cards (Rare unless told otherwise) played by two players.
 /// When the Initiator plays it, every Partner of the right class gets an Ethereal, Exhaust copy.
 /// The effect happens when one Partner plays that copy (the other copies are Exhausted), and both players animate.
 /// The copy shows the ".partnerDescription" text (TeamUpDescriptionPatch).
 /// Team-Ups are never generated in combat or by modifiers, and loot only offers them with the Partner's class in the run (TeamUpLootPatch).
 /// Each Initiator class has its own subclass (<see cref="ShionTeamUpCard"/>, <see cref="SeelsTeamUpCard"/>) that puts the card in its pool.
 /// </summary>
-public abstract class TeamUpCard(int cost, CardType type, TargetType target) :
-    CustomCardModel(cost, type, CardRarity.Rare, target)
+public abstract class TeamUpCard(int cost, CardType type, TargetType target, CardRarity rarity = CardRarity.Rare) :
+    CustomCardModel(cost, type, rarity, target)
 {
     // ── Image paths ──────────────────────────────────────────────────────────
     public override string CustomPortraitPath => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png".BigCardImagePath(PortraitPlaceholder);

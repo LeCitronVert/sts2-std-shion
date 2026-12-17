@@ -213,29 +213,41 @@ public sealed class EmeraldAvatar : EmeraldPassive
 }
 
 /// <summary>
-/// Bullet passive (Red, since 2026-12-08): whenever you attack a Vulnerable enemy, heal 1 HP and draw 1 card (once per
-/// attack, however many Vulnerable enemies it hit). Until 2026-12-08: they lost 1 Strength this turn
-/// (<see cref="BulletStrengthDown"/>, now unused).
+/// Bullet passive (Red, since 2026-12-17): the first time you hit a Vulnerable enemy each turn, gain 1 Strength and heal
+/// 1 HP. Until 2026-12-17: whenever you attacked one, heal 1 HP and draw 1 card. Until 2026-12-08: they lost 1 Strength
+/// this turn (<see cref="BulletStrengthDown"/>, now unused).
 /// </summary>
 public sealed class EmeraldBullet : EmeraldPassive
 {
     public const int Heal = 1;
-    public const int Draw = 1;
+    public const int Strength = 1;
 
     public override ChaosEmeraldColor Color => ChaosEmeraldColor.Red;
     protected override string IconName => "bullet";
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<VulnerablePower>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.FromPower<VulnerablePower>(),
+        HoverTipFactory.FromPower<StrengthPower>(),
+    ];
+
+    private bool _usedThisTurn;
 
     public override async Task AfterAttack(PlayerChoiceContext choiceContext, AttackCommand command)
     {
-        if (command.Attacker != Owner || Owner.IsDead || Owner.Player is not { } player) return;
+        if (_usedThisTurn || command.Attacker != Owner || Owner.IsDead) return;
         var hitVulnerable = command.Results.SelectMany(r => r).Select(r => r.Receiver)
             .Any(c => c.Side != Owner.Side && c.HasPower<VulnerablePower>());
         if (!hitVulnerable) return;
+        _usedThisTurn = true;
         Flash();
+        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, Strength, Owner, null);
         await CreatureCmd.Heal(Owner, Heal);
-        await CardPileCmd.Draw(choiceContext, Draw, player);
+    }
+
+    public override Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+    {
+        if (participants.Contains(Owner)) _usedThisTurn = false;
+        return Task.CompletedTask;
     }
 }
 

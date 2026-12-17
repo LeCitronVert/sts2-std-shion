@@ -10,7 +10,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
-public class SlalStreetLightForm() : SlalTheEndlessCard(2,
+public class SlalStreetLightForm() : SlalTheEndlessCard(1,
     CardType.Power, CardRarity.Uncommon,
     TargetType.Self)
 {
@@ -42,6 +42,6 @@ public class SlalStreetLightForm() : SlalTheEndlessCard(2,
 
     protected override void OnUpgrade()
     {
-        EnergyCost.UpgradeBy(-1);
+        DynamicVars["StreetLightForm"].UpgradeValueBy(1);
     }
 }

@@ -292,6 +292,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
         StrifeLayout.Reset();
         StrifeScores.CurrentRunDamage = 0;
         StrifeScores.MarkFaced();
+        StrifeFightRecord.Reset();
         var context = new ThrowingPlayerChoiceContext();
         await PowerCmd.Apply<ArchitectsDesign>(context, Creature, 1m, Creature, null);
         await PowerCmd.Apply<AncientsPower>(context, Creature, 1m, Creature, null);
@@ -309,12 +310,26 @@ public sealed class StrifeArchitect : CustomMonsterModel
         if (Creature.CombatState is not { } combatState) return;
         foreach (var player in combatState.Players)
         {
+            StrifeFightRecord.NoteHp(player.Creature);
             await Rings.Gain(new ThrowingPlayerChoiceContext(), player.Creature, StartingRings);
         }
         // His first Ring bar is there from the start
         SetBar(ScaledBar(RingBars[0]));
         // Visual only: the players' emeralds circle around them until he takes them
         FightStarted?.Invoke(this);
+    }
+
+    // What Cosmo comments on in the ending (cosmetic, see StrifeFightRecord)
+    public override Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result, ValueProp props, Creature? dealer, CardModel? cardSource)
+    {
+        if (target.Player is { } player && result.UnblockedDamage > 0 && props.IsPoweredAttack()) StrifeFightRecord.NoteAttackDamage(player);
+        return Task.CompletedTask;
+    }
+
+    public override Task AfterCurrentHpChanged(Creature creature, decimal delta)
+    {
+        StrifeFightRecord.NoteHp(creature);
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -926,6 +941,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
         StrifeMusic.Silenced = true;
         StrifeMusic.Refresh();
         StrifeScores.MarkDefeated(StrifeRun.State);
+        StrifeFightRecord.Complete(CombatState.Players);
         if (Design is { } design) design.AllowDeath = true;
         foreach (var summon in CombatState.GetTeammatesOf(Creature).Where(c => c != Creature && c.IsAlive).ToList())
         {

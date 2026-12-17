@@ -38,6 +38,10 @@ public static class StrifeScores
         public Dictionary<string, long> Runs { get; set; } = new();
         /// <summary>Run start time → the local player's answer to Cosmo (a CosmoEndingChoice name; added 2026-12-08).</summary>
         public Dictionary<string, string> Endings { get; set; } = new();
+        /// <summary>Start times of the runs that beat the Architect (added 2026-12-17).</summary>
+        public HashSet<string> Wins { get; set; } = new();
+        /// <summary>Wins from before <see cref="Wins"/> existed, estimated from the older fields. Null = not computed yet.</summary>
+        public int? OlderWins { get; set; }
     }
 
     private static Data? _data;
@@ -64,6 +68,12 @@ public static class StrifeScores
     }
 
     public static bool HasDefeatedArchitect => Current.Defeated;
+
+    /// <summary>How many runs of this profile beat the Architect (the current one included once he falls).</summary>
+    public static int ArchitectWins => (Current.OlderWins ?? 0) + Current.Wins.Count;
+
+    private static readonly AccessTools.FieldRef<RunManager, long> StartTimeRef =
+        AccessTools.FieldRefAccess<RunManager, long>("_startTime");
 
     /// <summary>
     /// The Architect fight was started at least once on this profile. Saves from before the flag existed count as
@@ -113,6 +123,7 @@ public static class StrifeScores
         var changed = !Current.Defeated;
         Current.Defeated = true;
         if (state != null && LocalContext.GetMe(state.Players) is { } me) changed |= Current.DefeatedBy.Add(me.Character.Id.Entry);
+        changed |= Current.Wins.Add(StartTimeRef(RunManager.Instance).ToString());
         if (changed) Save();
     }
 
@@ -139,6 +150,13 @@ public static class StrifeScores
     }
 
     private static Data Load()
+    {
+        var data = Read();
+        data.OlderWins ??= data.Defeated ? Math.Max(1, Math.Max(data.Endings.Count, data.DefeatedBy.Count)) : 0;
+        return data;
+    }
+
+    private static Data Read()
     {
         try
         {

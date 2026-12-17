@@ -2,6 +2,7 @@ using BaseLib.Abstracts;
 using BaseLib.Utils;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Ancients;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -26,20 +27,22 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <summary>What a player told Cosmo at the end (it picks their victory message).</summary>
 public enum CosmoEndingChoice
 {
-    /// <summary>"Go back and finish the job."</summary>
+    /// <summary>"Go back to the Spire."</summary>
     Aggressive,
     /// <summary>"Move on."</summary>
     Pacific,
     /// <summary>Dreamers only: "Go home to Tails Dreamer."</summary>
     Home,
+    /// <summary>"Hesitate."</summary>
+    Neutral,
 }
 
 /// <summary>
 /// The good ending (since 2026-12-08), after the Act 4 Architect falls: the screen goes white, then to a dream like the
 /// Mystery Dungeon personality test (scenes/ancients/cosmo_ending.tscn), with "cosmo_ending.mp3". Cosmo talks to each
-/// player in the ancient dialogue UI (her lines, the character's narrated thoughts, one line picked at random per group),
-/// then offers 2 character-specific answers (3 for the Dreamers) as ancient options. She reacts, then on Proceed the
-/// screen fades to white with a sound and the run's victory screen follows, its message depending on the answer.
+/// player in the ancient dialogue UI, then offers character-specific answers as ancient options: go back, hesitate, move on,
+/// and go home for the Dreamers. She answers, then on Proceed the screen fades to white with a sound and the run's victory
+/// screen follows, its message depending on the answer. Shorter, more ambiguous text since 2026-12-17 (Al's ending).
 /// Not shared: in multiplayer everyone has their own talk; the victory waits for everyone (ActChangeSynchronizer).
 /// An ancient only for its UI: never offered on a map (<see cref="IsValidForAct"/>), no relics.
 /// </summary>
@@ -108,15 +111,6 @@ public sealed class CosmoEnding : CustomAncientModel
 
     private static bool IsDreamer(string key) => key is "SHION" or "SLAL" or "SEELS" or "FRY";
 
-    /// <summary>Which of the four "inner reaction" groups their thoughts come from.</summary>
-    private static string InnerGroup(string key) => key switch
-    {
-        "IRONCLAD" or "SILENT" or "SHION" or "FRY" or "COPEN" => "DOUBT",
-        "FOOL" or "REGENT" or "SEELS" or "SLAL" => "RELIEF",
-        "NECROBINDER" or "DEFECT" or "GUNVOLT" => "UNEASE",
-        _ => "OTHER",
-    };
-
     /// <summary>Whether Cosmo (not Neow) welcomed the party at the start of this run.</summary>
     private static bool CosmoGreetedThisRun(Player player)
     {
@@ -128,36 +122,72 @@ public sealed class CosmoEnding : CustomAncientModel
 
     // ── Dialogue ───────────────────────────────────────────────────────────────
 
-    private const int Alternatives = 3;
-
     private LocString Loc(string key) => new(LocTable, $"{Id.Entry}.{key}");
 
-    private LocString Pick(string key, Rng rng) => Loc($"{key}.{rng.NextInt(Alternatives)}");
+    /// <summary>That character's line, or the OTHER one if they have none.</summary>
+    private string KeyOrOther(string prefix, string key, string suffix = "") =>
+        Loc($"{prefix}.{key}{suffix}").Exists() ? $"{prefix}.{key}" : $"{prefix}.OTHER";
+
+    /// <summary>The local player already beat the Architect in an earlier run.</summary>
+    private static bool HasWonBefore => StrifeScores.ArchitectWins > 1;
 
     /// <summary>
-    /// Cosmo's greeting, the character's reaction, her congratulations, their inner reaction, her question: one line
-    /// at random from each group. Local and cosmetic (chaotic RNG), like the game's ancient dialogue.
+    /// Cosmo's greeting (with how many times it's been), her comment on the fight, the character's thoughts, their line,
+    /// her answer. Local and cosmetic (chaotic RNG, this profile's wins), like the game's ancient dialogue.
     /// </summary>
     internal IReadOnlyList<AncientDialogueLine> BuildDialogue(Player owner)
     {
         var rng = Rng.Chaotic;
         var key = KeyOf(owner);
-        var reaction = IsDreamer(key) ? "REACTION.DREAMER" : CosmoGreetedThisRun(owner) ? "REACTION.GREETED" : "REACTION.STRANGER";
-        List<(LocString Text, AncientDialogueSpeaker Speaker)> lines =
-        [
-            (Pick("lines.GREETING", rng), AncientDialogueSpeaker.Ancient),
-            (Pick($"lines.{reaction}", rng), AncientDialogueSpeaker.Character),
-            (Pick("lines.CONGRATS", rng), AncientDialogueSpeaker.Ancient),
-            (Pick($"lines.INNER.{InnerGroup(key)}", rng), AncientDialogueSpeaker.Character),
-            (Loc("lines.QUESTION"), AncientDialogueSpeaker.Ancient),
-        ];
-        return lines.Select((line, i) => new AncientDialogueLine("")
+        List<(LocString Text, AncientDialogueSpeaker Speaker)> lines = [(Loc("lines.GREETING"), AncientDialogueSpeaker.Ancient)];
+
+        if (HasWonBefore)
+        {
+            var again = Loc("lines.GREETING_AGAIN");
+            again.Add("Times", Ordinal(StrifeScores.ArchitectWins));
+            lines.Add((again, AncientDialogueSpeaker.Ancient));
+        }
+
+        var comments = FightComments(owner);
+        if (comments.Count > 0) lines.Add((Loc($"lines.FIGHT.{rng.NextItem(comments)}"), AncientDialogueSpeaker.Ancient));
+
+        var thought = IsDreamer(key) ? $"DREAMER.{rng.NextInt(3)}"
+            : CosmoGreetedThisRun(owner) ? $"GREETED.{rng.NextInt(3)}"
+            : "STRANGER";
+        lines.Add((Loc($"lines.REACTION.{thought}"), AncientDialogueSpeaker.Character));
+        lines.Add((Loc(KeyOrOther("lines.CHARACTER", key)), AncientDialogueSpeaker.Character));
+        lines.Add((Loc($"lines.OVER.{rng.NextInt(2)}"), AncientDialogueSpeaker.Ancient));
+        return ToDialogue(lines, "next.ANSWER");
+    }
+
+    /// <summary>The lines in order, each with a "next" button but the last one (the one before it says <paramref name="lastNext"/>).</summary>
+    private IReadOnlyList<AncientDialogueLine> ToDialogue(IReadOnlyList<(LocString Text, AncientDialogueSpeaker Speaker)> lines, string lastNext) =>
+        lines.Select((line, i) => new AncientDialogueLine("")
         {
             LineText = line.Text,
             Speaker = line.Speaker,
-            NextButtonText = i < lines.Count - 1 ? Loc($"next.{i}") : null,
+            NextButtonText = i == lines.Count - 1 ? null : Loc(i == lines.Count - 2 ? lastNext : "next.CONTINUE"),
         }).ToList();
+
+    /// <summary>The comments that fit how the Architect fight went for that player (none after a reload).</summary>
+    private static List<string> FightComments(Player player)
+    {
+        List<string> comments = [];
+        if (StrifeFightRecord.Of(player) is not { } fight) return comments;
+        if (fight.UsedNoEmerald) comments.Add("NO_EMERALD");
+        if (fight.UsedAllEmeralds) comments.Add("ALL_EMERALDS");
+        if (!fight.TookAttackDamage) comments.Add("UNHURT");
+        if (fight.ReachedHalfHp) comments.Add("HALF_HP");
+        return comments;
     }
+
+    private static string Ordinal(int n) => n + ((n % 100) is >= 11 and <= 13 ? "th" : (n % 10) switch
+    {
+        1 => "st",
+        2 => "nd",
+        3 => "rd",
+        _ => "th",
+    });
 
     // ── Options ────────────────────────────────────────────────────────────────
 
@@ -167,39 +197,81 @@ public sealed class CosmoEnding : CustomAncientModel
         var key = KeyOf(owner);
         List<EventOption> options =
         [
-            Option(CosmoEndingChoice.Aggressive, $"options.AGGRESSIVE.{key}"),
-            Option(CosmoEndingChoice.Pacific, $"options.PACIFIC.{key}"),
+            Option(CosmoEndingChoice.Aggressive, key),
+            Option(CosmoEndingChoice.Neutral, key),
+            Option(CosmoEndingChoice.Pacific, key),
         ];
         if (IsDreamer(key))
         {
             // Shion: her usual line or her Berserk one, 50/50
             var home = key == "SHION" && Rng.NextBool() ? "SHION_BERSERK" : key;
-            options.Add(Option(CosmoEndingChoice.Home, $"options.HOME.{home}"));
+            options.Add(Option(CosmoEndingChoice.Home, home));
         }
         return options;
     }
 
-    private EventOption Option(CosmoEndingChoice choice, string titleKey) =>
-        new EventOption(this, () => Choose(choice), Loc($"{titleKey}.title"),
-            Loc($"options.{choice.ToString().ToUpperInvariant()}.description"), titleKey, Array.Empty<IHoverTip>());
+    private EventOption Option(CosmoEndingChoice choice, string key)
+    {
+        var group = $"options.{choice.ToString().ToUpperInvariant()}";
+        var titleKey = KeyOrOther(group, key, ".title");
+        return new EventOption(this, () => Choose(choice), Loc($"{titleKey}.title"), Loc($"{group}.description"), titleKey,
+            Array.Empty<IHoverTip>());
+    }
 
-    /// <summary>Cosmo answers (a random line for that kind of answer); then only Proceed is left.</summary>
+    /// <summary>Cosmo answers, then concludes; then only Proceed is left.</summary>
     private Task Choose(CosmoEndingChoice choice)
     {
         Choices[Owner!.NetId] = choice;
-        var answer = Pick($"answers.{choice.ToString().ToUpperInvariant()}", Rng);
-        Reaction = answer;
+        List<LocString> answer = [..Answer(choice), Loc("lines.CONCLUSION")];
+        Reaction = ToDialogue(answer.Select(l => (l, AncientDialogueSpeaker.Ancient)).ToList(), "next.CONTINUE");
         var proceed = new EventOption(this, Proceed, Loc("options.PROCEED.title"), Loc("options.PROCEED.description"),
             "PROCEED", Array.Empty<IHoverTip>());
-        SetEventState(answer, [proceed]);
+        SetEventState(answer[0], [proceed]);
         return Task.CompletedTask;
     }
 
     /// <summary>
-    /// Her answer to the player's choice. The ancient screen has no description box, so it's shown as one more line of
-    /// hers once the options change (<see cref="CosmoEndingReactionPatch"/>).
+    /// Her answer to that choice. Chaotic RNG, not the event's: the pool depends on this profile's wins, which differ
+    /// between clients (the text is only shown to its player).
     /// </summary>
-    internal LocString? Reaction { get; private set; }
+    private List<LocString> Answer(CosmoEndingChoice choice)
+    {
+        var rng = Rng.Chaotic;
+        switch (choice)
+        {
+            case CosmoEndingChoice.Aggressive:
+                // 3 = "Not ready for it to be over yet", 4 = the rarer "one more time": only after an earlier win
+                int[] pool = HasWonBefore ? [0, 0, 1, 1, 2, 2, 3, 3, 4] : [0, 1, 2];
+                return [Loc($"answers.AGGRESSIVE.{rng.NextItem(pool)}")];
+            case CosmoEndingChoice.Neutral:
+                return [Loc("answers.NEUTRAL.0"), Loc("answers.NEUTRAL.1")];
+            case CosmoEndingChoice.Home:
+                var home = Loc($"answers.HOME.{rng.NextInt(3)}");
+                home.Add("Reflexive", Reflexive(Owner!.Character));
+                return [home];
+            default:
+                return [Loc($"answers.PACIFIC.{rng.NextInt(2)}")];
+        }
+    }
+
+    /// <summary>herself / himself / themselves.</summary>
+    private static string Reflexive(CharacterModel character)
+    {
+        var pronoun = new LocString("characters", character.Id.Entry + ".pronounObject");
+        return (pronoun.Exists() ? pronoun.GetRawText().Trim().ToLowerInvariant() : "") switch
+        {
+            "her" => "herself",
+            "him" => "himself",
+            "it" => "itself",
+            _ => "themselves",
+        };
+    }
+
+    /// <summary>
+    /// Her answer to the player's choice and her conclusion. The ancient screen has no description box, so they're shown
+    /// as more lines of hers once the options change (<see cref="CosmoEndingReactionPatch"/>).
+    /// </summary>
+    internal IReadOnlyList<AncientDialogueLine>? Reaction { get; private set; }
 
     /// <summary>White out with the "disappear" sound, then this player is ready: the victory comes once everyone is.</summary>
     private async Task Proceed()
@@ -219,6 +291,8 @@ public sealed class CosmoEnding : CustomAncientModel
     /// <summary>The ending line for that character and answer (victory screen, run history).</summary>
     public static string EndingLine(CharacterModel character, CosmoEndingChoice choice)
     {
+        // Hesitating ends like moving on
+        if (choice == CosmoEndingChoice.Neutral) choice = CosmoEndingChoice.Pacific;
         var line = new LocString(StrifeScores.Table, $"SHIONTHEBRUISER-STRIFE_VICTORY.ending.{choice.ToString().ToUpperInvariant()}");
         line.Add("ClassName", StrifeDialogueEvent.ClassName(character));
         line.Add("FirstName", character.TitleObject.GetFormattedText());
@@ -253,7 +327,7 @@ public static class CosmoEndingDialoguePatch
 
 /// <summary>
 /// After the player answers, the game clears the ancient dialogue and shows the Proceed option: Cosmo's reaction is
-/// added as her line above it.
+/// added as her lines above it, clicked through like the dialogue before.
 /// </summary>
 [HarmonyPatch(typeof(NEventRoom), "RefreshEventState")]
 public static class CosmoEndingReactionPatch
@@ -267,7 +341,7 @@ public static class CosmoEndingReactionPatch
         if (eventModel is not CosmoEnding { Reaction: { } reaction } || __instance.Layout is not NAncientEventLayout layout) return;
         try
         {
-            layout.SetDialogue([new AncientDialogueLine("") { LineText = reaction, Speaker = AncientDialogueSpeaker.Ancient }]);
+            layout.SetDialogue(reaction);
             TaskHelper.RunSafely(ShowAfterLayout(layout));
         }
         catch (Exception ex)
@@ -291,8 +365,28 @@ public static class CosmoEndingReactionPatch
         Content(layout).ResetSize();
         await layout.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         if (!GodotObject.IsInstanceValid(layout)) return;
+        PrepareNextButton(layout);
         SetLineAndAnimate(layout, 0);
     }
+
+    /// <summary>
+    /// The end of the first dialogue hid the "next" label for good and gave its room to the content: both are put back
+    /// for her lines that still need a click.
+    /// </summary>
+    private static void PrepareNextButton(NAncientEventLayout layout)
+    {
+        if (DialogueContainer(layout).GetChildCount() <= 1) return;
+        FakeNextLabel(layout).Visible = true;
+        var container = ContentContainer(layout);
+        container.Size = new Vector2(container.Size.X, FakeNextButtonContainer(layout).GlobalPosition.Y - container.GlobalPosition.Y);
+    }
+
+    private static readonly AccessTools.FieldRef<NAncientEventLayout, MegaLabel> FakeNextLabel =
+        AccessTools.FieldRefAccess<NAncientEventLayout, MegaLabel>("_fakeNextButtonLabel");
+    private static readonly AccessTools.FieldRef<NAncientEventLayout, Control> FakeNextButtonContainer =
+        AccessTools.FieldRefAccess<NAncientEventLayout, Control>("_fakeNextButtonContainer");
+    private static readonly AccessTools.FieldRef<NAncientEventLayout, Control> ContentContainer =
+        AccessTools.FieldRefAccess<NAncientEventLayout, Control>("_contentContainer");
 
     private static readonly AccessTools.FieldRef<NAncientEventLayout, VBoxContainer> DialogueContainer =
         AccessTools.FieldRefAccess<NAncientEventLayout, VBoxContainer>("_dialogueContainer");

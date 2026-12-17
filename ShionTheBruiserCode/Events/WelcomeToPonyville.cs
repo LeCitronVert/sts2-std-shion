@@ -23,14 +23,14 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Events;
 /// - Keep listening: downgrade 1 random card, go to the next round (the other two options get stronger).
 ///   On the 4th round it becomes "Wait for it": add Pony Form to your Deck, gain 5 Max HP.
 /// - Run away: remove N cards from your Deck, add a curse (Regret, Doubt, Clumsy, Guilty).
-/// - Drop on the floor: heal 10 x N HP, add N basic Defends (your character's) to your Deck.
+/// - Drop on the floor: heal 10 x N HP, upgrade N random Skills in your Deck (since 2026-12-17; basic Defends before).
 /// N is the round number (1 to 4).
 /// </summary>
 public sealed class WelcomeToPonyville : DreamersEventModel
 {
     private const int Rounds = 4;
     private const string RemovedKey = "Removed";
-    private const string DefendsKey = "Defends";
+    private const string SkillsKey = "Skills";
     private const string CurseNameKey = "CurseName";
 
     private static IReadOnlyList<CardModel> RunAwayCurses =>
@@ -61,7 +61,7 @@ public sealed class WelcomeToPonyville : DreamersEventModel
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new DynamicVar(RemovedKey, 1),
         new HealVar(10),
-        new DynamicVar(DefendsKey, 1),
+        new DynamicVar(SkillsKey, 1),
         new MaxHpVar(5),
         new StringVar(CurseNameKey),
     ];
@@ -74,7 +74,7 @@ public sealed class WelcomeToPonyville : DreamersEventModel
     {
         DynamicVars[RemovedKey].BaseValue = N;
         DynamicVars.Heal.BaseValue = 10 * N;
-        DynamicVars[DefendsKey].BaseValue = N;
+        DynamicVars[SkillsKey].BaseValue = N;
         ((StringVar)DynamicVars[CurseNameKey]).StringValue = RunAwayCurse.Title;
     }
 
@@ -82,15 +82,13 @@ public sealed class WelcomeToPonyville : DreamersEventModel
 
     private IReadOnlyList<EventOption> Options()
     {
-        var defend = BasicDefend(Owner);
-        IHoverTip[] defendTips = defend == null ? [] : [HoverTipFactory.FromCard(defend)];
         return
         [
             IsLastRound
                 ? new EventOption(this, WaitForIt, $"{Id.Entry}.pages.ALL.options.WAIT_FOR_IT", HoverTipFactory.FromCardWithCardHoverTips<SlalPonyForm>())
                 : new EventOption(this, KeepListening, $"{Id.Entry}.pages.ALL.options.KEEP_LISTENING"),
             new EventOption(this, RunAway, $"{Id.Entry}.pages.ALL.options.RUN_AWAY", HoverTipFactory.FromCard(RunAwayCurse)),
-            new EventOption(this, DropOnTheFloor, $"{Id.Entry}.pages.ALL.options.DROP_ON_THE_FLOOR", defendTips),
+            new EventOption(this, DropOnTheFloor, $"{Id.Entry}.pages.ALL.options.DROP_ON_THE_FLOOR"),
         ];
     }
 
@@ -145,27 +143,14 @@ public sealed class WelcomeToPonyville : DreamersEventModel
         var player = Owner!;
         await CreatureCmd.Heal(player.Creature, DynamicVars.Heal.BaseValue);
 
-        if (BasicDefend(player) is { } defend)
+        var skills = PileType.Deck.GetPile(player).Cards.Where(c => c.Type == CardType.Skill && c.IsUpgradable).ToList();
+        for (var i = 0; i < N && skills.Count > 0; i++)
         {
-            var results = new List<CardPileAddResult>();
-            for (var i = 0; i < N; i++)
-            {
-                results.Add(await CardPileCmd.Add(player.RunState.CreateCard(defend, player), PileType.Deck));
-            }
-            CardCmd.PreviewCardPileAdd(results, 2f);
+            var card = Rng.NextItem(skills)!;
+            skills.Remove(card);
+            CardCmd.Upgrade(card, CardPreviewStyle.EventLayout);
         }
 
         SetEventFinished(L10NLookup($"{Id.Entry}.pages.{(IsLastRound ? "DROP_DODGE" : "DROP_FAINT")}.description"));
-    }
-
-    /// <summary>
-    /// The player's character's basic Defend (from its starting Deck, else its card pool). Null if it has none.
-    /// </summary>
-    private static CardModel? BasicDefend(Player? player)
-    {
-        if (player == null) return null;
-        static bool IsBasicDefend(CardModel c) => c.Rarity == CardRarity.Basic && c.Tags.Contains(CardTag.Defend);
-        return player.Character.StartingDeck.FirstOrDefault(IsBasicDefend)
-               ?? player.Character.CardPool.AllCards.FirstOrDefault(IsBasicDefend);
     }
 }

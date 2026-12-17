@@ -104,7 +104,8 @@ public static class RandomIndicatorPatch
 /// <summary>
 /// Flashback, shown on a light bulb above the local player's Discard Pile (with the number of Flashback written on it)
 /// instead of in the buff row. The bulbs floating over Slal stay. Visible while the player has Flashback; sits above
-/// the Grey challenge's indicator when both are shown. Hovering it shows Flashback's tip. Polled, visual only.
+/// the Grey challenge's indicator when both are shown. Hovering it shows Flashback's tip, clicking it the cards Flashback
+/// can play (<see cref="FlashbackCardsScreen"/>). Polled, visual only.
 /// </summary>
 [HarmonyPatch(typeof(NCombatCardPile), nameof(NCombatCardPile.Initialize))]
 public static class FlashbackDiscardIndicatorPatch
@@ -174,6 +175,13 @@ public static class FlashbackDiscardIndicatorPatch
                 ?.SetGlobalPosition(root.GlobalPosition + new Vector2(-70f, -220f));
         };
         root.MouseExited += () => NHoverTipSet.Remove(root);
+        root.GuiInput += input =>
+        {
+            if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }) return;
+            root.AcceptEvent();
+            NHoverTipSet.Remove(root);
+            FlashbackCardsScreen.Open(player);
+        };
 
         var last = -1;
         void Poll()

@@ -1,4 +1,11 @@
 ﻿{
+  "SHIONTHEBRUISER-FLASHBACK_CARDS.info": "The cards [gold]Flashback[/gold] can play with [blue]{Amount}[/blue] [gold]Flashback[/gold].",
+  "SHIONTHEBRUISER-FLASHBACK_CARDS.none": "There is nothing my Flashback can play.",
+  "SHIONTHEBRUISER-DOUBLE_BOOST.song.0": "TODO",
+  "SHIONTHEBRUISER-DOUBLE_BOOST.song.1": "TODO",
+  "SHIONTHEBRUISER-DOUBLE_BOOST.song.2": "TODO",
+  "SHIONTHEBRUISER-DOUBLE_BOOST.song.3": "TODO",
+  "SHIONTHEBRUISER-DOUBLE_BOOST.song.quiet": "({Line})",
   "IRONCLAD.critLines.0": "KILL....!",
   "IRONCLAD.critLines.1": "I will TEAR YOU APART!!",
   "IRONCLAD.critLines.2": "[shake rate=20 level=8]WEAK!![/shake]",

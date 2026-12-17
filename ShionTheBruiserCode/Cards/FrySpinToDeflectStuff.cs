@@ -17,9 +17,9 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Lose 3 (2) Strength this turn. Discard your Hand. Gain 4 (6) Block for each card discarded. Draw 4 cards.
+/// Lose 3 (2) Strength this turn. Discard your Hand. Gain 3 (4) Block for each card discarded. Draw 4 cards.
 /// </summary>
-public class FrySpinToDeflectStuff() : FryTheCommanderCard(0,
+public class FrySpinToDeflectStuff() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
@@ -27,7 +27,7 @@ public class FrySpinToDeflectStuff() : FryTheCommanderCard(0,
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new PowerVar<StrengthPower>(3M),
-        new BlockVar(4M, ValueProp.Move),
+        new BlockVar(3M, ValueProp.Move),
         new CardsVar(4),
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
@@ -58,6 +58,6 @@ public class FrySpinToDeflectStuff() : FryTheCommanderCard(0,
     protected override void OnUpgrade()
     {
         DynamicVars.Strength.UpgradeValueBy(-1M);
-        DynamicVars.Block.UpgradeValueBy(2M);
+        DynamicVars.Block.UpgradeValueBy(1M);
     }
 }

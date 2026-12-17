@@ -3589,3 +3589,60 @@ Emerald Challenges
 - The card leaves the Deck, but you still keep its challenge for every later Elite, as you decided on 2026-12-12.
 - Cyan's effect is unchanged: it already loses HP like the base game's cards do (ignores Block and damage modifiers).
 - Extra counts every card you played this turn, autoplays and copies included. The copy goes to a random spot in the Draw Pile.
+
+## 76. Change Pending P (2026-12-17)
+
+Setup
+- [ ] Re-export the pck (texts).
+
+Slal
+- [ ] Funny Gag: 2-cost Skill. Gain 1 Flashback, Confuse, 2 Weak. Upgraded: Confuse twice, 3 Weak (still costs 2). The flower pot still falls.
+- [ ] Anvil Gag: 1-cost Skill. Gain 1 Flashback, Confuse 3 times, 5 Weak. Upgraded: 4 times, 7 Weak. The anvil still falls.
+- [ ] Both: the Confusion shown in combat already counts the Flashback the card gives, and matches what each Confuse applies.
+- [ ] Streetlight Form: 1-cost. Upgraded: the first 2 Fresh Ideas each turn.
+- [ ] Slal's color is light blue (#add8e6): potion and relic outlines in the compendium, map pencil, his name, the targeting arrow.
+- [ ] Clicking the Flashback bulb above the Discard Pile opens the list of the cards Flashback can play with the current amount. Cards that cost too much, Exhaust, X-cost, Novel and 0-cost cards aren't in it. With Continuity Thread, every playable card is. Nothing to play (or Memory Blocked): a thought bubble instead.
+- [ ] Clicking the Discard Pile itself still shows the whole pile. Clicking the bulb while aiming a card cancels the aim.
+
+Fry
+- [ ] Spin to Deflect Stuff: 1-cost, 3 Block per card. Upgraded: loses 2 Strength, 4 Block per card.
+- [ ] Break Meter: 1 Star.
+- [ ] Impossibly Awesome Magic Trick (new, Rare): 5 Stars, Mana 5. Exhaust a card in your Hand; 3 turns later, 2 (3) copies of it go on top of your Draw Pile. The copies keep the card's upgrade. With no other card in Hand, nothing is Requested.
+
+Seels
+- [ ] Violent Rush+: the text says Slash+ (it already gave them).
+- [ ] Great Fortunes: 9-cost, no longer Unplayable nor Eternal. When a card or potion leaves it alone in your Hand, it plays itself for free, Exhausts and gives 88 Gold.
+- [ ] Great Fortunes: also when drawn alone, when played by hand for 9, and when discarded (Sly): 88 Gold once each time, never twice. Two copies in Hand: neither plays itself.
+- [ ] Great Fortunes: transforming it outside combat gives 88 Gold. Removing it at the shop gives nothing.
+
+Other
+- [ ] Double Boost (new Team-Up, Uncommon, multiplayer only): X for both players, 7 (9) damage as many times as both X added up. The Initiator's card shows their X, the Partner's copy the total. Check with 0 energy on either side and with Untelegraph Attacks.
+- [ ] Red Emerald passive: only the first hit on a Vulnerable enemy each turn gives 1 Strength and heals 1 HP. It no longer draws.
+- [ ] Welcome to Ponyville, "Drop on the floor": heals 10/20/30/40 and upgrades 1/2/3/4 random Skills. Fewer upgradable Skills than that: upgrades the ones you have.
+- [ ] Santa Hat: the first Curse is replaced by a reward of 3 upgraded cards from any character. Check from an event, from a relic, and in multiplayer (the other player isn't stuck).
+- [ ] Santa Hat: a Curse added during a fight puts the reward with the fight's rewards.
+
+Cosmo's ending
+- [ ] New, shorter dialogue. From your second win on, she also says how many times it's been.
+- [ ] Her comment on the fight: no Emerald Power used, all of them used, no Attack damage taken, or down to 50% HP. One at random when several fit, none if nothing does.
+- [ ] Four answers for the Dreamers, three for the others. They all fit on the screen.
+- [ ] After your answer, her reply and "Follow me now. Your future awaits!" are clicked through (the "..." button shows), then Proceed appears.
+- [ ] Hesitate: two lines from her before the conclusion, and the same victory message as Move on.
+- [ ] Multiplayer: players with a different number of wins don't desync.
+
+**Already done, nothing changed**
+- Grey Emerald passive (section 75).
+- Blue Emerald Challenge: the emerald on the cards that would be Exhausted already exists.
+
+**Left for you**
+- Double Boost's song lines: I can't write song lyrics, so they're "TODO" (`SHIONTHEBRUISER-DOUBLE_BOOST.song.0` to `.3` in `combat_messages.json`). Nothing is sung while a line is "TODO". Add or remove numbers freely. The Initiator's play sings one line, the Partner's the next. In parentheses for the Silent, the Defect and unknown characters.
+
+**Decisions I made**
+- The gags are now Skills: no damage, no Always Novel, no Memory (you confirmed).
+- Great Fortunes lost Eternal, which isn't in the new text.
+- Ponyville's "Wait for it" still gives 5 Max HP: the event sheet says 9, but this batch only mentions the third option.
+- Cosmo: the Necrobinder has no "Move on" line in Al's sheet, so I kept the current one. Gunvolt and Copen have no greeting line: they use the "Other" one.
+- Cosmo: "clober" became "clobber", "ascencion" "ascension", "suddenly feel cold" "suddenly feels cold", "the Emeralds" "the Emeralds'".
+- Cosmo: "won (pronoun) some red rings" uses herself / himself / themselves.
+- Cosmo: wins from before this version are estimated (the number of endings or characters that won, whichever is higher).
+- Cosmo: if you quit and continue during the ending, she skips her comment on the fight.

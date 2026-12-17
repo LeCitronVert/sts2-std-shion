@@ -68,7 +68,7 @@
   "SHIONTHEBRUISER-WELCOME_TO_PONYVILLE.pages.ALL.options.RUN_AWAY.title": "Run away",
   "SHIONTHEBRUISER-WELCOME_TO_PONYVILLE.pages.ALL.options.RUN_AWAY.description": "Remove {Removed} {Removed:plural:card|cards} from your [gold]Deck[/gold]. Add [red]{CurseName}[/red] to your [gold]Deck[/gold].",
   "SHIONTHEBRUISER-WELCOME_TO_PONYVILLE.pages.ALL.options.DROP_ON_THE_FLOOR.title": "Drop on the floor",
-  "SHIONTHEBRUISER-WELCOME_TO_PONYVILLE.pages.ALL.options.DROP_ON_THE_FLOOR.description": "[green]Heal {Heal} HP.[/green] Add {Defends} basic [gold]{Defends:plural:Defend|Defends}[/gold] to your [gold]Deck[/gold].",
+  "SHIONTHEBRUISER-WELCOME_TO_PONYVILLE.pages.ALL.options.DROP_ON_THE_FLOOR.description": "[green]Heal {Heal} HP.[/green] [gold]Upgrade[/gold] {Skills} random {Skills:plural:Skill|Skills} in your [gold]Deck[/gold].",
   "SHIONTHEBRUISER-WELCOME_TO_PONYVILLE.pages.KEEP_LISTENING_1.description": "The creature puts a party hat on your head and blows a trumpet so close to your head it pierces your ears.\n\n[pink]“[jitter]Welcome, welcome, welcome![/jitter]\nI say, how do you do?”[/pink]",
   "SHIONTHEBRUISER-WELCOME_TO_PONYVILLE.pages.KEEP_LISTENING_2.description": "The creature plays the drum around you, making you shake in place.\n\n[pink]“[jitter]Welcome, welcome, welcome![/jitter]\nI say, hip, hip, hooray!”[/pink]",
   "SHIONTHEBRUISER-WELCOME_TO_PONYVILLE.pages.KEEP_LISTENING_3.description": "The creature keeps dancing until she falls on her knees in front of you.\n\n[pink][jitter]“Welcome, welcome, welcome\nto Ponyville today!”[/jitter][/pink]\n\nIt appears to be over. But she adds:\n\n[pink]“Wait for it—”[/pink]",

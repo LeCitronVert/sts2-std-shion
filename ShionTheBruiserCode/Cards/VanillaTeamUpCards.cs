@@ -10,7 +10,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>Colorless Team-Ups: any class can initiate them.</summary>
 [Pool(typeof(ColorlessCardPool))]
-public abstract class ColorlessTeamUpCard(int cost, CardType type, TargetType target) : TeamUpCard(cost, type, target)
+public abstract class ColorlessTeamUpCard(int cost, CardType type, TargetType target, CardRarity rarity = CardRarity.Rare) : TeamUpCard(cost, type, target, rarity)
 {
     public override CharacterModel? InitiatorCharacter => null;
 }
