@@ -6,8 +6,13 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Enums;
 public static class FryCardKeywords
 {
     // Hover tip only keywords: their amount is written in the card text.
+    /// <summary>Spell: Retain, returns to the Hand. Too expensive in Stars: free, discarded, costs 1 less until played.</summary>
     [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
-    public static CardKeyword Mana;
+    public static CardKeyword Spell;
+
+    /// <summary>Overheating X: each play adds X to the card's Star cost.</summary>
+    [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
+    public static CardKeyword Overheating;
 
     [CustomEnum, KeywordProperties(AutoKeywordPosition.None)]
     public static CardKeyword Request;

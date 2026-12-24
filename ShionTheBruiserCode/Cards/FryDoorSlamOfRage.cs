@@ -17,7 +17,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 1 Vigor for each Attack in your Discard Pile. Add The Door Slams You (+) into your Hand.
+/// Gain 1 Vigor for each time you increased the Star cost of a card this combat. Add The Door Slams You (+) into your Hand.
 /// </summary>
 public class FryDoorSlamOfRage() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Uncommon,
@@ -27,10 +27,11 @@ public class FryDoorSlamOfRage() : FryTheCommanderCard(1,
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
         new CalculatedVar("VigorAmount").WithMultiplier((card, _) =>
-            PileType.Discard.GetPile(card.Owner).Cards.Count(c => c.Type == CardType.Attack)),
+            card.CombatState is null ? 0 : SpellMechanic.TimesCostIncreased(card.Owner)),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.FromKeyword(FryCardKeywords.Overheating),
         HoverTipFactory.FromPower<VigorPower>(),
         HoverTipFactory.FromCard<FryTheDoorSlamsYou>(IsUpgraded),
     ];
@@ -39,10 +40,10 @@ public class FryDoorSlamOfRage() : FryTheCommanderCard(1,
     {
         if (CombatState is null) return;
 
-        var attacks = PileType.Discard.GetPile(Owner).Cards.Count(c => c.Type == CardType.Attack);
-        if (attacks > 0)
+        var vigor = SpellMechanic.TimesCostIncreased(Owner);
+        if (vigor > 0)
         {
-            await PowerCmd.Apply<VigorPower>(choiceContext, Owner.Creature, attacks, Owner.Creature, this);
+            await PowerCmd.Apply<VigorPower>(choiceContext, Owner.Creature, vigor, Owner.Creature, this);
         }
 
         var door = CombatState.CreateCard<FryTheDoorSlamsYou>(Owner);

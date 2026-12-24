@@ -16,7 +16,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Patches;
 /// Co-op "hurry up" ping overrides. Display only: reads state, changes nothing.
 /// <list type="bullet">
 /// <item>Act 4 Architect fight: <c>SHIONTHEBRUISER-STRIFE_PING.{character}.{enemiesUp|architectUp}[Berserk|Dead]</c>
-/// from <c>characters.json</c> (<c>{character}</c> = <see cref="StrifeArchitectIntro.ThreatKey"/>). "Enemies up" = one of his
+/// from <c>characters.json</c> (<c>{character}</c> = <see cref="CosmoEnding.KeyOf"/>). "Enemies up" = one of his
 /// summons is alive, otherwise "Architect up". The Berserk variant falls back to the normal one.</item>
 /// <item>Otherwise, while the pinging player is alive and Berserk: <c>{CHARACTER}.banter.alive.endTurnPingBerserk</c>.</item>
 /// </list>
@@ -63,7 +63,7 @@ public static class BerserkEndTurnPingPatch
         if (!StrifeLayout.IsStrifeFight(creature) || creature.CombatState is not { } combat) return null;
 
         var summonsUp = combat.Enemies.Any(c => c.IsAlive && c.Monster is not StrifeArchitect);
-        var baseKey = $"{StrifePingPrefix}.{StrifeArchitectIntro.ThreatKey(player.Character)}.{(summonsUp ? "enemiesUp" : "architectUp")}";
+        var baseKey = $"{StrifePingPrefix}.{CosmoEnding.KeyOf(player)}.{(summonsUp ? "enemiesUp" : "architectUp")}";
 
         string[] candidates = creature.IsDead
             ? [baseKey + "Dead"]

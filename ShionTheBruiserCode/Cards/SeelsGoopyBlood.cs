@@ -12,7 +12,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Team-Up (Slal): when your partner creates a Slimed, gain 1 Strength. When you create a Wound, your partner gains 2 Random.
+/// Team-Up (Slal): when your partner creates a Slimed, gain 1 Strength this turn. When you create a Wound, your partner gains 2 Random.
 /// </summary>
 public class SeelsGoopyBlood() : SeelsTeamUpCard(2,
     CardType.Power,

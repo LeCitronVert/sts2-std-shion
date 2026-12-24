@@ -17,18 +17,18 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 1. If the enemy intends to attack, gain 1 (2) Dexterity. If it intends to defend, gain 1 (2) Strength.
+/// Spell - Overheating 1. If the enemy intends to attack, gain 1 (2) Dexterity. If it intends to defend, gain 1 (2) Strength.
 /// If it intends neither, gain 1 (2) energy next turn.
 /// </summary>
-public class FryTacticalRockPaperScissors() : FryManaCard(1,
+public class FryTacticalRockPaperScissors() : FrySpellCard(1,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.AnyEnemy)
 {
-    protected override int BaseMana => 1;
+    protected override int BaseOverheating => 1;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [new DynamicVar("Amount", 1M)];
+    protected override IEnumerable<DynamicVar> CardVars => [new DynamicVar("Amount", 1M)];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         var creature = Owner.Creature;

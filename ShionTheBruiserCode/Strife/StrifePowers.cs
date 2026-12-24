@@ -186,10 +186,6 @@ public sealed class PerfectedDesign : ShionTheBruiserPower
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
 
-    // No icon drawn yet (MISSING_IMAGES.tsv)
-    public override string CustomPackedIconPath => "ring_bounty.png".PowerImagePath();
-    public override string CustomBigIconPath => "ring_bounty.png".BigPowerImagePath();
-
     public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource
         , CardPlay? cardPlay
     )
@@ -261,10 +257,6 @@ public sealed class Futile : ShionTheBruiserPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
-
-    // No icon of its own yet (MISSING_IMAGES.tsv): the Ring icon
-    public override string CustomPackedIconPath => RingVisuals.RingIconPath;
-    public override string CustomBigIconPath => RingVisuals.RingIconPath;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -349,10 +341,6 @@ public sealed class AncientsPower : ShionTheBruiserPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
-
-    // No icon of its own yet (MISSING_IMAGES.tsv): the Ring icon
-    public override string CustomPackedIconPath => RingVisuals.RingIconPath;
-    public override string CustomBigIconPath => RingVisuals.RingIconPath;
 }
 
 /// <summary>

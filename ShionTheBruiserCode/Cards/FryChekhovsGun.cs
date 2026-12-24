@@ -17,20 +17,22 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Add Retain and Exhaust to a card in your Hand. Next turn, gain 1 (2) energy.
+/// Overheating 1. 0 Stars. Add Retain and Exhaust to a card in your Hand. Next turn, gain 1 (2) energy.
 /// </summary>
-public class FryChekhovsGun() : FryTheCommanderCard(1,
+public class FryChekhovsGun() : FryOverheatingCard(1,
     CardType.Skill, CardRarity.Common,
     TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new EnergyVar(1)];
+    protected override int BaseOverheating => 1;
+
+    protected override IEnumerable<DynamicVar> CardVars => [new EnergyVar(1)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromKeyword(CardKeyword.Retain),
         HoverTipFactory.FromKeyword(CardKeyword.Exhaust),
     ];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var chosen = (await CardSelectCmd.FromHand(
             choiceContext,

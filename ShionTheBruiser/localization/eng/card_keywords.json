@@ -33,8 +33,10 @@
   "SHIONTHEBRUISER-GALVANISED.title": "Galvanised",
   "SHIONTHEBRUISER-GALVANISED.description": "Gains additional effects while you have at least the specified amount of [gold]Vigor[/gold].",
 
-  "SHIONTHEBRUISER-MANA.title": "Mana X",
-  "SHIONTHEBRUISER-MANA.description": "This card has [gold]Retain[/gold]. When played, its Star cost increases by X and it returns to your [gold]Hand[/gold].\nAt the end of your turn, its Star cost decreases by [blue]1[/blue], down to its printed cost.\nIf you play it without enough Stars, it is discarded instead and you gain [blue]1[/blue] Star.",
+  "SHIONTHEBRUISER-SPELL.title": "Spell",
+  "SHIONTHEBRUISER-SPELL.description": "This card has [gold]Retain[/gold] and returns to your [gold]Hand[/gold] when played.\nIf it costs more Stars than you have, you can play it for free: instead of its effects, reduce its Star cost by [blue]1[/blue] until it's played, and discard it.",
+  "SHIONTHEBRUISER-OVERHEATING.title": "Overheating X",
+  "SHIONTHEBRUISER-OVERHEATING.description": "Playing this card increases its Star cost by X this combat.",
   "SHIONTHEBRUISER-REQUEST.title": "Request X",
   "SHIONTHEBRUISER-REQUEST.description": "ALL effects of this card following [gold]Request X[/gold] trigger after a countdown of X reaches [blue]0[/blue]. This countdown is decreased at the start of your turn and by some Commander cards.\nRequest X, Y and Z starts one countdown per number.",
   "SHIONTHEBRUISER-REFUSE.title": "Refuse X",

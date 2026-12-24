@@ -17,24 +17,24 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 2. Deal 20 damage to ALL enemies. Gain 1 (2) Strength.
+/// Spell - Overheating 2. Deal 20 damage to ALL enemies. Gain 3 (4) Strength.
 /// </summary>
-public class FryApocalypseStroll() : FryManaCard(0,
+public class FryApocalypseStroll() : FrySpellCard(0,
     CardType.Attack, CardRarity.Ancient,
     TargetType.AllEnemies)
 {
     public override int CanonicalStarCost => 1;
 
-    protected override int BaseMana => 2;
+    protected override int BaseOverheating => 2;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [
+    protected override IEnumerable<DynamicVar> CardVars => [
         new DamageVar(20M, ValueProp.Move),
-        new PowerVar<StrengthPower>(1M),
+        new PowerVar<StrengthPower>(3M),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is null) return;
 

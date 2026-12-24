@@ -1,6 +1,8 @@
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
 using ShionTheBruiser.ShionTheBruiserCode.Character;
+using ShionTheBruiser.ShionTheBruiserCode.Helper;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 using static ShionTheBruiser.ShionTheBruiserCode.Ancients.PartyDialogue;
 using static ShionTheBruiser.ShionTheBruiserCode.Ancients.PartyDialogues;
 
@@ -93,5 +95,33 @@ public static class ShionPartyDialogues
             Repeat(0),
             Repeat(Self),
             Once(0, Self, 0, Self, Self)),
+
+        new("FRY", All(ModelDb.Character<FryTheCommander>),
+            Once(Self),
+            Once(Self),
+            Once(Self)),
+
+        // Copen and Gunvolt are one partner, with one icon
+        new("GUNVOLT", ById(FinishThisCards.GunvoltId),
+            Once(Self, 0, Self),
+            Once(0, Self, 0),
+            Once(0, Self, 0),
+            Repeat(Self),
+            Repeat(0),
+            Repeat(0)),
+
+        new("EUDEN", ById(EudenInterop.CharacterId),
+            Once(Self, 0, Self),
+            Repeat(0, Self, 0),
+            Once(Self, 0),
+            Once(Self, 0, Self),
+            Repeat(0),
+            Repeat(Self)),
+
+        // Only exists in the beta
+        new("FOOL", ById(FinishThisCards.FoolId),
+            Once(Self, 0, Self),
+            Repeat(Self),
+            Once(0, Self, Self)),
     ];
 }

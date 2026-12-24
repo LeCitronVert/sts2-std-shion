@@ -39,6 +39,8 @@ public class ShadowAbby : CustomMonsterModel
     private const int SecondHits = 2;
     private static readonly int[] LastDamage = [13, 15, 17];
 
+    private static string CrySfx => Path.Join(MainFile.ResPath, "audio", "monsters", "abby_cry.mp3");
+
     public override int MinInitialHp => InfiniteHp;
     public override int MaxInitialHp => InfiniteHp;
 
@@ -78,9 +80,11 @@ public class ShadowAbby : CustomMonsterModel
 
     private async Task Attack(int damage, int hits)
     {
+        // Not the attack's own sound: that one plays again on every hit
+        SfxCmd.Play(CrySfx);
         await DamageCmd.Attack(damage).WithHitCount(hits).FromMonster(this)
             .WithAttackerAnim("Attack", 0.3f)
-            .WithHitFx("vfx/vfx_attack_slash", Path.Join(MainFile.ResPath, "audio", "monsters", "abby_cry.mp3"))
+            .WithHitFx("vfx/vfx_attack_slash")
             .Execute(null);
     }
 
@@ -116,7 +120,7 @@ public class ShadowAbby : CustomMonsterModel
         // Abby's sprite faces right (she's normally a pet): as an enemy she faces the players, centered on her spot,
         // and lunges towards them (left)
         sprite.FlipH = true;
-        AbbyVisuals.RemapX(sprite, x => AbbyVisuals.RestX - x);
+        AbbyVisuals.RemapX(sprite, x => AbbyVisuals.ShadowRestX + AbbyVisuals.RestX - x);
         AbbyVisuals.StandOnGround(visuals, sprite);
         return visuals;
     }

@@ -17,7 +17,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// At the start of your turn, deal 3 damage to a random enemy 1 time and increase the number of hits by 2.
+/// At the start of your turn, deal 3 (5) damage to a random enemy for each Star you have.
 /// </summary>
 public class FryHyperDestructiveBouncingBall() : FryTheCommanderCard(0,
     CardType.Power, CardRarity.Rare,
@@ -25,7 +25,7 @@ public class FryHyperDestructiveBouncingBall() : FryTheCommanderCard(0,
 {
     public override int CanonicalStarCost => 2;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<HyperDestructiveBouncingBall>(1M)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<HyperDestructiveBouncingBall>(3M)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -34,6 +34,6 @@ public class FryHyperDestructiveBouncingBall() : FryTheCommanderCard(0,
 
     protected override void OnUpgrade()
     {
-        DynamicVars["HyperDestructiveBouncingBall"].UpgradeValueBy(1M); //todo : upgrade not specified
+        DynamicVars["HyperDestructiveBouncingBall"].UpgradeValueBy(2M);
     }
 }

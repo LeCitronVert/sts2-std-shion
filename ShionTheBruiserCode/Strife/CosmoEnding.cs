@@ -91,7 +91,7 @@ public sealed class CosmoEnding : CustomAncientModel
 
     // ── Who's talking ──────────────────────────────────────────────────────────
 
-    /// <summary>The key of that player's lines: their character, Gunvolt or Copen for the duo, else OTHER.</summary>
+    /// <summary>The key of that player's lines, in all of Act 4: their character, Gunvolt or Copen for the duo, else OTHER.</summary>
     internal static string KeyOf(Player player) => player.Character switch
     {
         Ironclad => "IRONCLAD",
@@ -106,6 +106,8 @@ public sealed class CosmoEnding : CustomAncientModel
         _ when player.Character.Id.Entry == FinishThisCards.FoolId => "FOOL",
         _ when player.Character.Id.Entry == FinishThisCards.GunvoltId =>
             GunvoltFinaleInterop.IsGunvoltTaggedIn(player) ? "GUNVOLT" : "COPEN",
+        _ when player.Character.Id.Entry == EudenInterop.CharacterId => "EUDEN",
+        _ when player.Character.Id.Entry == RanInterop.CharacterId => "RAN",
         _ => "OTHER",
     };
 

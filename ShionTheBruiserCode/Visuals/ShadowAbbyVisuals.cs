@@ -108,7 +108,10 @@ public static class ShadowAbbyVisuals
         var body = NCombatRoom.Instance?.GetCreatureNode(creature)?.Visuals?.GetNodeOrNull<Node2D>("%Visuals");
         if (body == null || !GodotObject.IsInstanceValid(body)) return;
 
-        var start = body.Position;
+        // Her last lunge is still playing, and would put her back on her spot halfway through: she walks from where it got her
+        if (body.GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is { } animations) animations.Active = false;
+
+        var start = new Vector2(AbbyVisuals.ShadowRestX, body.Position.Y);
         var tween = body.CreateTween();
         tween.TweenProperty(body, "position:x", start.X - ApproachDistance(creature, body), 0.6f)
             .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);

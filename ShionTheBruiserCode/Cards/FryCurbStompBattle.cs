@@ -22,20 +22,22 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Request 8 Valkyr Strikes in 6 turns. Costs 2 (1).
+/// Overheating 2. 0 Stars. Request 8 Valkyr Strikes in 6 turns. Costs 2 (1).
 /// </summary>
-public class FryCurbStompBattle() : FryTheCommanderCard(2,
+public class FryCurbStompBattle() : FryOverheatingCard(2,
     CardType.Skill, CardRarity.Rare,
     TargetType.AllEnemies)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request, FryCardKeywords.ValkyrStrike];
+    protected override int BaseOverheating => 2;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [
+    protected override IEnumerable<CardKeyword> ExtraKeywords => [FryCardKeywords.Request, FryCardKeywords.ValkyrStrike];
+
+    protected override IEnumerable<DynamicVar> CardVars => [
         new DynamicVar("Request", 6M),
         new DynamicVar("Strikes", 8M),
     ];
 
-    protected override Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play) =>
+    protected override Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play) =>
         FryMechanicsHelper.RequestValkyrStrikes(choiceContext, this, [DynamicVars["Request"].IntValue], DynamicVars["Strikes"].IntValue);
 
     protected override void OnUpgrade()

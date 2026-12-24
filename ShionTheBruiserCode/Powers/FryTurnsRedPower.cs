@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Models;
+using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
@@ -8,20 +10,20 @@ using MegaCrit.Sts2.Core.Models.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Whenever an enemy breaks your Block, gain X Strength.
+/// Whenever you increase the Star cost of a card (Overheating), gain X Strength.
 /// </summary>
-public class FryTurnsRedPower : FryTheCommanderPower
+public class FryTurnsRedPower : FryTheCommanderPower, IFryListener
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
 
-    public override async Task AfterBlockBroken(PlayerChoiceContext choiceContext, Creature creature, Creature? breaker)
+    public async Task AfterStarCostIncreased(PlayerChoiceContext choiceContext, CardModel card, int amount)
     {
-        if (creature != Owner) return;
+        if (card.Owner.Creature != Owner) return;
 
         Flash();
-        await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(), Owner, Amount, Owner, null);
+        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, Amount, Owner, null);
     }
 }

@@ -44,6 +44,9 @@ public static class ChaosEmeraldHelper
         Regent => ChaosEmeraldColor.Yellow,
         Defect or FryTheCommander => ChaosEmeraldColor.Blue,
         Ironclad or SeelsTheReckless => ChaosEmeraldColor.Red,
+        // Other mods' characters, by ID (no dependency on them). Copen and Gunvolt are one character.
+        { Id.Entry: Strife.FinishThisCards.GunvoltId } => ChaosEmeraldColor.Cyan,
+        { Id.Entry: EudenInterop.CharacterId } => ChaosEmeraldColor.Purple,
         _ => ChaosEmeraldColor.Grey,
     };
 

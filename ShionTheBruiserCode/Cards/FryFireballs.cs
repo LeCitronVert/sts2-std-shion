@@ -18,24 +18,24 @@ using MegaCrit.Sts2.Core.Nodes.Vfx;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 1. Deal 8 (11) damage. Deal damage equal to this card's Star cost to ALL enemies.
+/// Spell - Overheating 1. Deal 8 (11) damage. Deal damage equal to this card's Star cost to ALL enemies.
 /// </summary>
-public class FryFireballs() : FryManaCard(0,
+public class FryFireballs() : FrySpellCard(0,
     CardType.Attack, CardRarity.Rare,
     TargetType.AnyEnemy)
 {
     public override int CanonicalStarCost => 1;
 
-    protected override int BaseMana => 1;
+    protected override int BaseOverheating => 1;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [
+    protected override IEnumerable<DynamicVar> CardVars => [
         new DamageVar(8M, ValueProp.Move),
         new CalculationBaseVar(0M),
         new CalculationExtraVar(1M),
         new CalculatedVar("StarDamage").WithMultiplier((card, _) => card.GetStarCostWithModifiers()),
     ];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         if (CombatState is null) return;
@@ -46,7 +46,7 @@ public class FryFireballs() : FryManaCard(0,
             .WithHitVfxNode(t => NFireBurstVfx.Create(t, 0.75f))
             .Execute(choiceContext);
 
-        // The Star cost this play paid (Mana adds to it only after the play)
+        // The Star cost this play paid (Overheating adds to it only after the play)
         var starDamage = Math.Max(GetStarCostWithModifiers(), 0);
         if (starDamage <= 0) return;
         foreach (var enemy in CombatState.HittableEnemies.ToList())

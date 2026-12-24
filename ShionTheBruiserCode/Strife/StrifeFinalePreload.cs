@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.TestSupport;
+using ShionTheBruiser.ShionTheBruiserCode.Helper;
 using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
@@ -184,6 +185,8 @@ internal static class StrifeFinalePreload
         foreach (var valkyr in Enum.GetNames<ValkyrVisuals.Valkyr>()) yield return Mod("images", "valkyrs", valkyr.ToLowerInvariant() + ".png");
         yield return StrifeFinaleAttacks.FoolArrowFront;
         yield return StrifeFinaleAttacks.FoolArrowBack;
+        // Exalted Glory's allies (only exist with the Euden mod)
+        foreach (var ally in new[] { "elisanne", "ranzal", "cleo", "luca" }) yield return $"res://{EudenInterop.ModId}/scenes/{ally}_model.tscn";
     }
 
     private static IEnumerable<Func<Resource?>> Pictures()

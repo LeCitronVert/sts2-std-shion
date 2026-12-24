@@ -17,15 +17,17 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Exhaust a card. Choose 1 (2) card(s) in your Draw Pile to put on top of your Draw Pile.
+/// Overheating 1. 0 Stars. Exhaust a card. Choose 1 (2) card(s) in your Draw Pile to put on top of your Draw Pile.
 /// </summary>
-public class FryMasterOfAll() : FryTheCommanderCard(1,
+public class FryMasterOfAll() : FryOverheatingCard(1,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
+    protected override int BaseOverheating => 1;
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override IEnumerable<DynamicVar> CardVars => [new CardsVar(1)];
+
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var toExhaust = (await CardSelectCmd.FromHand(
             choiceContext,

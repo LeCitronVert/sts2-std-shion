@@ -17,15 +17,17 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Lose 3 (2) Strength this turn. Discard your Hand. Gain 3 (4) Block for each card discarded. Draw 4 cards.
+/// Overheating 1. 0 Stars. Lose 3 (2) Strength this turn. Discard your Hand. Gain 3 (4) Block for each card discarded. Draw 4 cards.
 /// </summary>
-public class FrySpinToDeflectStuff() : FryTheCommanderCard(1,
+public class FrySpinToDeflectStuff() : FryOverheatingCard(1,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
+    protected override int BaseOverheating => 1;
+
     public override bool GainsBlock => true;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [
+    protected override IEnumerable<DynamicVar> CardVars => [
         new PowerVar<StrengthPower>(3M),
         new BlockVar(3M, ValueProp.Move),
         new CardsVar(4),
@@ -37,7 +39,7 @@ public class FrySpinToDeflectStuff() : FryTheCommanderCard(1,
             * PreviewHelper.ModifiedBlock(card, card.DynamicVars.Block.BaseValue, card.DynamicVars.Block.Props)),
     ];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var creature = Owner.Creature;
         await PowerCmd.Apply<SpinToDeflectStuffStrengthDown>(choiceContext, creature, DynamicVars.Strength.BaseValue, creature, this);

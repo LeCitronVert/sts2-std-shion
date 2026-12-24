@@ -17,7 +17,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// The first Request card you play each turn, gain 10 Block.
+/// Whenever you increase the Star cost of a card, Argue as much.
 /// </summary>
 public class FryImprovisedArmour() : FryTheCommanderCard(1,
     CardType.Power, CardRarity.Uncommon,
@@ -25,7 +25,10 @@ public class FryImprovisedArmour() : FryTheCommanderCard(1,
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<ImprovisedArmour>(1M)];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.Request)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.FromKeyword(FryCardKeywords.Overheating),
+        HoverTipFactory.FromKeyword(FryCardKeywords.Argue),
+    ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {

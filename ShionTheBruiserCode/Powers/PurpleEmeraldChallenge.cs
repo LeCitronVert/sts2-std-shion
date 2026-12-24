@@ -113,6 +113,8 @@ public class PurpleEmeraldChallenge : EmeraldChallengePower
 /// Skips a parried card's own effect (<see cref="PurpleEmeraldChallenge"/>): in CardModel.OnPlayWrapper, the call to
 /// OnPlay goes through <see cref="PlayOrParry"/> instead. Everything else of the play (energy, hooks, result pile) is kept.
 /// The parry plays its visuals instead of the effect (<see cref="EmeraldChallengeVfx.PlayParry"/>).
+/// Also used by the other things that replace a card's effect: <see cref="Cards.ShionHelplessness"/> and
+/// <see cref="Relics.FailedGoof"/>.
 /// </summary>
 [HarmonyPatch]
 public static class PurpleParryPatch
@@ -126,8 +128,13 @@ public static class PurpleParryPatch
     public static System.Reflection.MethodBase TargetMethod() =>
         AccessTools.AsyncMoveNext(AccessTools.Method(typeof(CardModel), nameof(CardModel.OnPlayWrapper)));
 
-    public static Task PlayOrParry(CardModel card, PlayerChoiceContext choiceContext, CardPlay cardPlay) =>
-        PurpleEmeraldChallenge.IsParrying(card) ? EmeraldChallengeVfx.PlayParry(card, cardPlay) : OnPlay(card, choiceContext, cardPlay);
+    public static Task PlayOrParry(CardModel card, PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        if (PurpleEmeraldChallenge.IsParrying(card)) return EmeraldChallengeVfx.PlayParry(card, cardPlay);
+        if (Cards.ShionHelplessness.Cancelling(card) is { } helplessness) return helplessness.AbsorbAttack(cardPlay);
+        if (Relics.FailedGoof.Replacing(card) is { } failedGoof) return failedGoof.Confuse(choiceContext, card);
+        return OnPlay(card, choiceContext, cardPlay);
+    }
 
     [HarmonyTranspiler]
     public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)

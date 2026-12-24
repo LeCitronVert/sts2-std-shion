@@ -213,24 +213,17 @@ public sealed class StrifeArchitectIntro : StrifeDialogueEvent
             Line("GEMS"),
             fine,
             Line("MODICUM"),
-            Line($"THREAT.{ThreatKey(character)}"),
+            Threat(),
         ];
     }
 
-    /// <summary>Per-character key suffix for Act 4 lines (also used by the Act 4 co-op pings).</summary>
-    internal static string ThreatKey(CharacterModel character) => character switch
+    /// <summary>His threat to that player's character (<see cref="CosmoEnding.KeyOf"/>), or the OTHER one if they have none.</summary>
+    private LocString Threat()
     {
-        Ironclad => "IRONCLAD",
-        Silent => "SILENT",
-        Defect => "DEFECT",
-        Regent => "REGENT",
-        Necrobinder => "NECROBINDER",
-        Character.ShionTheBruiser => "SHION",
-        SlalTheEndless => "SLAL",
-        SeelsTheReckless => "SEELS",
-        FryTheCommander => "FRY",
-        _ => "OTHER",
-    };
+        var player = Owner is { } owner ? LocalContext.GetMe(owner.RunState.Players) ?? owner : null;
+        var line = Line($"THREAT.{(player == null ? "OTHER" : CosmoEnding.KeyOf(player))}");
+        return line.Exists() ? line : Line("THREAT.OTHER");
+    }
 
     protected override Task OnLastOption()
     {

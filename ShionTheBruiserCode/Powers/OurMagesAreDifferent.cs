@@ -26,15 +26,16 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 /// Our Mages Are Different (Team-Up), on Fry.
 /// Whenever you lose HP, gain Amount Stars.
 /// Whenever a Partner plays an Exhaust card that Blood Bends X, it loses Exhaust (goes to the Discard Pile instead).
-/// If X ≥ 1, it also gets Mana X (see <see cref="ManaMechanic"/>): it returns to their Hand with Retain and its Star
-/// cost goes up by X. Played without enough Stars, it does nothing (OurMagesManaPatch), is discarded and loses Mana.
+/// If X ≥ 1, it also becomes a Spell with Overheating X (see <see cref="SpellMechanic"/>): it returns to their Hand with
+/// Retain and its Star cost goes up by X. Played without enough Stars, it does nothing (OurMagesSpellPatch), is
+/// discarded and stops being a Spell.
 /// </summary>
 public class OurMagesAreDifferent : TeamUpPower, ISeelsListener
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.Mana), HoverTipFactory.FromKeyword(CardKeyword.Exhaust)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.Spell), HoverTipFactory.FromKeyword(FryCardKeywords.Overheating), HoverTipFactory.FromKeyword(CardKeyword.Exhaust)];
 
     private readonly Dictionary<CardModel, int> _pending = [];
 
@@ -48,18 +49,18 @@ public class OurMagesAreDifferent : TeamUpPower, ISeelsListener
 
     public Task AfterBloodBend(PlayerChoiceContext choiceContext, Player player, int x, CardModel? source)
     {
-        if (source is null || x < 0 || !LivingPartners.Contains(player.Creature) || ManaMechanic.IsFizzling(source)) return Task.CompletedTask;
+        if (source is null || x < 0 || !LivingPartners.Contains(player.Creature) || SpellMechanic.IsFizzling(source)) return Task.CompletedTask;
         _pending[source] = x;
         return Task.CompletedTask;
     }
 
     /// <summary>
-    /// A Partner's Mana card played without enough Stars does nothing and is discarded, not Exhausted.
+    /// A Partner's Spell played without enough Stars does nothing and is discarded, not Exhausted.
     /// The result pile is picked before OnPlay, while the card is still fizzling (the patch ends it during OnPlay).
     /// </summary>
     public override CardLocation ModifyCardPlayResultLocation(CardModel card, bool isAutoPlay, ResourceInfo resources, CardLocation location)
     {
-        if (location.pileType != PileType.Exhaust || !OurMagesMana.Has(card) || !ManaMechanic.IsFizzling(card)
+        if (location.pileType != PileType.Exhaust || !OurMagesSpell.Has(card) || !SpellMechanic.IsFizzling(card)
             || !card.Keywords.Contains(CardKeyword.Exhaust) || !Partners.Contains(card.Owner.Creature)) return location;
         return location with { pileType = PileType.Discard };
     }
@@ -82,7 +83,7 @@ public class OurMagesAreDifferent : TeamUpPower, ISeelsListener
         Flash();
         if (x > 0)
         {
-            OurMagesMana.Add(card, x);
+            await OurMagesSpell.Add(choiceContext, card, x);
             await CardPileCmd.Add(card, PileType.Hand);
         }
         else
@@ -90,53 +91,41 @@ public class OurMagesAreDifferent : TeamUpPower, ISeelsListener
             await CardPileCmd.Add(card, PileType.Discard);
         }
     }
-
-    public override Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
-    {
-        if (side != CombatSide.Player) return Task.CompletedTask;
-
-        foreach (var partner in Partners.Where(participants.Contains))
-        {
-            foreach (var card in partner.Player?.PlayerCombatState?.AllCards.Where(OurMagesMana.Has).ToList() ?? [])
-            {
-                ManaMechanic.Decay(card);
-            }
-        }
-        return Task.CompletedTask;
-    }
 }
 
 /// <summary>
-/// Mana given to Seels' Blood Bend cards by Our Mages Are Different.
+/// Spell and Overheating given to Seels' Blood Bend cards by Our Mages Are Different.
 /// </summary>
-public static class OurMagesMana
+public static class OurMagesSpell
 {
     private static readonly SpireField<CardModel, bool> Granted = new(() => false);
     private static readonly SpireField<CardModel, bool> AddedRetain = new(() => false);
 
     public static bool Has(CardModel card) => Granted.Get(card);
 
-    /// <summary>Gives the card Mana (if it doesn't have it yet) and adds X to its Star cost.</summary>
-    public static void Add(CardModel card, int x)
+    /// <summary>Makes the card a Spell (if it isn't one yet) and adds X to its Star cost.</summary>
+    public static async Task Add(PlayerChoiceContext choiceContext, CardModel card, int x)
     {
         if (!Granted.Get(card))
         {
             Granted.Set(card, true);
-            if (!card.Keywords.Contains(FryCardKeywords.Mana)) card.AddKeyword(FryCardKeywords.Mana);
+            if (!card.Keywords.Contains(FryCardKeywords.Spell)) card.AddKeyword(FryCardKeywords.Spell);
+            if (!card.Keywords.Contains(FryCardKeywords.Overheating)) card.AddKeyword(FryCardKeywords.Overheating);
             if (!card.Keywords.Contains(CardKeyword.Retain))
             {
                 card.AddKeyword(CardKeyword.Retain);
                 AddedRetain.Set(card, true);
             }
         }
-        ManaMechanic.AddCost(card, x);
+        await SpellMechanic.IncreaseCost(choiceContext, card, x);
     }
 
     public static void End(CardModel card)
     {
         Granted.Set(card, false);
-        ManaMechanic.Clear(card);
-        card.RemoveKeyword(FryCardKeywords.Mana);
+        SpellMechanic.Clear(card);
+        card.RemoveKeyword(FryCardKeywords.Spell);
+        card.RemoveKeyword(FryCardKeywords.Overheating);
         if (AddedRetain.Get(card))
         {
             card.RemoveKeyword(CardKeyword.Retain);
@@ -146,12 +135,12 @@ public static class OurMagesMana
 }
 
 /// <summary>
-/// Our Mages Are Different: a Seels Mana card played without enough Stars does nothing but give 1 Star, is discarded and
-/// loses its Mana.
+/// Our Mages Are Different: a Seels Spell played without enough Stars does nothing, is discarded and stops being a
+/// Spell.
 /// Patches every Seels card's own OnPlay.
 /// </summary>
 [HarmonyPatch]
-public static class OurMagesManaPatch
+public static class OurMagesSpellPatch
 {
     public static IEnumerable<MethodBase> TargetMethods()
     {
@@ -165,7 +154,7 @@ public static class OurMagesManaPatch
     [HarmonyPrefix]
     public static bool Prefix(CardModel __instance, object[] __args, ref Task __result)
     {
-        if (!OurMagesMana.Has(__instance) || !ManaMechanic.IsFizzling(__instance)) return true;
+        if (!OurMagesSpell.Has(__instance) || !SpellMechanic.IsFizzling(__instance)) return true;
         if (__args.Length < 2 || __args[1] is not CardPlay play) return true;
 
         __result = Fizzle(__instance, play);
@@ -174,8 +163,8 @@ public static class OurMagesManaPatch
 
     private static async Task Fizzle(CardModel card, CardPlay play)
     {
-        await ManaMechanic.TryFizzle(card, play);
+        await SpellMechanic.TryFizzle(card, play);
         // Ends with the last replay of the fizzled play
-        if (!ManaMechanic.IsFizzling(card)) OurMagesMana.End(card);
+        if (!SpellMechanic.IsFizzling(card)) OurMagesSpell.End(card);
     }
 }

@@ -56,10 +56,6 @@ public sealed class SuperFormPower : ShionTheBruiserPower
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
 
-    // Same icon as the Super Form relic
-    public override string CustomPackedIconPath => "super_form.png".RelicImagePath();
-    public override string CustomBigIconPath => "super_form.png".RelicImagePath();
-
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(DreamersKeywords.EmeraldPower)];
 
     // ── Emerald wheel toggle (only changed by EmeraldWheelAction: the same on every client) ──

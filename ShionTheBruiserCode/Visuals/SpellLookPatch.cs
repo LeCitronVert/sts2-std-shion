@@ -9,28 +9,28 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Visuals;
 
 /// <summary>
-/// Mana cards in the Hand that you lack the Stars for (playing them would fizzle) glow red and have their art in black
+/// Spells in the Hand that you lack the Stars for (playing them would fizzle) glow red and have their art in black
 /// and white. Purely visual: reads the card's state only.
 /// </summary>
-public static class ManaLook
+public static class SpellLook
 {
     public static bool WouldFizzle(CardModel card) =>
-        card.Pile?.Type == PileType.Hand && ManaMechanic.ShouldFizzle(card);
+        card.Pile?.Type == PileType.Hand && SpellMechanic.ShouldFizzle(card);
 }
 
 [HarmonyPatch(typeof(CardModel), nameof(CardModel.ShouldGlowRed), MethodType.Getter)]
-public static class ManaGlowRedPatch
+public static class SpellGlowRedPatch
 {
     [HarmonyPostfix]
     public static void Postfix(CardModel __instance, ref bool __result)
     {
-        if (!__result && ManaLook.WouldFizzle(__instance)) __result = true;
+        if (!__result && SpellLook.WouldFizzle(__instance)) __result = true;
     }
 }
 
 /// <summary>UpdatePortrait runs at the end of both Reload and UpdateVisuals, after the game has set the portrait's material.</summary>
 [HarmonyPatch(typeof(NCard), "UpdatePortrait")]
-public static class ManaGrayscalePortraitPatch
+public static class SpellGrayscalePortraitPatch
 {
     private static readonly AccessTools.FieldRef<NCard, TextureRect> PortraitRef =
         AccessTools.FieldRefAccess<NCard, TextureRect>("_portrait");
@@ -44,7 +44,7 @@ public static class ManaGrayscalePortraitPatch
         // Hidden/locked cards use the game's blur material: leave it alone.
         if (__instance.Visibility != ModelVisibility.Visible) return;
 
-        var gray = __instance.Model is { } model && ManaLook.WouldFizzle(model);
+        var gray = __instance.Model is { } model && SpellLook.WouldFizzle(model);
         Apply(PortraitRef(__instance), gray);
         Apply(AncientPortraitRef(__instance), gray);
     }

@@ -635,8 +635,8 @@ public sealed class StrifeArchitect : CustomMonsterModel
     /// <summary>Called when one of his summons dies: the summon phase ends once the boss's group is beaten.</summary>
     public async Task OnSummonDied()
     {
-        // His shockwave kills them all itself
-        if (Phase == FightPhase.Shockwave) return;
+        // His shockwave and the end of the summon phase kill them all themselves
+        if (Phase is FightPhase.Shockwave or FightPhase.PowerUp) return;
         await KillLeaderlessMinions();
         if (Phase == FightPhase.Summons && _bossGroup != null && !_bossGroup.Any(c => IsMainSummon(c) && IsStillFighting(c))) await EndSummonPhase();
     }
@@ -807,10 +807,7 @@ public sealed class StrifeArchitect : CustomMonsterModel
         }
 
         var bossAlive = _bossGroup != null && _bossGroup.Any(c => IsMainSummon(c) && IsStillFighting(c));
-        foreach (var summon in CombatState.GetTeammatesOf(Creature).Where(c => c != Creature).ToList())
-        {
-            if (CombatState.Enemies.Contains(summon) && IsStillFighting(summon)) await Eliminate(summon);
-        }
+        await EliminateSummons();
         // The boss died in the shockwave: its emerald goes back, and its Strength goes to him right away
         await GiveBackBossEmeralds();
         if (bossAlive) await GainRoundStrength();
@@ -857,16 +854,29 @@ public sealed class StrifeArchitect : CustomMonsterModel
         await CreatureCmd.Kill(summon, force: true);
     }
 
+    /// <summary>Kills everything he summoned that's still in the fight.</summary>
+    private async Task EliminateSummons()
+    {
+        foreach (var summon in CombatState.GetTeammatesOf(Creature).Where(c => c != Creature).ToList())
+        {
+            if (CombatState.Enemies.Contains(summon) && IsStillFighting(summon)) await Eliminate(summon);
+        }
+    }
+
     /// <summary>
-    /// The boss is beaten: its emerald goes back, and he powers up on his next move. Never right away, even if it died during
+    /// The boss is beaten: the elites still there die with it (since 2026-12-20), its emerald goes back, and he powers up on
+    /// his next move. Never right away, even if it died during
     /// the enemy turn (Waterfall Giant's explosion): his attack is always shown one turn ahead.
     /// </summary>
     private async Task EndSummonPhase()
     {
         if (Phase != FightPhase.Summons) return;
+        // First: each of the deaths below comes back to OnSummonDied
         Phase = FightPhase.PowerUp;
 
+        await EliminateSummons();
         await GiveBackBossEmeralds();
+        _groups?.Clear();
         _bossGroup = null;
 
         Say("BOSS_BEATEN_LINE", BossBeatenLineCount);
@@ -1010,7 +1020,6 @@ public sealed class StrifeArchitectEncounter() : CustomEncounterModel(RoomType.B
 
     public override string BossNodePath => Path.Join(MainFile.ResPath, "images", "map", "strife_architect_boss");
 
-    // Placeholder art (MISSING_IMAGES.tsv)
     public override string? CustomRunHistoryIconPath => Path.Join(MainFile.ResPath, "images", "map", "strife_architect_boss.png");
     public override string? CustomRunHistoryIconOutlinePath => Path.Join(MainFile.ResPath, "images", "map", "strife_architect_boss_outline.png");
 

@@ -29,10 +29,10 @@ public class ShippingOrb : CustomOrbModel, IFryListener
     // The dark orb's rim is ~39px wide in its scene, so this fits the 256px big icon inside it.
     private const float IconScale = 0.13f;
 
-    // Uses the Requested icon (not drawn yet: the orb shows without it until then).
-    private static readonly string IconPath = "requested.png".BigPowerImagePath();
+    // Its own icon, drawn inside the orb.
+    private static readonly string IconPath = "shipping_orb.png".BigPowerImagePath();
 
-    public override string CustomIconPath => "requested.png".PowerImagePath();
+    public override string CustomIconPath => "shipping_orb.png".PowerImagePath();
 
     public override string CustomChannelSfx => "event:/sfx/characters/defect/defect_dark_channel";
 

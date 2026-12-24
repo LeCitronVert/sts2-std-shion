@@ -22,17 +22,19 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 4. Argue equal to your Damage Debt. Exhaust (upgraded: no Exhaust).
+/// Spell - Overheating 4. Argue equal to your Damage Debt. Exhaust (upgraded: no Exhaust).
 /// </summary>
-public class FryRetcon() : FryManaCard(2,
+public class FryRetcon() : FrySpellCard(1,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
-    protected override int BaseMana => 4;
+    public override int CanonicalStarCost => 4;
+
+    protected override int BaseOverheating => 4;
 
     protected override IEnumerable<CardKeyword> ExtraKeywords => [CardKeyword.Exhaust];
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [
+    protected override IEnumerable<DynamicVar> CardVars => [
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
         new CalculatedVar("ArgueAmount").WithMultiplier((card, _) =>
@@ -44,7 +46,7 @@ public class FryRetcon() : FryManaCard(2,
         HoverTipFactory.FromPower<DamageDebt>(),
     ];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await FryMechanicsHelper.Argue(choiceContext, Owner.Creature, FryMechanicsHelper.GetDamageDebt(Owner.Creature), this);
     }

@@ -26,19 +26,19 @@ using ShionTheBruiser.ShionTheBruiserCode.Variables;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 3. Choose another player. Choose a card to add to both of your Hands (upgraded: upgraded card).
+/// Spell - Overheating 3. Choose another player. Choose a card to add to both of your Hands (upgraded: upgraded card).
 /// Yours is free to play this turn.
 /// The options depend on the characters present: each one's own option, plus The Münchausen (default) always.
 /// </summary>
-public class FryAnythingYouCanDo() : FryManaCard(0,
+public class FryAnythingYouCanDo() : FrySpellCard(0,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.AnyAlly)
 {
     public override int CanonicalStarCost => 3;
 
-    protected override int BaseMana => 3;
+    protected override int BaseOverheating => 3;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [];
+    protected override IEnumerable<DynamicVar> CardVars => [];
 
     public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
 
@@ -69,7 +69,7 @@ public class FryAnythingYouCanDo() : FryManaCard(0,
     protected override IEnumerable<IHoverTip> ExtraHoverTips =>
         Options(Owner).Select(c => HoverTipFactory.FromCard(c, IsUpgraded)).ToList();
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target?.Player);
         if (CombatState is null) return;

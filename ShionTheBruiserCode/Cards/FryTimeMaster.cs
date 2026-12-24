@@ -17,23 +17,23 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 2. Hurry up. ALL enemies lose 2 (3) Strength this turn. Gain 2 (3) Strength this turn.
+/// Spell - Overheating 2. Hurry up. ALL enemies lose 2 (3) Strength this turn. Gain 2 (3) Strength this turn.
 /// </summary>
-public class FryTimeMaster() : FryManaCard(0,
+public class FryTimeMaster() : FrySpellCard(0,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.AllEnemies)
 {
     public override int CanonicalStarCost => 2;
 
-    protected override int BaseMana => 2;
+    protected override int BaseOverheating => 2;
 
     protected override IEnumerable<CardKeyword> ExtraKeywords => [FryCardKeywords.HurryUp];
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [new PowerVar<StrengthPower>(2M)];
+    protected override IEnumerable<DynamicVar> CardVars => [new PowerVar<StrengthPower>(2M)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await FryMechanicsHelper.HurryUp(choiceContext, Owner.Creature);
         if (CombatState is null) return;

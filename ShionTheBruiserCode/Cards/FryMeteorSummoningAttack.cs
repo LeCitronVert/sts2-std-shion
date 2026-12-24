@@ -18,19 +18,19 @@ using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 3. Deal 32 (42) damage.
+/// Spell - Overheating 3. Deal 32 (42) damage.
 /// </summary>
-public class FryMeteorSummoningAttack() : FryManaCard(0,
+public class FryMeteorSummoningAttack() : FrySpellCard(0,
     CardType.Attack, CardRarity.Uncommon,
     TargetType.AnyEnemy)
 {
     public override int CanonicalStarCost => 3;
 
-    protected override int BaseMana => 3;
+    protected override int BaseOverheating => 3;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [new DamageVar(32M, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CardVars => [new DamageVar(32M, ValueProp.Move)];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         // Meteor Strike: a large magic missile crashes on the target, then the hit

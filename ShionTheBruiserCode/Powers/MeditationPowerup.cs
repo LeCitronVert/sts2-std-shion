@@ -19,13 +19,12 @@ public class MeditationPowerup : FryTheCommanderPower
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.CoolDown)];
 
-    public override Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
+    public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
     {
-        if (!participants.Contains(Owner) || Owner.Player is not { } player) return Task.CompletedTask;
-        if (FryMechanicsHelper.PlayedAttackThisTurn(player)) return Task.CompletedTask;
+        if (!participants.Contains(Owner) || Owner.Player is not { } player) return;
+        if (FryMechanicsHelper.PlayedAttackThisTurn(player)) return;
 
         Flash();
-        FryMechanicsHelper.CoolDown(player, Amount);
-        return Task.CompletedTask;
+        await FryMechanicsHelper.CoolDown(player, Amount);
     }
 }

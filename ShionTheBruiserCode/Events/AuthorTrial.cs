@@ -46,7 +46,7 @@ public static class AuthorTrial
     private const int Odds = 5;
     private static readonly int[] GuiltyMaxHp = [3, 5, 8];
 
-    /// <summary>Placeholder: the Trixie sprite on the stand (MISSING_IMAGES.tsv: "Trixie's Trial").</summary>
+    /// <summary>The Trixie sprite on the stand.</summary>
     public static string ProcurorPath => "events/author_trial.png".ImagePath();
     private static string TrialStartedPath => ImageHelper.GetImagePath("events/trial_started.png");
 

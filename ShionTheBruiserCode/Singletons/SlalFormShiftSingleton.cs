@@ -35,6 +35,8 @@ public class SlalFormShiftSingleton() : CustomSingletonModel(HookType.Combat)
         await base.BeforeCardPlayed(cardPlay);
         var card = cardPlay.Card;
         if (!IsSlalForm(card)) return;
+        // The Form does nothing then
+        if (Relics.FailedGoof.Replacing(card) != null) return;
         // Water's copies: Slal is already spinning through their icons (EmeraldPowerWater), no long shapeshift each
         if (EmeraldPowerWater.IsPlayingCopies(card.Owner)) return;
 

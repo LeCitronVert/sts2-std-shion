@@ -32,10 +32,6 @@ public sealed class StrifeTodo1 : ShionTheBruiserPower
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
 
-    // No icon of its own yet (MISSING_IMAGES.tsv): the Ring icon
-    public override string CustomPackedIconPath => RingVisuals.RingIconPath;
-    public override string CustomBigIconPath => RingVisuals.RingIconPath;
-
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.Static(StaticHoverTip.Transform)];
 
     public override async Task AfterPlayerTurnStartLate(PlayerChoiceContext choiceContext, Player player)
@@ -79,6 +75,7 @@ public static class FinishThisCards
         FryTheCommander => ModelDb.Card<FinishThisFry>(),
         _ when character.Id.Entry == FoolId => ModelDb.Card<FinishThisFool>(),
         _ when character.Id.Entry == GunvoltId => ModelDb.Card<FinishThisGunvolt>(),
+        _ when character.Id.Entry == EudenInterop.CharacterId => ModelDb.Card<FinishThisEuden>(),
         _ => ModelDb.Card<FinishThisGeneric>(),
     };
 
@@ -152,6 +149,7 @@ public sealed class FinishThisSlal : FinishThisCard { protected override string 
 public sealed class FinishThisSeels : FinishThisCard { protected override string ArtName => "to_pieces"; }
 public sealed class FinishThisFry : FinishThisCard { protected override string ArtName => "battle_cry"; }
 public sealed class FinishThisFool : FinishThisCard { protected override string ArtName => "death_volley"; }
+public sealed class FinishThisEuden : FinishThisCard { protected override string ArtName => "exalted_glory"; }
 public sealed class FinishThisGeneric : FinishThisCard { protected override string ArtName => "final_blast"; }
 
 /// <summary>Shion's: its line and art change while she's Berserk.</summary>

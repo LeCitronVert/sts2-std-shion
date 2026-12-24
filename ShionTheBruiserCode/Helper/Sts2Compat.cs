@@ -16,6 +16,17 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Helper
     /// </summary>
     public static class Sts2Compat
     {
+        /// <summary>Resize Osty's node to its new Max HP, as Summon does (renamed on the beta branch).</summary>
+        public static void RescaleOsty(MegaCrit.Sts2.Core.Entities.Creatures.Creature osty)
+        {
+            var node = MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance?.GetCreatureNode(osty);
+#if STS2_BETA
+            node?.ScaleAndPositionOsty(osty.MaxHp, 0.75);
+#else
+            node?.OstyScaleToSize(osty.MaxHp, 0.75);
+#endif
+        }
+
         /// <summary>Live takes <c>isFromCard</c>; beta takes the card itself (null when not from a card).</summary>
         public static Task LoseMaxHp(PlayerChoiceContext choiceContext, Creature creature, decimal amount, CardModel? cardSource)
         {

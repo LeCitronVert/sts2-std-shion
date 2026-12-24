@@ -6,6 +6,8 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Saves;
+using ShionTheBruiser.ShionTheBruiserCode.Helper;
+using ShionTheBruiser.ShionTheBruiserCode.Strife;
 using FileAccess = Godot.FileAccess;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Ancients;
@@ -156,6 +158,13 @@ public static class PartyDialogues
         return matched;
     };
 
+    /// <summary>A character that may not be in the game (another mod's, or the beta's), by its ID.</summary>
+    public static PartyMatcher ById(string id) => (_, partners) =>
+    {
+        var found = partners.FirstOrDefault(p => p.Id.Entry == id);
+        return found == null ? null : [found];
+    };
+
     /// <summary>At least one of the listed characters is in the party.</summary>
     public static PartyMatcher AnyOf(params Func<CharacterModel>[] options) => (_, partners) =>
     {
@@ -171,11 +180,15 @@ public static class PartyDialogues
         return found == null ? null : [found];
     };
 
-    /// <summary>A character from neither the base game nor this mod.</summary>
+    /// <summary>The other mods' characters that have their own dialogues (<see cref="ById"/>).</summary>
+    private static readonly HashSet<string> KnownModded = [FinishThisCards.GunvoltId, EudenInterop.CharacterId];
+
+    /// <summary>A character from neither the base game nor this mod, without dialogues of their own.</summary>
     public static PartyMatcher OtherModded() => (_, partners) =>
     {
         var found = partners.FirstOrDefault(p =>
-            p.GetType().Assembly != typeof(CharacterModel).Assembly && p.GetType().Assembly != typeof(PartyDialogues).Assembly);
+            p.GetType().Assembly != typeof(CharacterModel).Assembly && p.GetType().Assembly != typeof(PartyDialogues).Assembly
+            && !KnownModded.Contains(p.Id.Entry));
         return found == null ? null : [found];
     };
 

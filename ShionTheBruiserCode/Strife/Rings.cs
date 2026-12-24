@@ -16,9 +16,9 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 /// <summary>
 /// Rings: a buff of their own (not the player's Gold). Unblocked attack damage you take is reduced by your Ring count, and
 /// so is all damage from Emerald Challenges (Cyan, Grey: <see cref="ChallengeDamage"/>), Unblockable or not. Other damage
-/// (HP loss, powers, your own) isn't affected. Since 2026-12-12 absorbing damage doesn't spend them hit by hit: every hit
-/// is reduced by the full count, then ALL of them are lost at the end of the enemy turn if they absorbed anything since the
-/// last one (with the <see cref="RingScatter"/> visual). With <see cref="SuperFormPower"/>, that protection can be turned
+/// (HP loss, powers, your own) isn't affected. Each point absorbed spends 1 Ring (since 2026-12-20), so they never absorb more
+/// than the count in total, then ALL that are left are lost at the end of the enemy turn if any was spent since the last one
+/// (with the <see cref="RingScatter"/> visual). With <see cref="SuperFormPower"/>, that protection can be turned
 /// off and back on from the Emerald wheel; without it, it's always on.
 /// Rings only last for the fight: whatever is left at the end of it is simply gone (no more Gold since 2026-12-12).
 /// Since 2026-11-30 they're only gained in the Act 4 Architect fight: his starting Rings, damaging him, and the Chaos
@@ -45,6 +45,15 @@ public sealed class Rings : ShionTheBruiserPower
         set => DynamicVars[AbsorbedVar].BaseValue = value ? 1 : 0;
     }
 
+    /// <summary>What the Rings absorb of the hit being resolved: spent once it's dealt.</summary>
+    private int _absorbing;
+
+    /// <summary>
+    /// The round each creature last ran out of Rings in, per fight: the ones it gains later in that round are lost with the
+    /// rest, as if the stack had never reached 0.
+    /// </summary>
+    private static readonly ConditionalWeakTable<ICombatState, Dictionary<Creature, int>> RanOutIn = new();
+
     public static int Get(Creature? creature) => creature?.GetPowerAmount<Rings>() ?? 0;
 
     /// <summary>Whether this creature's Rings protect it right now (logic and visuals).</summary>
@@ -63,6 +72,11 @@ public sealed class Rings : ShionTheBruiserPower
     {
         if (amount <= 0 || creature.IsDead || creature.CombatState is null) return;
         await PowerCmd.Apply<Rings>(choiceContext, creature, amount, creature, null);
+        if (creature.CombatState is { } combat && creature.GetPower<Rings>() is { } rings
+            && RanOutIn.TryGetValue(combat, out var rounds) && rounds.TryGetValue(creature, out var round) && round == combat.RoundNumber)
+        {
+            rings.HasAbsorbed = true;
+        }
     }
 
     /// <summary>Creatures taking Emerald Challenge damage right now (<see cref="ChallengeDamage"/>).</summary>
@@ -76,7 +90,7 @@ public sealed class Rings : ShionTheBruiserPower
         finally { if (added) ChallengeTargets.Remove(target); }
     }
 
-    // Pure: on beta, this runs several times per hit, and for damage previews
+    // Spends nothing: on beta, this runs several times per hit, and for damage previews
 #if STS2_BETA
     public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
 #else
@@ -85,15 +99,30 @@ public sealed class Rings : ShionTheBruiserPower
     {
         if (target != Owner || amount <= 0 || dealer == Owner || !IsProtecting(Owner)) return amount;
         if (!props.IsPoweredAttack() && !ChallengeTargets.Contains(target)) return amount;
-        return amount - Math.Min(amount, Amount);
+        var absorbed = Math.Min(amount, Amount);
+#if STS2_BETA
+        if (timing == DamagePreviewTiming.None)
+#endif
+            _absorbing = (int)Math.Ceiling(absorbed);
+        return amount - absorbed;
     }
 
     // Only real damage that the Rings reduced gets here
-    public override Task AfterModifyingHpLostAfterOsty()
+    public override async Task AfterModifyingHpLostAfterOsty()
     {
+        var spent = Math.Min(_absorbing, Amount);
+        _absorbing = 0;
+        if (spent <= 0) return;
         HasAbsorbed = true;
         Flash();
-        return Task.CompletedTask;
+
+        var owner = Owner;
+        if (spent == Amount)
+        {
+            if (owner.CombatState is { } combat) RanOutIn.GetOrCreateValue(combat)[owner] = combat.RoundNumber;
+            RingScatter.Play(owner, spent);
+        }
+        await PowerCmd.ModifyAmount(new ThrowingPlayerChoiceContext(), this, -spent, null, null);
     }
 
     /// <summary>

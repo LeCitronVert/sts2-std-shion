@@ -22,13 +22,13 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Argue 6 (9). If you have Damage Debt, Argue 6 (9) again.
+/// Argue 4 (6). If you have Damage Debt, Argue 4 (6) again.
 /// </summary>
 public class FryRefugeInAudacity() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Basic,
     TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Argue", 6M)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Argue", 4M)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromKeyword(FryCardKeywords.Argue),
@@ -49,6 +49,6 @@ public class FryRefugeInAudacity() : FryTheCommanderCard(1,
 
     protected override void OnUpgrade()
     {
-        DynamicVars["Argue"].UpgradeValueBy(3M);
+        DynamicVars["Argue"].UpgradeValueBy(2M);
     }
 }

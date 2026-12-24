@@ -36,6 +36,18 @@ public interface ISlalRandomListener
     Task AfterRandomThresholdReached(PlayerChoiceContext choiceContext, Creature gainer) => Task.CompletedTask;
 }
 
+/// <summary>
+/// Implement on a power (or any combat model) that reacts to Mimic and Shapeshift.
+/// </summary>
+public interface ISlalDiscoveryListener
+{
+    /// <summary>
+    /// Called after a player Mimics or Shapeshifts, with the number of cards discovered: the cards shown by a Mimic
+    /// (even if skipped), 1 for each Power created by a Shapeshift.
+    /// </summary>
+    Task AfterCardsDiscovered(PlayerChoiceContext choiceContext, Player player, int count) => Task.CompletedTask;
+}
+
 public static class SlalMechanicsHelper
 {
     /// <summary>
@@ -492,7 +504,7 @@ public static class SlalMechanicsHelper
         return GetCardsFromPools(player, pools);
     }
 
-    private static IEnumerable<CardModel> GetCardsFromPools(Player player, IEnumerable<CardPoolModel> pools)
+    public static IEnumerable<CardModel> GetCardsFromPools(Player player, IEnumerable<CardPoolModel> pools)
     {
         return pools
             .DistinctBy(p => p.Id)
@@ -561,6 +573,15 @@ public static class SlalMechanicsHelper
 
     // ── Shapeshift / Mimic ──────────────────────────────────────────────────
 
+    private static async Task TriggerCardsDiscovered(PlayerChoiceContext choiceContext, Player player, int count)
+    {
+        if (count <= 0 || player.Creature.CombatState is not { } combatState) return;
+        foreach (var listener in combatState.IterateHookListeners().OfType<ISlalDiscoveryListener>().ToList())
+        {
+            await listener.AfterCardsDiscovered(choiceContext, player, count);
+        }
+    }
+
     /// <summary>
     /// Shapeshift: adds <paramref name="count"/> random Goofball Token Powers into the Hand (all different if possible).
     /// Shapeshift+ (<paramref name="upgraded"/>): they are upgraded.
@@ -583,6 +604,7 @@ public static class SlalMechanicsHelper
     public static async Task AddShapeshiftedPower(PlayerChoiceContext choiceContext, Player player, CardModel power)
     {
         await CardPileCmd.AddGeneratedCardToCombat(power, PileType.Hand, player);
+        await TriggerCardsDiscovered(choiceContext, player, 1);
     }
 
 
@@ -599,7 +621,9 @@ public static class SlalMechanicsHelper
     /// </summary>
     public static async Task<CardModel?> Mimic(PlayerChoiceContext choiceContext, Player player, int count, bool upgraded = false)
     {
-        return await ChooseCardToAddToHand(choiceContext, player, GetMimicOptions(player), count, upgraded);
+        var chosen = await ChooseCardToAddToHand(choiceContext, player, GetMimicOptions(player), count, upgraded);
+        await TriggerCardsDiscovered(choiceContext, player, count);
+        return chosen;
     }
 
     /// <summary>
@@ -613,7 +637,9 @@ public static class SlalMechanicsHelper
             return (await Shapeshift(choiceContext, player, 1, upgraded)).FirstOrDefault();
         }
 
-        return await ChooseCardOrGoofballToAddToHand(choiceContext, player, GetMimicOptions(player), count, upgraded);
+        var chosen = await ChooseCardOrGoofballToAddToHand(choiceContext, player, GetMimicOptions(player), count, upgraded);
+        await TriggerCardsDiscovered(choiceContext, player, count + 1); // the Goofball Token Power is shown too
+        return chosen;
     }
 
     // ── Goofball Token Powers ───────────────────────────────────────────────

@@ -18,23 +18,23 @@ using ShionTheBruiser.ShionTheBruiserCode.Visuals;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 1. Deal 8 damage to a random enemy 2 times. For this combat, increase this card's number of hits by 1 and
+/// Spell - Overheating 1. Deal 7 (10) damage to a random enemy 2 times. For this combat, increase this card's number of hits by 1 and
 /// reduce its cost by 1 energy.
 /// </summary>
-public class FryMagicMissileStorm() : FryManaCard(1,
+public class FryMagicMissileStorm() : FrySpellCard(1,
     CardType.Attack, CardRarity.Rare,
     TargetType.RandomEnemy)
 {
     public override int CanonicalStarCost => 1;
 
-    protected override int BaseMana => 1;
+    protected override int BaseOverheating => 1;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [
-        new DamageVar(8M, ValueProp.Move),
+    protected override IEnumerable<DynamicVar> CardVars => [
+        new DamageVar(7M, ValueProp.Move),
         new RepeatVar(2),
     ];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is null) return;
 
@@ -55,6 +55,6 @@ public class FryMagicMissileStorm() : FryManaCard(1,
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(3M); //todo : upgrade not specified
+        DynamicVars.Damage.UpgradeValueBy(3M);
     }
 }

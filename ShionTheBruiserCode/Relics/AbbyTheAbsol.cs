@@ -44,7 +44,12 @@ public class AbbyTheAbsol : CritContributorRelic, ICritHitRateContributor, IOnCr
     public override bool AddsPet => true;
     public override bool SpawnsPets => true;
 
-    public override async Task BeforeCombatStart() => await this.SummonPet();
+    public override async Task BeforeCombatStart()
+    {
+        // Adds the crit tracker: without it, nothing can crit
+        await base.BeforeCombatStart();
+        await SummonPet();
+    }
 
     protected virtual async Task SummonPet()
     {

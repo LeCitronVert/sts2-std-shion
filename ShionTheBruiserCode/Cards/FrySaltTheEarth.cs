@@ -22,17 +22,19 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Request a Valkyr Strike in 2 and 4 (2, 4 and 6) turns.
+/// Overheating 1. 0 Stars. Request a Valkyr Strike in 2 and 4 (2, 4 and 6) turns.
 /// </summary>
-public class FrySaltTheEarth() : FryTheCommanderCard(0,
+public class FrySaltTheEarth() : FryOverheatingCard(0,
     CardType.Skill, CardRarity.Common,
     TargetType.AllEnemies)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request, FryCardKeywords.ValkyrStrike];
+    protected override int BaseOverheating => 1;
+
+    protected override IEnumerable<CardKeyword> ExtraKeywords => [FryCardKeywords.Request, FryCardKeywords.ValkyrStrike];
 
     private int[] Requests => IsUpgraded ? [2, 4, 6] : [2, 4];
 
-    protected override Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play) =>
+    protected override Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play) =>
         FryMechanicsHelper.RequestValkyrStrikes(choiceContext, this, Requests);
 
     protected override void OnUpgrade()

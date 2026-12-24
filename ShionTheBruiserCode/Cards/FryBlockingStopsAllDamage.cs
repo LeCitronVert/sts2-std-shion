@@ -22,7 +22,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// If you have Block, you can't lose HP until your next turn. Exhaust. Upgrade: costs 1.
+/// If you end this turn with Block, you can't lose HP until your next turn. Exhaust. Upgrade: costs 1.
 /// </summary>
 public class FryBlockingStopsAllDamage() : FryTheCommanderCard(2,
     CardType.Skill, CardRarity.Rare,
@@ -30,18 +30,12 @@ public class FryBlockingStopsAllDamage() : FryTheCommanderCard(2,
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<HardenedShellPower>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.Static(StaticHoverTip.Block)];
 
-    protected override bool ShouldGlowGoldInternal => Owner.Creature.Block > 0;
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        var creature = Owner.Creature;
-        if (creature.Block <= 0) return;
-
-        var shell = (TemporaryHardenedShell)ModelDb.Power<TemporaryHardenedShell>().ToMutable();
-        shell.Cap = 0;
-        await PowerCmd.Apply(choiceContext, shell, creature, 1, creature, this);
+        await PowerCmd.Apply<BlockingStopsAllDamage>(choiceContext, Owner.Creature, 1, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()

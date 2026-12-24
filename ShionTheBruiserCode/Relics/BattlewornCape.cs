@@ -8,19 +8,17 @@ using MegaCrit.Sts2.Core.Models;
 namespace ShionTheBruiser.ShionTheBruiserCode.Relics;
 
 /// <summary>
-/// Fry's starter relic. Whenever you end your turn, gain Stars equal to your remaining energy.
+/// Fry's starter relic. Whenever you end your turn, gain Stars equal to your unspent energy.
 /// </summary>
 public class BattlewornCape : FryTheCommanderRelic
 {
     public override RelicRarity Rarity => RelicRarity.Starter;
 
-    protected virtual int BonusStars => 0;
-
     public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
     {
         if (!participants.Contains(Owner.Creature)) return;
 
-        var stars = (Owner.PlayerCombatState?.Energy ?? 0) + BonusStars;
+        var stars = Owner.PlayerCombatState?.Energy ?? 0;
         if (stars <= 0) return;
 
         Flash();

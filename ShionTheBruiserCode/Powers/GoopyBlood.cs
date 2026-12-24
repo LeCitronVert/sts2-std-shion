@@ -12,7 +12,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Helper;
 namespace ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 /// <summary>
-/// Goopy Blood (Team-Up), on Seels: whenever your Partner creates a Slimed, gain 1 Strength (times Amount).
+/// Goopy Blood (Team-Up), on Seels: whenever your Partner creates a Slimed, gain 1 Strength this turn (times Amount).
 /// Whenever you create a Wound, your Partner gains 2 Random (times Amount).
 /// </summary>
 public class GoopyBlood : TeamUpPower
@@ -42,7 +42,7 @@ public class GoopyBlood : TeamUpPower
         if (card is Slimed && Partners.Contains(creator.Creature))
         {
             Flash();
-            await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(), Owner, StrengthPerSlimed * Amount, Owner, null);
+            await PowerCmd.Apply<GoopyBloodStrength>(new ThrowingPlayerChoiceContext(), Owner, StrengthPerSlimed * Amount, Owner, null);
         }
         else if (card is Wound && creator == Owner.Player)
         {

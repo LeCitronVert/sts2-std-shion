@@ -22,22 +22,22 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Choose 1 (2) card(s) in your Draw Pile to put on top of your Draw Pile. Argue 2 (3).
+/// Overheating 1. 0 Stars. Choose 1 (2) card(s) in your Draw Pile to put on top of your Draw Pile. Argue 2 (3).
 /// </summary>
-public class FryTalkingIsAFreeAction() : FryTheCommanderCard(0,
+public class FryTalkingIsAFreeAction() : FryOverheatingCard(0,
     CardType.Skill, CardRarity.Common,
     TargetType.Self)
 {
-    public override int CanonicalStarCost => 1;
+    protected override int BaseOverheating => 1;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [
+    protected override IEnumerable<DynamicVar> CardVars => [
         new CardsVar(1),
         new DynamicVar("Argue", 2M),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromKeyword(FryCardKeywords.Argue)];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var cards = await CardSelectCmd.FromCombatPile(
             choiceContext,

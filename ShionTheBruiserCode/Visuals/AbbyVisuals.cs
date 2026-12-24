@@ -14,6 +14,8 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Visuals;
 public static class AbbyVisuals
 {
     public const float RestX = 50f;
+    /// <summary>Shadow Abby's: mirrored, and centered on her spot.</summary>
+    public const float ShadowRestX = 0f;
     private const float SceneScale = 1.3174603f;
     private const float FrameHeight = 126f;
 

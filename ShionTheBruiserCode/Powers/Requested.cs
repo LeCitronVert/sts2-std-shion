@@ -101,7 +101,8 @@ public class Requested : FryTheCommanderPower
             }
         }
 
-        if (_effect is not null && Owner.IsAlive && !await PowerfulAndHelpless.TryReplaceRequest(choiceContext, Owner))
+        if (_effect is not null && Owner.IsAlive && !await Relics.CrushedEarpiece.TryReplaceRequest(choiceContext, Owner)
+            && !await PowerfulAndHelpless.TryReplaceRequest(choiceContext, Owner))
         {
             if (Preview is { } preview) await FryMechanicsHelper.ResolveRequestEffect(choiceContext, Owner, preview, _effect);
             else await _effect(choiceContext);

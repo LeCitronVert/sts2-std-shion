@@ -35,7 +35,7 @@ internal static class StrifeFinaleAttacks
     private static readonly Color Blood = new(0.6f, 0.05f, 0.1f);
     private static readonly Color Green = new(0.35f, 1f, 0.45f);
 
-    private enum Kind { Ironclad, Silent, Defect, Regent, Necrobinder, Shion, Seels, Slal, Fry, Fool, Gunvolt, Generic }
+    private enum Kind { Ironclad, Silent, Defect, Regent, Necrobinder, Shion, Seels, Slal, Fry, Fool, Gunvolt, Euden, Generic }
 
     private static Kind KindOf(FinaleActor actor) => actor.Character switch
     {
@@ -50,6 +50,7 @@ internal static class StrifeFinaleAttacks
         Character.FryTheCommander => Kind.Fry,
         _ when actor.Character.Id.Entry == FinishThisCards.FoolId => Kind.Fool,
         _ when actor.Character.Id.Entry == FinishThisCards.GunvoltId => Kind.Gunvolt,
+        _ when actor.Character.Id.Entry == EudenInterop.CharacterId => Kind.Euden,
         _ => Kind.Generic,
     };
 
@@ -66,6 +67,7 @@ internal static class StrifeFinaleAttacks
         Kind.Fry => 10,
         Kind.Fool => FoolVolleys.Sum(v => v.Length) + 1,
         Kind.Gunvolt => 12,
+        Kind.Euden => EudenHits,
         _ => 5,
     };
 
@@ -82,6 +84,7 @@ internal static class StrifeFinaleAttacks
         Kind.Fry => Fry(ctx, actor, hits),
         Kind.Fool => Fool(ctx, actor, hits),
         Kind.Gunvolt => Gunvolt(ctx, actor, hits),
+        Kind.Euden => Euden(ctx, actor, hits),
         _ => Generic(ctx, actor, hits),
     };
 
@@ -1800,6 +1803,31 @@ internal static class StrifeFinaleAttacks
         catch (Exception e)
         {
             MainFile.Logger.Warn($"[Strife] Finale: Final X-Shredder failed: {e.Message}");
+            played = false;
+        }
+        if (!played) await Generic(ctx, actor, hits);
+    }
+
+    // ── Euden: his mod plays it (Exalted Glory, with his allies); without it, the generic one ──
+    private const int EudenHits = 8;
+
+    private static async Task Euden(FinaleContext ctx, FinaleActor actor, FinaleHits hits)
+    {
+        bool played;
+        try
+        {
+            var count = 0;
+            Task Hit1()
+            {
+                count++;
+                if (hits.Left > 0) Hit(ctx, hits, "vfx/vfx_attack_slash", new Color(1f, 0.85f, 0.4f), big: count == EudenHits);
+                return Task.CompletedTask;
+            }
+            played = await EudenFinaleInterop.ExaltedGlory(actor.Visuals, ctx.ArchitectCreature, Hit1);
+        }
+        catch (Exception e)
+        {
+            MainFile.Logger.Warn($"[Strife] Finale: Exalted Glory failed: {e.Message}");
             played = false;
         }
         if (!played) await Generic(ctx, actor, hits);

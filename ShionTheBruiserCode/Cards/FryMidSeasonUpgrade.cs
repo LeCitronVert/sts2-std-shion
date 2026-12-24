@@ -17,17 +17,17 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// 5 Stars. Mana 5. Double your Strength. (Innate.)
+/// 5 Stars. Spell - Overheating 5. Double your Strength. (Innate.)
 /// </summary>
-public class FryMidSeasonUpgrade() : FryManaCard(0,
+public class FryMidSeasonUpgrade() : FrySpellCard(0,
     CardType.Skill, CardRarity.Rare,
     TargetType.Self)
 {
     public override int CanonicalStarCost => 5;
 
-    protected override int BaseMana => 5;
+    protected override int BaseOverheating => 5;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [
+    protected override IEnumerable<DynamicVar> CardVars => [
         new CalculationBaseVar(0),
         new CalculationExtraVar(1),
         new CalculatedVar("StrengthAmount").WithMultiplier((card, _) => card.Owner.Creature.GetPowerAmount<StrengthPower>()),
@@ -35,7 +35,7 @@ public class FryMidSeasonUpgrade() : FryManaCard(0,
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var strength = Owner.Creature.GetPowerAmount<StrengthPower>();
         if (strength == 0) return;

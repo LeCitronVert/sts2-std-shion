@@ -8,7 +8,7 @@ namespace ShionTheBruiser.ShionTheBruiserCode.Strife;
 
 /// <summary>
 /// The Architect's "Emerald Power" intent (a Buff): his summons' Emerald Challenges gain 1 stack. Its icon is a
-/// shadowed emerald in a fiery aura (images/ui/intents/emerald_power.png), a still picture: <see cref="EmeraldPowerIntentPatch"/>
+/// still picture (images/ui/intents/emerald_power.png): <see cref="EmeraldPowerIntentPatch"/>
 /// puts it on the intent node in place of the Buff animation.
 /// </summary>
 public sealed class EmeraldPowerIntent : AbstractIntent

@@ -57,6 +57,9 @@ public abstract class EmeraldPassive : ShionTheBruiserPower
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar(EndingKey, 0)];
 
+    /// <summary>Whether it's giving its owner that buff right now. Helplessness doesn't cancel it.</summary>
+    public virtual bool IsGiving(PowerModel buff) => false;
+
     public bool Ending => DynamicVars[EndingKey].BaseValue > 0;
 
     public void TurnOffNextTurn()
@@ -231,6 +234,9 @@ public sealed class EmeraldBullet : EmeraldPassive
     ];
 
     private bool _usedThisTurn;
+    private bool _givingStrength;
+
+    public override bool IsGiving(PowerModel buff) => _givingStrength && buff is StrengthPower;
 
     public override async Task AfterAttack(PlayerChoiceContext choiceContext, AttackCommand command)
     {
@@ -240,7 +246,15 @@ public sealed class EmeraldBullet : EmeraldPassive
         if (!hitVulnerable) return;
         _usedThisTurn = true;
         Flash();
-        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, Strength, Owner, null);
+        _givingStrength = true;
+        try
+        {
+            await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, Strength, Owner, null);
+        }
+        finally
+        {
+            _givingStrength = false;
+        }
         await CreatureCmd.Heal(Owner, Heal);
     }
 
@@ -252,8 +266,8 @@ public sealed class EmeraldBullet : EmeraldPassive
 }
 
 /// <summary>
-/// Extra passive (Grey, since 2026-12-14): at the end of your turn, you may choose a card in your Discard Pile that you
-/// played this turn; a copy of it is shuffled into your Draw Pile. Runs before the Hand is discarded, after the other end
+/// Extra passive (Grey, since 2026-12-24): at the end of your turn, a random Attack or Skill in your Discard Pile that you
+/// played this turn is shown; you may shuffle a copy of it into your Draw Pile. The copy is never Interesting. Runs before the Hand is discarded, after the other end
 /// of turn effects. Nothing is asked when no card qualifies. Until 2026-12-14: a random card there gained Replay 1.
 /// </summary>
 public sealed class EmeraldExtra : EmeraldPassive
@@ -269,17 +283,17 @@ public sealed class EmeraldExtra : EmeraldPassive
             .Select(e => e.CardPlay.Card)
             .ToHashSet();
         var discard = PileType.Discard.GetPile(player);
-        if (!discard.Cards.Any(playedThisTurn.Contains)) return;
+        var options = discard.Cards.Where(c => c.Type is CardType.Attack or CardType.Skill && playedThisTurn.Contains(c)).ToList();
+        if (player.RunState.Rng.CombatCardSelection.NextItem(options) is not { } card) return;
 
-        var card = (await CardSelectCmd.FromCombatPile(choiceContext, discard, player,
-            new CardSelectorPrefs(SelectionScreenPrompt, 0, 1), playedThisTurn.Contains)).FirstOrDefault();
+        var copy = card.CreateClone();
+        if (copy.Keywords.Contains(DreamersKeywords.Interesting)) copy.RemoveKeyword(DreamersKeywords.Interesting);
+        var chosen = await CardSelectCmd.FromChooseACardScreen(choiceContext, [copy], player, canSkip: true);
         // On live, opening a choice takes back the "End Turn" and would unlock the Hand until it's discarded
         if (LocalContext.IsMe(player)) CombatManager.Instance.OnEndedTurnLocally();
-        if (card == null || Owner.IsDead || CombatManager.Instance.IsOverOrEnding) return;
+        if (chosen == null || Owner.IsDead || CombatManager.Instance.IsOverOrEnding) return;
 
         Flash();
-        var copy = card.CreateClone();
-        Interesting.Mark(copy);
         CardCmd.PreviewCardPileAdd(
             await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Draw, player, CardPilePosition.Random));
     }

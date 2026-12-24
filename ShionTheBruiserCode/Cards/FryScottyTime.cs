@@ -22,26 +22,28 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 1 (2) Recon. Hurry up. Cool Down 1.
+/// Overheating 1. 0 Stars. Gain 1 (2) Recon. Hurry up. Cool Down 1.
 /// </summary>
-public class FryScottyTime() : FryTheCommanderCard(2,
+public class FryScottyTime() : FryOverheatingCard(2,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.HurryUp, FryCardKeywords.CoolDown];
+    protected override int BaseOverheating => 1;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [
+    protected override IEnumerable<CardKeyword> ExtraKeywords => [FryCardKeywords.HurryUp, FryCardKeywords.CoolDown];
+
+    protected override IEnumerable<DynamicVar> CardVars => [
         new PowerVar<Recon>(1M),
         new DynamicVar("CoolDown", 1M),
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<Recon>()];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await FryMechanicsHelper.GainRecon(choiceContext, Owner.Creature, DynamicVars["Recon"].BaseValue, this);
         await FryMechanicsHelper.HurryUp(choiceContext, Owner.Creature);
-        FryMechanicsHelper.CoolDown(Owner, DynamicVars["CoolDown"].IntValue);
+        await FryMechanicsHelper.CoolDown(Owner, DynamicVars["CoolDown"].IntValue);
     }
 
     protected override void OnUpgrade()

@@ -22,7 +22,7 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Gain 7 (9) Block. Gain 1 (2) Recon. If the enemy intends to attack, decrease ALL your Requested counters by 1.
+/// Gain 7 (9) Block. Gain 1 (2) Recon. If the enemy intends to attack, Hurry Up.
 /// </summary>
 public class FryCallOnMe() : FryTheCommanderCard(1,
     CardType.Skill, CardRarity.Common,
@@ -37,7 +37,7 @@ public class FryCallOnMe() : FryTheCommanderCard(1,
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromPower<Recon>(),
-        HoverTipFactory.FromKeyword(FryCardKeywords.Request),
+        HoverTipFactory.FromKeyword(FryCardKeywords.HurryUp),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
@@ -46,7 +46,7 @@ public class FryCallOnMe() : FryTheCommanderCard(1,
         await FryMechanicsHelper.GainRecon(choiceContext, Owner.Creature, DynamicVars["Recon"].BaseValue, this);
         if (FryMechanicsHelper.IntendsToAttack(play.Target))
         {
-            await FryMechanicsHelper.DecreaseAllRequests(choiceContext, Owner.Creature, 1);
+            await FryMechanicsHelper.HurryUp(choiceContext, Owner.Creature);
         }
     }
 

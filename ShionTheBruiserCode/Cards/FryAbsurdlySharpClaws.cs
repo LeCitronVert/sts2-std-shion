@@ -21,17 +21,29 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 /// <summary>
-/// Add a Claw Strike (Claw Strike+) into your Hand, your Draw Pile and your Discard Pile.
+/// Spell - Overheating 1. 0 Stars. Add 1 Claw Strike (Claw Strike+) into your Hand, and 1 into your Discard Pile for each Star this card costs.
 /// </summary>
-public class FryAbsurdlySharpClaws() : FryTheCommanderCard(1,
+public class FryAbsurdlySharpClaws() : FrySpellCard(0,
     CardType.Skill, CardRarity.Common,
     TargetType.Self)
 {
+    protected override int BaseOverheating => 1;
+
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<FryClawStrike>(IsUpgraded)];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override IEnumerable<DynamicVar> CardVars => [
+        new CalculationBaseVar(0M),
+        new CalculationExtraVar(1M),
+        new CalculatedVar("DiscardClaws").WithMultiplier((card, _) => card.CombatState is null ? 0 : StarCost(card)),
+    ];
+
+    private static int StarCost(CardModel card) => Math.Max(card.GetStarCostWithModifiers(), 0);
+
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        foreach (var pile in new[] { PileType.Hand, PileType.Draw, PileType.Discard })
+        // The Star cost this play paid (Overheating adds to it only after the play)
+        var piles = new[] { PileType.Hand }.Concat(Enumerable.Repeat(PileType.Discard, StarCost(this)));
+        foreach (var pile in piles)
         {
             var claw = SlalMechanicsHelper.CreateCard<FryClawStrike>(Owner, upgraded: IsUpgraded);
             CardCmd.PreviewCardPileAdd(await CardPileCmd.AddGeneratedCardToCombat(claw, pile, Owner, CardPilePosition.Random));

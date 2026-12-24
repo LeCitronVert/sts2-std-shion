@@ -23,6 +23,9 @@ public interface IFryListener
 
     /// <summary>Called each time a Requested counter ticks down (including the tick that brings it to 0).</summary>
     Task AfterRequestCounterTicked(PlayerChoiceContext choiceContext, Requested request) => Task.CompletedTask;
+
+    /// <summary>Called whenever a player increases the Star cost of one of their cards by X (Overheating).</summary>
+    Task AfterStarCostIncreased(PlayerChoiceContext choiceContext, CardModel card, int amount) => Task.CompletedTask;
 }
 
 public static class FryMechanicsHelper
@@ -349,7 +352,7 @@ public static class FryMechanicsHelper
     // ── Misc ────────────────────────────────────────────────────────────────
 
     /// <summary>Cool Down X: reduce the Star cost of ALL cards in your Hand by X until played.</summary>
-    public static void CoolDown(Player player, int x) => ManaMechanic.CoolDown(player, x);
+    public static Task CoolDown(Player player, int x) => SpellMechanic.CoolDown(player, x);
 
     /// <summary>The player has played an Attack this turn.</summary>
     public static bool PlayedAttackThisTurn(Player player) => player.Creature.CombatState is { } combatState

@@ -20,7 +20,8 @@ using MegaCrit.Sts2.Core.Models.CardPools;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Retain. Deal 15 damage. Exhaust. If you keep this card in your Hand for 2 turns, transform it into Jet Pack.
+/// Retain. Deal 15 damage. Exhaust. If you Retain this card twice, transform it into Jet Pack.
+/// The count goes down each time ("twice", then "once") and is kept if the card leaves the Hand.
 /// </summary>
 [Pool(typeof(TokenCardPool))]
 public class FryJettisonJetpackAttack() : FryTheCommanderCard(0,
@@ -28,14 +29,16 @@ public class FryJettisonJetpackAttack() : FryTheCommanderCard(0,
     TargetType.AnyEnemy)
 {
     public const int TurnsToTransform = 2;
+    private const string RetainsKey = "Retains";
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain, CardKeyword.Exhaust];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(15M, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new DamageVar(15M, ValueProp.Move),
+        new DynamicVar(RetainsKey, TurnsToTransform),
+    ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromCard<FryJetPack>(IsUpgraded)];
-
-    private int _turnsInHand;
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -52,8 +55,8 @@ public class FryJettisonJetpackAttack() : FryTheCommanderCard(0,
     public override async Task BeforeFlush(PlayerChoiceContext choiceContext, Player player)
     {
         if (player != Owner || Pile?.Type != PileType.Hand) return;
-        _turnsInHand++;
-        if (_turnsInHand < TurnsToTransform || CombatState is null) return;
+        DynamicVars[RetainsKey].BaseValue -= 1;
+        if (DynamicVars[RetainsKey].IntValue > 0 || CombatState is null) return;
 
         var jetPack = CombatState.CreateCard<FryJetPack>(Owner);
         if (IsUpgraded) CardCmd.Upgrade(jetPack);

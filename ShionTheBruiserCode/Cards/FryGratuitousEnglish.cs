@@ -22,19 +22,21 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Request 2 and 4 (1, 2 and 4). Choose 1 card in your Draw Pile to put into your Hand.
+/// Overheating 1. 0 Stars. Request 2 and 4 (1, 2 and 4). Choose 1 card in your Draw Pile to put into your Hand.
 /// </summary>
-public class FryGratuitousEnglish() : FryTheCommanderCard(0,
+public class FryGratuitousEnglish() : FryOverheatingCard(0,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [FryCardKeywords.Request];
+    protected override int BaseOverheating => 1;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
+    protected override IEnumerable<CardKeyword> ExtraKeywords => [FryCardKeywords.Request];
+
+    protected override IEnumerable<DynamicVar> CardVars => [new CardsVar(1)];
 
     private int[] Requests => IsUpgraded ? [1, 2, 4] : [2, 4];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await FryMechanicsHelper.Request(choiceContext, this, Requests, RequestPreview.Of(RequestKind.Support, RequestEntry.Draw(RequestEntry.Fixed(DynamicVars.Cards.BaseValue))), async ctx =>
         {

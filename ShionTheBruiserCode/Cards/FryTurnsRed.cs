@@ -17,15 +17,18 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Whenever an enemy breaks your Block, gain 1 (2) Strength.
+/// Whenever you increase the Star cost of a card, gain 1 (2) Strength.
 /// </summary>
 public class FryTurnsRed() : FryTheCommanderCard(2,
     CardType.Power, CardRarity.Rare,
     TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FryTurnsRedPower>(3M)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FryTurnsRedPower>(1M)];
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
+        HoverTipFactory.FromKeyword(FryCardKeywords.Overheating),
+        HoverTipFactory.FromPower<StrengthPower>(),
+    ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {

@@ -17,21 +17,21 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 2. Deal 11 (16) damage to ALL enemies.
+/// Spell - Overheating 2. Deal 11 (15) damage to ALL enemies.
 /// </summary>
-public class FryRuinWalk() : FryManaCard(0,
+public class FryRuinWalk() : FrySpellCard(0,
     CardType.Attack, CardRarity.Basic,
     TargetType.AllEnemies)
 {
     public override int CanonicalStarCost => 2;
 
-    protected override int BaseMana => 2;
+    protected override int BaseOverheating => 2;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [
+    protected override IEnumerable<DynamicVar> CardVars => [
         new DamageVar(11M, ValueProp.Move),
     ];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         if (CombatState is null) return;
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
@@ -43,6 +43,6 @@ public class FryRuinWalk() : FryManaCard(0,
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(5M);
+        DynamicVars.Damage.UpgradeValueBy(4M);
     }
 }

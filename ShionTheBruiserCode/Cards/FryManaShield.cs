@@ -17,23 +17,23 @@ using ShionTheBruiser.ShionTheBruiserCode.Powers;
 namespace ShionTheBruiser.ShionTheBruiserCode.Cards;
 
 /// <summary>
-/// Mana 2. Gain 10 (14) Block.
+/// Spell - Overheating 2. Gain 10 (14) Block.
 /// </summary>
-public class FryManaShield() : FryManaCard(0,
+public class FryManaShield() : FrySpellCard(0,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
-    public override int CanonicalStarCost => 2;
+    public override int CanonicalStarCost => 1;
 
     public override bool GainsBlock => true;
 
-    protected override int BaseMana => 2;
+    protected override int BaseOverheating => 2;
 
-    protected override IEnumerable<DynamicVar> ManaCardVars => [
+    protected override IEnumerable<DynamicVar> CardVars => [
         new BlockVar(10M, ValueProp.Move),
     ];
 
-    protected override async Task OnManaCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
+    protected override async Task OnCardPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
     }

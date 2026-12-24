@@ -3646,3 +3646,133 @@ Cosmo's ending
 - Cosmo: "won (pronoun) some red rings" uses herself / himself / themselves.
 - Cosmo: wins from before this version are estimated (the number of endings or characters that won, whichever is higher).
 - Cosmo: if you quit and continue during the ending, she skips her comment on the fight.
+
+## 77. Chaos Lesson, A Dragon's Shape, Exalted Glory, Act 4 interactions (2026-12-20)
+
+Setup
+- [ ] Open both projects (ShionTheBruiser and EudenThePrince) in MegaDot once so the new images and models are imported, then re-export both pcks.
+
+Bug fixes
+- [ ] Rings: they absorb at most as many damage as you have Rings; the rest goes through. If any were spent, they're all lost at the end of the enemy turn.
+- [ ] Act 4: beating a boss during a summoning phase also kills the Elites still up, and the Architect goes to his attack phase.
+- [ ] Shadow Abby: she cries once per attack turn, not on every hit. She still lunges on every hit.
+- [ ] Shadow Abby's ending: she walks up to the nearest player or pet and hops there, without going back to her spot first.
+- [ ] Abby and Mega Abby: with no other Critical Hit card or relic (another character, or Shion without crit cards), the crit indicator shows 10% from the first turn, and Attacks can crit.
+
+Abby's recall
+- [ ] When a player with Abby or Mega Abby is KO'd, she turns solid white, shrinks into a small plain white ball, and the ball flies back to the player and vanishes. Solo: check that it isn't cut by the game over screen.
+- [ ] Multiplayer: every player sees it, only for the KO'd player's Abby. If they're revived, she comes back out where she was.
+- [ ] A prevented death (revive relic or potion) doesn't recall her.
+
+Chaos Lesson (event)
+- [ ] Every option gives what it says: Learned Lesson, Failed Goof, Second Banana, Crushed Earpiece, Torn Journal, Broken Inhibitor, Helplessness.
+- [ ] Helplessness > Awakening > The Will to Fight > Super Kamehameha: charges only go up in Hand, and are kept when it transforms. Helplessness cancels the Attack or the buff.
+- [ ] Helplessness doesn't cancel the Chaos Emeralds' passives, nor the Strength the Red Emerald's passive gives (hit a Vulnerable enemy without playing an Attack card). That Strength gives Helplessness no charge, but does give one to Awakening and The Will to Fight.
+- [ ] The chain transforms at 5 / 12 / 20 charges.
+- [ ] The Will to Fight: only the first 3 Attacks each turn are refunded and draw a card. The icon counts down and is back to 3 next turn. Attacks played before it the same turn don't count.
+- [ ] Super Kamehameha: Shion takes her Energy pose once and fires Hyperbeam's beam through ALL enemies; the X hits land while it fires. Nothing happens at X = 0.
+- [ ] Super Kamehameha is an Energy Attack: Psycho Cut, Energy Charge and Spiked Gloves add to each hit.
+- [ ] Torn Journal: Exhausts the first Status or Curse without Ethereal drawn each fight. Broken Inhibitor: 1 Free Card and 1 damage each turn.
+
+A Dragon's Shape (event, with the Euden mod, as Shion)
+- [ ] Never appears without the Euden mod, or if a player isn't Shion.
+- [ ] Andromeda: when you try to Shapeshift, you get 30 (40) Temporary Health instead. She appears behind you with Unblessed Bonds' animation, and its effects are on you, not on the enemies. Pact: 1 Vigor for each buff or debuff you gain.
+- [ ] Renegade Queen: an Overdrive gauge at 50% (100%) capacity. Click it at half full or more to enter Overdrive, then Renegade Dragonfall(+) at the start of each turn. With Shareshift too, the capacities add up.
+- [ ] Renegade Dragonfall: 1 damage to ALL enemies, +1 (+2) for each different buff. Its effect shows on Shion as well as on Euden.
+
+Player Overdrive
+- [ ] The gauge looks like the enemies', with a blue "OD!" in Overdrive and a red "BREAK!" in Break. Same colors for the power icons.
+
+Exalted Glory (Euden's Finish This)
+- [ ] With Euden in the party, and with Euden only summoned for the finale (another character plays Finish This).
+- [ ] Elisanne, Ranzal, Cleo and Luca come one after the other. Each sends their color (blue, green, purple, yellow) into an explosion on the Architect, which grows every time.
+- [ ] Euden's animation starts while they arrive, at full speed, and his strike sets the explosion off. 8 damage numbers in all.
+- [ ] The card reads “With our hearts as one!”
+- [ ] If Euden was a dragon, he's himself again first. No freeze when the allies appear.
+
+Act 4 lines
+- [ ] The Architect's threat to Copen, Gunvolt (whoever is Tagged-In) and Euden. Ran gets the general one.
+- [ ] Co-op pings in the Architect fight for Copen, Gunvolt and Euden: summons up, Architect up, and both while dead.
+- [ ] Cosmo's ending: own lines and answers for Euden and Ran; first line and "Hesitate" for Copen and Gunvolt.
+
+Shion's dialogues with Neow (multiplayer)
+- [ ] With Fry, Copen and Gunvolt, Euden, and the Fool (beta). Copen/Gunvolt and Euden no longer use the "other mod" lines.
+
+**Already done, nothing changed**
+- The Request barks between Shion and the Valkyrs were all in the game already, only unticked in the sheet.
+
+**Decisions I made**
+- Helplessness can't cancel Act 4's, the emeralds' and the indicator powers, nor Euden's Shapeshift and Overdrive. A Second Banana power still vanishes when it's cancelled.
+- Broken Inhibitor's damage can be blocked.
+- Andromeda: "Temporary Health" is the Euden mod's Life Shield. Using her still costs 50% Dragon Energy and Exhausts her. Upgraded: 40 instead of 30. Her Vigor waits for the end of the current Attack.
+- A character without a Dragon Energy relic gains 1% for each hit dealt or taken and 5% for each death while they have one of these two cards.
+- Renegade Queen: "50% full" is half of the current capacity. You can enter Overdrive by clicking, not leave it.
+- A Dragon's Shape in multiplayer needs everyone to be Shion.
+- The allies are the four from Dragalia Lost's own Exalted Glory, and their colors are their elements'.
+- The gauge next to the portrait is blue in Overdrive too.
+- Texts: "be that Razor Wheel" became "put that Razor Wheel", "Midgardsomr" "Midgardsormr", and "Care to find out how much." got a question mark.
+
+## 78. Change Pending Q (2026-12-24)
+
+Setup
+- [ ] Re-export the pck (texts).
+
+Spell and Overheating (replace Mana)
+- [ ] Spell: Retains and returns to your Hand when played. Every former Mana card reads "Spell - Overheating X".
+- [ ] Overheating X: each play adds X to the Star cost for the rest of the combat. Mana Shield (Overheating 2): 1, 3, 5, 7... Nothing goes down at the end of the turn anymore.
+- [ ] A Spell played from the Hand without enough Stars is free, has no effect, costs 1 Star less until played, and is discarded. Do it several times in a row: the discount adds up, and is gone after a real play.
+- [ ] Autoplayed (not from the Hand), a Spell always has its effect, whatever your Stars.
+- [ ] Replay on a Spell you can pay for: every replay has its effect, even if the first one made it too expensive. Replay on a Spell you can't pay for: nothing at all, -1 Star only once, discarded.
+- [ ] Cool Down: each affected card flashes in icy blue (Globe Head's Galvanized effect) with a Frost Orb sound, and there's a short pause. Nothing without an affected card. In multiplayer, only the player whose Hand it is sees and hears it.
+- [ ] Our Mages Are Different: Seels' Blood Bend X cards become Spells with Overheating X.
+
+Fry's cards
+- [ ] Overheating 1 without Spell, 0 Stars: Salt the Earth, Praetorian Guard, Scotty Time, Spin to Deflect Stuff, Master of All, Gratuitous English, Talking Is a Free Action, Chekhov's Gun. Curb-Stomp Battle: Overheating 2. Without enough Stars, they can't be played.
+- [ ] Absurdly Sharp Claws: Spell, 0 energy, 0 Stars, Overheating 1. 1 Claw Strike in Hand, 1 in the Discard Pile for each Star it costs. The preview is right.
+- [ ] Mana Shield costs 1 Star. Retcon: 1 energy, 4 Stars, Overheating 4.
+- [ ] Apocalypse Stroll: 3 (4) Strength. Ruin Walk: 11 (15). Magic Missile Storm: 7 (10). Refuge in Audacity: Argue 4 (6), twice with Damage Debt.
+- [ ] Call on Me: Hurry Up if the enemy intends to attack.
+- [ ] Regenerating Mana: also gives Block equal to the Star cost of what it Exhausts.
+- [ ] Hyper-Destructive Bouncing Ball: at the start of your turn, 3 (5) damage to a random enemy for each Star you have. No longer grows.
+- [ ] Turns Red: 1 (2) Strength whenever you increase a card's Star cost. Improvised Armour: Argue as much as the increase.
+- [ ] Expendable Clone: 1-cost Attack. Damage to ALL enemies equal to the total Star cost of your Hand, Exhaust your Hand, draw 3 (5).
+- [ ] Blocking Stops All Damage: a power icon this turn; if you end the turn with Block, you lose no HP until your next turn. Without Block, nothing.
+- [ ] Door Slam of Rage: Vigor equal to the number of times you increased a Star cost this combat.
+- [ ] Jettison Jetpack Attack: the text says "twice", then "once", then it becomes Jet Pack.
+- [ ] Here We Go Again: 8 (11) damage, 1 energy next turn, 2 less damage each time this combat (never below 0). Back to normal next combat.
+- [ ] Remote Body: 1 (0) cost. The Defect gains Focus equal to Fry's Recon for the turn, and Fry 1 Star for each different Orb the Defect has.
+- [ ] Battleworn Cape: same effect, new text. Pristine Cape: unspent energy as Stars, then Cool Down 1. No more +1 nor 3 starting Stars.
+
+Seels
+- [ ] Scratchin' Pals: 2 (1) cost. Blood Bends X, 1 Slash with Maim 1 in both Hands, X more in both Draw Piles, Exhaust. The Blood is Seels', once.
+- [ ] Goopy Blood: the Strength goes away at the end of the turn.
+- [ ] Mismatched Magic: at the end of the turn, if Seels Blood Bent and Fry spent Stars, both gain 2 Strength and ALL enemies lose 15 HP. Not if only one of the two happened.
+
+Extra (Grey Chaos Emerald)
+- [ ] At the end of your turn, one random Attack or Skill played this turn that is in your Discard Pile is shown, and can be skipped. The copy goes into the Draw Pile and isn't Interesting.
+
+Slal's Team-Ups (each: previews on both sides, and no divergence)
+- [ ] Good Audience (anyone, Uncommon), 1 (0): Vigor equal to Slal's Random.
+- [ ] Slime Dunk (Ironclad), 1 (0): damage equal to Slal's Block, a Slimed in Slal's Hand.
+- [ ] Toxic Joke (Silent), 2: Poison equal to the enemy's Confusion. Ethereal (upgraded: no), Exhaust.
+- [ ] The Slimed Throne (Regent), 1: the Regent's Exhausted Minion cards go to their Hand, 1 Star each for Slal. Exhaust (upgraded: no). With a full Hand, the rest goes to the Discard Pile and gives no Star.
+- [ ] Chaos Guardian (Necrobinder), 3 (2): Osty gains Slal's Max HP, until Slal takes unblocked attack damage. Osty grows, then shrinks. Losing it never kills Osty. Also with an Osty who died and was Summoned again meanwhile.
+- [ ] Share Processes (Defect), 2 (1): Memory equal to the Defect's Focus, Focus equal to Slal's Memory (both read before).
+- [ ] Borrow Frown (Shion), 1: Shion Mimics 3, then Slal picks 1 of 3 Shion cards. Upgraded: upgraded cards. Check that both screens work and nobody gets stuck.
+- [ ] Slime Cataplasm (Seels), 1: ALL Slal's Status cards are playable for 0. The unenchanted ones in both Hands get Sown 1. Exhaust (upgraded: no).
+- [ ] Metal Slime (Fry), 2 (1): damage equal to the Slimed in Slal's Exhaust and Discard Piles, 3 times. 1 Dexterity for Slal.
+- [ ] Goo and Sap (Fool, beta), 2 (1): Slal's Mimic X gives X Aim, a Shapeshift 1, "Mimic X or Shapeshift" X+1. The Fool's Stretch gives Slal as much Random.
+
+Emerald challenges of modded characters
+- [ ] Copen & Gunvolt: Seek gives the Cyan challenge and Emerald. Euden: Purple. Both show under that color in the Chaos Emeralds menu (were Grey).
+
+**Decisions I made**
+- A Wizard Did It is marked "(A changer)" with nothing else: unchanged. The "Ideas" part of the sheet isn't implemented.
+- Only missing Stars make a Spell fizzle. With enough Stars but not enough energy, it can't be played.
+- A Seels card made a Spell by Our Mages Are Different fizzles like any other Spell.
+- Tactical Rock-Paper-Scissors keeps its energy cost (1), and now shows 0 Stars.
+- Blocking Stops All Damage checks your Block once the turn is over. Played several times, it lasts as many turns.
+- Remote Body counts the Orbs in the Defect's slots now, not the ones Evoked before. The Shipping Orb's code stays, unused.
+- Regenerating Mana and Expendable Clone count X-Star cards as 0.
+- Mismatched Magic only counts what happens after it's played. Its upgrade isn't specified: //todo.
+- Goo and Sap gives the Aim even if the Mimic is skipped.

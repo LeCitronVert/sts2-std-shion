@@ -46,7 +46,7 @@ public static class GoCrazySpendResourcesPatch
     public static void Prefix(CardModel __instance)
     {
         var state = __instance.Owner?.PlayerCombatState;
-        if (state is null || __instance.CombatState is null || ManaMechanic.IsFizzling(__instance)) return;
+        if (state is null || __instance.CombatState is null || SpellMechanic.IsFizzling(__instance)) return;
 
         var missing = __instance.EnergyCost.GetAmountToSpend() - state.Energy;
         if (missing <= 0 || Hook.ShouldPayExcessEnergyCostWithStars(__instance.CombatState, __instance.Owner)) return;
